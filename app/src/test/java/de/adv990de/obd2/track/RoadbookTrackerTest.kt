@@ -81,6 +81,22 @@ class RoadbookTrackerTest {
     }
 
     @Test
+    fun `the minimum dwell time is three seconds, not more and not less`() {
+        val t = tracker(turn(1_000.0, 90.0))
+        assertNotNull(t.at(800.0, nowMs = 0))
+        assertNotNull("2,9 s: still inside the dwell time", t.at(700.0, nowMs = 2_900))
+        assertNull("3,1 s: gone", t.at(700.0, nowMs = 3_100))
+    }
+
+    @Test
+    fun `the opacity starts at 0,6 and reaches 1 at sixty percent of the way`() {
+        val t = tracker(turn(1_000.0, 90.0))
+        assertEquals("at the trigger", 0.6f, t.at(800.0)!!.alpha, 0.001f)
+        assertEquals("at 30 percent of the way, half-way to full", 0.8f, t.at(860.0)!!.alpha, 0.001f)
+        assertEquals("at 60 percent", 1f, t.at(920.0)!!.alpha, 0.001f)
+    }
+
+    @Test
     fun `after the dwell time the hysteresis band is the only reason to stay`() {
         val t = tracker(turn(1_000.0, 90.0))
         val late = ROADBOOK_MIN_DWELL_MS + 1_000
@@ -185,5 +201,18 @@ class RoadbookTrackerTest {
         assertTrue("starts at most one segment before 60 m behind", first <= 900.0 - ROADBOOK_PATH_BEHIND_M + 112)
         assertTrue("ends beyond the turn", last >= 1_010.0)
         assertEquals(line.pointAt(1_000.0).lat, hud.apex.lat, 1e-9)
+    }
+
+    @Test
+    fun `the path of the small map starts 60 m behind the position and ends 120 m behind the turn`() {
+        // Punkte alle rund 11 m, damit die Grenzen auf wenige Meter genau zu sehen sind (die grobe Linie oben springt je 111 m).
+        val fine = FollowLine.of(List(400) { TrackPoint(null, 50.0 + it * 0.0001, 10.0, null, null, null) }, FollowDirection.FORWARD)
+        val along = 900.0
+        val hud = RoadbookTracker(listOf(turn(1_000.0, 90.0)), fine)
+            .update(FollowResult(0.0, along, fine.totalM - along, fine.totalM, fine.segmentAt(along), 0.0), p(0), 0f, 0, 60.0)!!
+        val first = fine.cumulativeM[fine.points.indexOf(hud.path.first())]
+        val last = fine.cumulativeM[fine.points.indexOf(hud.path.last())]
+        assertEquals("60 m behind the position", along - 60.0, first, 12.0)
+        assertEquals("120 m behind the end of the turn (1010 m)", 1_010.0 + 120.0, last, 12.0)
     }
 }

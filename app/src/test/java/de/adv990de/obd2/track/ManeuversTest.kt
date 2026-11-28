@@ -107,6 +107,31 @@ class ManeuversTest {
     }
 
     @Test
+    fun `two right angles 125 m apart are still one turn, the merge limit is not lower than that`() {
+        // Luecke zwischen den Aenderungen rund 30 m (Grenze 40 m): zusammengefasst; mit einer Grenze von 20 m waeren es zwei.
+        val rights = maneuvers(path(0.0 to 0.0, 300.0 to 0.0, 300.0 to 125.0, 0.0 to 125.0, 0.0 to 425.0)).filter { it.isRight }
+        assertEquals(1, rights.size)
+        assertEquals(180.0, rights.single().turnDeg, 20.0)
+    }
+
+    @Test
+    fun `a right angle is located to within a few metres`() {
+        // Die Lage haengt am Fenster (50 m) und an der Sehne: Anfang 250 m, Ende 350 m, der Scheitelpunkt liegt auf dem Hoechstwert-Plateau um 300 m (295 oder 305, je nach Rundung).
+        val m = maneuvers(path(0.0 to 0.0, 300.0 to 0.0, 300.0 to 300.0)).single()
+        assertEquals(250.0, m.startAlongM, 3.0)
+        assertEquals(300.0, m.apexAlongM, 8.0)
+        assertEquals(350.0, m.endAlongM, 3.0)
+    }
+
+    @Test
+    fun `two bends of 45 degrees 30 m apart add up to a right angle`() {
+        // Die Richtung wird ueber eine Sehne von +-20 m gemessen: bei einer laengeren Sehne wuerde der erste Knick den zweiten schon verwischen (75 statt 90 Grad).
+        val d = 21.2
+        val m = maneuvers(path(0.0 to 0.0, 300.0 to 0.0, 300.0 + d to d, 300.0 + d to d + 30.0)).single()
+        assertEquals(90.0, m.turnDeg, 5.0)
+    }
+
+    @Test
     fun `jitter on a straight line is no turn`() {
         val jittery = (0..200).map { i -> at(i * 5.0, if (i % 2 == 0) 3.0 else -3.0) }
         assertTrue(maneuvers(jittery).isEmpty())
