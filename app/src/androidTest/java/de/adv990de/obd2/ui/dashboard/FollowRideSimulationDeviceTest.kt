@@ -41,7 +41,10 @@ import de.adv990de.obd2.track.FollowInfo
 import de.adv990de.obd2.track.FollowLine
 import de.adv990de.obd2.track.FollowReading
 import de.adv990de.obd2.track.FollowSession
+import de.adv990de.obd2.track.FollowTrackState
 import de.adv990de.obd2.track.FollowTracker
+import de.adv990de.obd2.track.TrackBounds
+import de.adv990de.obd2.ui.tracks.TrackFollowScreen
 import de.adv990de.obd2.track.RoadbookTracker
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.track.detectManeuvers
@@ -103,10 +106,14 @@ class FollowRideSimulationDeviceTest {
 
     private val info = MutableStateFlow<FollowInfo?>(FollowInfo(7, "Sonntagsrunde"))
     private val reading = MutableStateFlow<FollowReading>(FollowReading.Searching)
+    private val trackState = MutableStateFlow<FollowTrackState?>(null)
+    private val directionState = MutableStateFlow(FollowDirection.FORWARD)
 
     @BindValue @JvmField val followSession: FollowSession = mockk(relaxed = true) {
         every { info } returns this@FollowRideSimulationDeviceTest.info
         every { reading } returns this@FollowRideSimulationDeviceTest.reading
+        every { track } returns this@FollowRideSimulationDeviceTest.trackState
+        every { direction } returns this@FollowRideSimulationDeviceTest.directionState
     }
 
     @Before
@@ -116,6 +123,11 @@ class FollowRideSimulationDeviceTest {
     }
 
     @javax.inject.Inject lateinit var mapRepository: de.adv990de.obd2.data.MapRepository
+
+    @javax.inject.Inject lateinit var appPreferences: de.adv990de.obd2.data.AppPreferences
+
+    /** Die Geschwindigkeit der Simulation (km/h), aus der die gestellten Fahrzeugwerte (`live=true`) abgeleitet werden. */
+    @Volatile private var simSpeedKmh = 0.0
 
     private val metresPerDegLat = 111_195.0
 
@@ -176,6 +188,35 @@ class FollowRideSimulationDeviceTest {
         assumeTrue("nur mit -e simulateRide true", args.getString("simulateRide") == "true")
         val portrait = args.getString("orientation") == "portrait"
         val speedUp = args.getString("speedUp")?.toDoubleOrNull() ?: 1.5
+        // Fuer Standbilder: `screen=follow` zeigt die Nachfahren-Seite statt des Dashboards, `freezeAt` (Meter auf der Strecke) haelt die Fahrt dort an (die Marke `frozen` erscheint, das Bild steht 90 s),
+        // `offsetM` setzt die Position so viele Meter nach Norden neben die Strecke, `originLat`/`originLon` verschieben die erfundene Strecke (nur zusammen mit `mapFile` sinnvoll).
+        val followScreen = args.getString("screen") == "follow"
+        val freezeAt = args.getString("freezeAt")?.toDoubleOrNull()
+        val offsetM = args.getString("offsetM")?.toDoubleOrNull() ?: 0.0
+        // `live=true`: das Dashboard zeigt gestellte Fahrzeugwerte (Drehzahl, Geschwindigkeit, Kuehlmittel, Spannung) und eine Tankanzeige (280 km) statt der Vorschau.
+        if (args.getString("live") == "true") {
+            kotlinx.coroutines.runBlocking {
+                appPreferences.setSlotPid(3, "0142")
+                appPreferences.setFuelRangeFullKm(280)
+            }
+            every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
+            io.mockk.coEvery { obdRepository.readVin() } returns null
+            io.mockk.coEvery { obdRepository.readDtcs() } returns emptyList()
+            every { obdRepository.livePids(any()) } returns kotlinx.coroutines.flow.flow {
+                while (true) {
+                    val v = simSpeedKmh.toFloat()
+                    emit(
+                        listOf(
+                            de.adv990de.obd2.obd.model.SensorValue(de.adv990de.obd2.obd.PidRegistry.RPM, 1600f + v * 38f),
+                            de.adv990de.obd2.obd.model.SensorValue(de.adv990de.obd2.obd.PidRegistry.SPEED, v),
+                            de.adv990de.obd2.obd.model.SensorValue(de.adv990de.obd2.obd.PidRegistry.COOLANT_TEMP, 91f),
+                            de.adv990de.obd2.obd.model.SensorValue(de.adv990de.obd2.obd.PidRegistry.CONTROL_MODULE_VOLTAGE, 13.9f),
+                        ),
+                    )
+                    kotlinx.coroutines.delay(500)
+                }
+            }
+        }
         // Mit `mapFile` (Name einer Datei im App-Ordner `files/`, per `adb shell run-as … cp` dorthin gelegt) faehrt die Simulation ueber einer echten Karte: Tests nie mit Daten des Nutzers im Repository.
         args.getString("mapFile")?.let { name ->
             val file = java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, name)
@@ -185,8 +226,15 @@ class FollowRideSimulationDeviceTest {
             originLat = (ready.info.minLat + ready.info.maxLat) / 2
             originLon = (ready.info.minLon + ready.info.maxLon) / 2
         }
+        args.getString("originLat")?.toDoubleOrNull()?.let { originLat = it }
+        args.getString("originLon")?.toDoubleOrNull()?.let { originLon = it }
 
-        val line = FollowLine.of(inventedTrack(), FollowDirection.FORWARD)
+        val trackPoints = inventedTrack()
+        val line = FollowLine.of(trackPoints, FollowDirection.FORWARD)
+        trackState.value = FollowTrackState.Ready(
+            "Sonntagsrunde", trackPoints, trackPoints,
+            TrackBounds(trackPoints.minOf { it.lat }, trackPoints.maxOf { it.lat }, trackPoints.minOf { it.lon }, trackPoints.maxOf { it.lon }),
+        )
         val maneuvers = detectManeuvers(line)
         val tracker = FollowTracker(line)
         val roadbook = RoadbookTracker(maneuvers, line)
@@ -203,9 +251,10 @@ class FollowRideSimulationDeviceTest {
                     AppTheme(colorScheme = amberColorScheme, typography = AppTypography) {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             Box(Modifier.weight(1f)) {
-                                NavHost(navController, startDestination = "dash") {
+                                NavHost(navController, startDestination = if (followScreen) "follow" else "dash") {
                                     composable("dash") { DashboardScreen(navController = navController, vm = hiltViewModel()) }
                                     composable(Screen.TrackFollow.route) { }
+                                    composable("follow") { TrackFollowScreen(navController) }
                                 }
                             }
                             Box(Modifier.fillMaxWidth().navigationBarsPadding().height(65.dp).background(MaterialTheme.colorScheme.surface))
@@ -237,16 +286,23 @@ class FollowRideSimulationDeviceTest {
             var speed = 0.0
             while (line.totalM - s > 8.0) {
                 speed = targetSpeed(s).coerceAtLeast(6.0)
+                simSpeedKmh = speed
                 val dt = speedUp // simulierte Sekunden je Fix
                 s = min(line.totalM, s + speed / 3.6 * dt)
                 nowMs += (dt * 1_000).toLong()
                 // Ein Fix mit ein wenig Rauschen (rund 1,5 m seitlich), wie ihn ein GPS liefert.
                 val clean = line.pointAt(s)
-                val noisy = TrackPoint(nowMs, clean.lat + 0.000012 * sin(s / 7.0), clean.lon + 0.000012 * cos(s / 5.0), null, null, null)
+                val noisy = TrackPoint(nowMs, clean.lat + 0.000012 * sin(s / 7.0) + offsetM / metresPerDegLat, clean.lon + 0.000012 * cos(s / 5.0), null, null, null)
                 val result = tracker.update(noisy)
                 if (result != null) {
                     val hud = roadbook.update(result, noisy, speed.toFloat(), nowMs, 60.0)
                     reading.value = FollowReading.Following(noisy, result, speed.toFloat(), zoom.update(speed.toFloat(), nowMs), hud)
+                }
+                if (freezeAt != null && s >= freezeAt) {
+                    Thread.sleep(2_000)
+                    marker("frozen")
+                    Thread.sleep(90_000)
+                    return
                 }
                 Thread.sleep(1_000)
             }

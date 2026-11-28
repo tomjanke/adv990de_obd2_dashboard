@@ -41,15 +41,21 @@ shasum -a 256 -c OBD-Dashboard.apk.sha256
 
 ## Screenshots
 
-Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme). **The values come from the built-in ECU simulator "OBD Sim" and from invented logbook entries — not from a vehicle.** The gear shows "–" because the simulator has no GPS.
+Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme). **The values come from the built-in ECU simulator "OBD Sim" and from invented logbook entries — not from a vehicle.** The gear shows "–" because the simulator has no GPS; the pictures of the track, following and the roadbook come from a staged ride over an invented track.
 
 ![Live dashboard: RPM as a number and bar, simulated oil-temperature strip, four tiles with trend, charge/discharge bar of the on-board voltage, fuel gauge with range](images/dashboard.png)
 
-![Drive history with the sections Drives, Current, History and Logbook](images/drives.png)
+![Drive history with the sections Drives, Current, History and Logbook, with the icons for tracks, export, import and delete in the top bar](images/drives.png)
 
 ![Logbook: maintenance overview with the distance since the last entry](images/logbook.png)
 
 ![Fuel consumption analysis from the logbook: one bar per refuelling interval and the average](images/fuel-consumption.png)
+
+![A track on a map background (invented track, map data © OpenStreetMap contributors): distance, duration, ascent, descent, points, zoom and pan buttons](images/tracks.png)
+
+![Following a track: own position on the map, distance to the track, distance covered and remaining, direction choice forward or backward, with the next turn shown at the top](images/follow.png)
+
+![Dashboard while following: the roadbook with arrow, distance and progress bar to the next turn and a small map beside it](images/hud.png)
 
 ---
 
@@ -197,7 +203,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 ## Tests
 
 ```bash
-# JVM unit tests (4429 tests, < 30 seconds)
+# JVM unit tests (4441 tests, < 30 seconds)
 ./gradlew :app:testDebugUnitTest
 
 # Instrumented tests (need a device/emulator)
@@ -206,7 +212,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 | Test layer | Frameworks | Count |
 |---|---|---|
-| JVM unit tests | JUnit 4 + MockK + kotlinx-coroutines-test | 4429 |
+| JVM unit tests | JUnit 4 + MockK + kotlinx-coroutines-test | 4441 |
 | Compose UI tests | androidx.compose.ui.test + Espresso 3.7.0 + Hilt (`HiltTestRunner`) | 1230 (navigation (every route of the host), gearbox settings, dashboard, logbook (list, entry page, dialogs, export, analysis, maintenance intervals), bar chart, charge/discharge bar, RPM digits in the bar, alarm band with dashboard alarms, "missing values" band with dashboard states, alarm notification, alarm settings, terrain tile, preview banner, RpmBar, dashboard edge, slot picker, slot accessibility, touch targets, licence page, status bar icons, fuel gauge with range setting, DTC, settings, theme picker, choice setting, confirm-delete dialog, empty state, undo snackbar, swipe-to-delete row, device row, app logs with export, app info, freeze frame, gear ratio field, vehicle info, history with drive details and drive import, drives switcher, RPM threshold section, settings rows, permission gate, live value tile, live value text, bottom nav, section label, sparkline, UiText) |
 | Room integration tests | Room in-memory + `androidx.test.ext.junit` + `MigrationTestHelper` | 84 (AppLogDao, SensorReadingDao, SessionDao, DtcHistoryDao, VehicleLogDao, AppDatabase migration 1→2→3→4→5→6, database bootstrap with foreign keys, SessionRepository, drive import) |
 | End-to-end through the ECU simulator | real `ObdRepository` + `SimulatorObdConnection` | 7 (session, discovery, reading stream, dashboard) |
@@ -479,7 +485,7 @@ See [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) — chronological changes since ve
 |---|---|
 | `README.md`, `docs/README.en.md`, `docs/README.de.md` | The short version (English and German) and the detailed versions in English and German; the two detailed ones have the same structure (`ReadmeParityTest`), the version is only stated there |
 | `app/src/main/` | Production code |
-| `app/src/test/` | JVM unit tests (4429) |
+| `app/src/test/` | JVM unit tests (4441) |
 | `app/src/androidTest/` | Instrumented tests (1230, Hilt + Compose + Room) |
 | `app/schemas/` | **In the repo** — Room schema exports for migration tests |
 | `docs/qa/` | The measured test coverage (`coverage.md`) and the battery baseline for F12 (`2026-10-19-battery-baseline.md`; the recurring, tested script is under `scripts/battery_baseline.py`) — the recorded drives (CSV) are not in the repo |

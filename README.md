@@ -7,8 +7,9 @@ English first, deutsch darunter. · Detailed documentation / Ausführliche Dokum
 | | | |
 |---|---|---|
 | [![Drives / Fahrten](docs/images/drives.png)](docs/images/drives.png) | [![Logbook / Logbuch](docs/images/logbook.png)](docs/images/logbook.png) | [![Fuel consumption / Verbrauch](docs/images/fuel-consumption.png)](docs/images/fuel-consumption.png) |
+| [![Track on a map / Track auf der Karte](docs/images/tracks.png)](docs/images/tracks.png) | [![Following a track / Nachfahren](docs/images/follow.png)](docs/images/follow.png) | [![Roadbook on the dashboard / Roadbook im Dashboard](docs/images/hud.png)](docs/images/hud.png) |
 
-Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU simulator and from invented logbook entries — not from a vehicle.** / Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten ECU-Simulator und aus erfundenen Logbuch-Einträgen — nicht von einem Fahrzeug.**
+Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU simulator, from invented logbook entries and from invented tracks — not from a vehicle.** Map data © OpenStreetMap contributors. / Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten ECU-Simulator, aus erfundenen Logbuch-Einträgen und erfundenen Tracks — nicht von einem Fahrzeug.** Kartendaten © OpenStreetMap-Mitwirkende.
 
 ## English
 
