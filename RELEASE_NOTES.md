@@ -1,5 +1,19 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.49.7 (versionCode 182)
+
+**Ein Lesefehler der Einstellungen lässt die Zähler nicht mehr auf „nichts gespeichert“ zurückfallen, und die README-Bilder zeigen den aktuellen Stand.**
+
+### Was sich ändert
+
+- **Tankzähler und Kilometerzähler des Logbuchs:** scheitert das Lesen der gespeicherten Einstellungen (ein Dateifehler), galt der Zähler bisher als „nichts gespeichert“ (0 bzw. kein Zähler); das nächste Schreiben hätte den echten Stand durch den kleinen neuen ersetzt. Jetzt gilt der Zähler dann als „nicht geladen“: es wird nichts geschrieben, die Kilometer davor werden mitgezählt, und die App liest alle 30 Sekunden neu. Alle übrigen Einstellungen lesen bei einem Fehler weiter als Standardwerte.
+- **README-Bilder:** sieben Bilder (Dashboard, Fahrten, Logbuch, Verbrauch, Tracks mit Karte, Nachfahren, Roadbook-Anzeige) mit erfundenen Daten; die Nachfahren- und die Roadbook-Ansicht sind Standbilder einer gestellten Fahrt, keine echte GPS-Position.
+- **Tests:** neue Tests für die Zählerfehler und für die Werte des Roadbook-Hinweises (Vorlauf, Verweildauer, Deckkraft, Pfad, Zusammenfassen, Sehne, Fenster); Mutationsproben an den Werten, eine gleichwertige Änderung bleibt.
+- **Geprüft:** JVM 4441 Tests (frisch, 0 Fehler), Geräte-Suite voll 1230 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler.
+- **Nicht belegt:** der Lesefehler lässt sich am Gerät nicht erzwingen, der Weg ist nur durch JVM-Tests mit einer werfenden Attrappe belegt; es gibt keine Log-Zeile dazu; die Werte des Roadbook-Hinweises sind weiter Schätzungen, nicht an einer Fahrt abgestimmt.
+- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.6 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+
+---
 ## Version 1.49.6 (versionCode 181)
 
 **Ein gespeicherter Trackname wird in der Trackliste nicht mehr stillschweigend abgeschnitten.**
