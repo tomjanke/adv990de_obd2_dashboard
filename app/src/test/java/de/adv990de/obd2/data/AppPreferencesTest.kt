@@ -635,6 +635,21 @@ class AppPreferencesTest {
     }
 
     @Test
+    fun `the two counters throw on an IOException instead of reading as nothing stored`() = runTest {
+        val failingStore = object : DataStore<Preferences> {
+            override val data: kotlinx.coroutines.flow.Flow<Preferences> =
+                kotlinx.coroutines.flow.flow { throw java.io.IOException("disk read error") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw java.io.IOException("disk write error")
+        }
+        val prefs = AppPreferences(failingStore, mockk())
+
+        // Alle anderen Fluesse liefern Standardwerte (s. der Test davor); fuer einen Zaehler waere "0" bzw. "kein Zaehler" eine falsche Auskunft.
+        assertTrue(runCatching { prefs.fuelKmSinceFill.first() }.exceptionOrNull() is java.io.IOException)
+        assertTrue(runCatching { prefs.gpsOdometer.first() }.exceptionOrNull() is java.io.IOException)
+    }
+
+    @Test
     fun `a non-IO failure while reading still propagates`() = runTest {
         val failingStore = object : DataStore<Preferences> {
             override val data: kotlinx.coroutines.flow.Flow<Preferences> =

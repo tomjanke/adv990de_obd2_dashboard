@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.map
 internal class FuelPreferences(
     private val dataStore: DataStore<Preferences>,
     data: Flow<Preferences>,
+    /** Der Lese-Fluss OHNE die Umwandlung von E/A-Fehlern in Standardwerte — nur fuer den Zaehler ([kmSinceFill]). */
+    strictData: Flow<Preferences> = dataStore.data,
 ) {
     /**
      * Reichweite bei vollem Tank in ganzen km; **0 = nicht festgelegt** (die Tankanzeige bleibt ausgeblendet). Ein Wert ausserhalb von
@@ -38,8 +40,14 @@ internal class FuelPreferences(
         dataStore.edit { it[KEY_RANGE_FULL_KM] = km }
     }
 
-    /** Seit dem letzten Zuruecksetzen gefahrene Kilometer (GPS). Ein negativer oder nicht endlicher Wert im Speicher liest als 0. */
-    val kmSinceFill: Flow<Float> = data.map { prefs ->
+    /**
+     * Seit dem letzten Zuruecksetzen gefahrene Kilometer (GPS). Ein negativer oder nicht endlicher Wert im Speicher liest als 0.
+     *
+     * **Anders als die uebrigen Fluesse wirft dieser bei einem E/A-Fehler** (eine [java.io.IOException] im Fluss) statt "nichts gespeichert = 0" zu melden: fuer einen Zaehler waere
+     * dieser Standardwert gefaehrlich, das naechste Schreiben ersetzte den echten Stand durch den kleinen neuen. Der Leser ([de.adv990de.obd2.fuel.FuelRepository]) behandelt den Fehler als
+     * "noch nicht gelesen" und versucht es spaeter erneut.
+     */
+    val kmSinceFill: Flow<Float> = strictData.map { prefs ->
         (prefs[KEY_KM_SINCE_FILL] ?: 0f).takeIf { it.isFinite() && it >= 0f } ?: 0f
     }.distinctUntilChanged()
 

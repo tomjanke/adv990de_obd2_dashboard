@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -248,6 +249,46 @@ class FuelRepositoryTest {
 
         assertNull("nicht geladen = keine Anzeige", repo.state.value)
         assertTrue("nichts schreiben, solange der alte Wert unbekannt ist: $written", written.isEmpty())
+    }
+
+    @Test
+    fun `a read error of the stored counter is not nothing stored and nothing is written until the read works`() = runTest {
+        var attempts = 0
+        val prefs = fakeAppPreferences(fuelRangeFullKm = 200).also(::stubWrites)
+        // Der Start (synchrones Lesen) und der erste Versuch des Nachladens scheitern, der dritte Versuch gelingt.
+        every { prefs.fuelKmSinceFill } returns kotlinx.coroutines.flow.flow {
+            if (++attempts < 3) throw IOException("read error")
+            emit(100f)
+        }
+        val repo = repo(prefs)
+
+        repo.addDistance(5f)
+        repo.flush()
+        runCurrent()
+        assertNull("nicht lesbar = nicht geladen, keine Anzeige", repo.state.value)
+        assertTrue("nichts schreiben, solange der gespeicherte Stand nicht lesbar ist: $written", written.isEmpty())
+
+        advanceTimeBy(de.adv990de.obd2.data.UNREADABLE_RETRY_MS + 1)
+        runCurrent()
+
+        assertEquals("der gespeicherte Stand plus die Kilometer davor, nicht 5 allein", FuelGaugeState(200, 105f), repo.state.value)
+    }
+
+    @Test
+    fun `an unreadable counter is read again and again, a reset of the user still wins`() = runTest {
+        val prefs = fakeAppPreferences(fuelRangeFullKm = 200).also(::stubWrites)
+        every { prefs.fuelKmSinceFill } returns kotlinx.coroutines.flow.flow { throw IOException("read error") }
+        val repo = repo(prefs)
+
+        advanceTimeBy(3 * de.adv990de.obd2.data.UNREADABLE_RETRY_MS + 1)
+        runCurrent()
+        assertNull(repo.state.value)
+
+        repo.reset()
+        runCurrent()
+
+        assertEquals(FuelGaugeState(200, 0f), repo.state.value)
+        assertEquals(listOf(0f), written)
     }
 
     @Test

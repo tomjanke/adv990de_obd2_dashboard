@@ -1,11 +1,14 @@
 package de.adv990de.obd2.data
 
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,4 +63,38 @@ class StartupSeedTest {
         assertEquals("v0", seedBlocking("d", source = source))
         assertEquals("nach dem ersten Wert wird nichts mehr abgeholt", 1, emitted)
     }
+
+    // ── retryWhileUnreadable: ein Zaehler, der nicht lesbar ist, wird nie durch einen Standardwert ersetzt ──
+
+    @Test
+    fun `an unreadable value is tried again after the pause and not before`() = kotlinx.coroutines.test.runTest {
+        var attempts = 0
+        val result = backgroundScope.async {
+            retryWhileUnreadable(delayMs = 30_000) {
+                if (++attempts < 3) throw java.io.IOException("read error")
+                "stored"
+            }
+        }
+
+        runCurrent()
+        assertEquals("der erste Versuch scheitert", 1, attempts)
+        advanceTimeBy(29_999)
+        runCurrent()
+        assertEquals("vor Ablauf der Pause kein neuer Versuch", 1, attempts)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(2, attempts)
+        advanceTimeBy(30_000)
+        runCurrent()
+
+        assertEquals("stored", result.await())
+    }
+
+    @Test
+    fun `anything but an IOException is not retried`() = kotlinx.coroutines.test.runTest {
+        val outcome = runCatching { retryWhileUnreadable { throw IllegalStateException("programming error") } }
+
+        assertTrue(outcome.exceptionOrNull() is IllegalStateException)
+    }
 }
+

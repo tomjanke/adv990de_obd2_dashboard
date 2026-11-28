@@ -60,7 +60,7 @@ class LogbookOdometer @Inject constructor(
             }
         }
         scope.launch {
-            val stored = appPreferences.gpsOdometer.first()
+            val stored = retryWhileUnreadable { appPreferences.gpsOdometer.first() }
             persisted = stored
             update { it.withStored(stored) }
         }

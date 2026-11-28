@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -141,6 +142,32 @@ class LogbookOdometerTest {
         assertNull(odometer.counter.first { true })
 
         gate.complete(GpsOdometer(40_000, 10f))
+        runCurrent()
+
+        assertEquals(GpsOdometer(40_000, 10.75f), odometer.counter.first())
+    }
+
+    @Test
+    fun `a read error of the stored value is not no counter and nothing is written until the read works`() = runTest {
+        val writes = mutableListOf<Pair<Int, Float>>()
+        var attempts = 0
+        val prefs = fakeAppPreferences()
+        every { prefs.gpsOdometer } returns flow {
+            if (++attempts < 3) throw IOException("read error")
+            emit(GpsOdometer(40_000, 10f))
+        }
+        coEvery { prefs.setGpsOdometer(any(), any()) } coAnswers { writes += firstArg<Int>() to secondArg<Float>() }
+        val log = mockk<VehicleLogRepository> { every { maxOdometerKm } returns flowOf(40_000) }
+        val odometer = LogbookOdometer(prefs, log, backgroundScope)
+        runCurrent()
+
+        odometer.addDistance(0.75f)
+        odometer.flush()
+        runCurrent()
+        assertNull("nicht lesbar = noch kein Zaehler", odometer.counter.first { true })
+        assertEquals("nichts schreiben, solange der gespeicherte Zaehler nicht lesbar ist", emptyList<Pair<Int, Float>>(), writes)
+
+        advanceTimeBy(2 * UNREADABLE_RETRY_MS + 1) // zwei Versuche scheitern, der dritte gelingt
         runCurrent()
 
         assertEquals(GpsOdometer(40_000, 10.75f), odometer.counter.first())

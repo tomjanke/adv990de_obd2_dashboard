@@ -1,6 +1,7 @@
 package de.adv990de.obd2.fuel
 
 import de.adv990de.obd2.data.AppPreferences
+import de.adv990de.obd2.data.retryWhileUnreadable
 import de.adv990de.obd2.data.seedBlocking
 import de.adv990de.obd2.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -59,7 +60,8 @@ interface FuelDistanceSink {
  *   verliert so hoechstens [PERSIST_STEP_KM]. Alle Schreibvorgaenge laufen ueber **einen** Schreiber mit einem Kanal, der nur den
  *   neuesten Wert behaelt — so ueberholt nie ein aelterer Wert einen neueren.
  * - **Ein Wert, der noch nicht gelesen ist, wird nie ueberschrieben:** der Startwert wird synchron gelesen ([seedBlocking], ~3 ms); schlaegt das
- *   fehl (haengende Platte), bleibt der Zaehler `nicht geladen`, bis der Speicher antwortet, Kilometer davor werden aufaddiert, und solange
+ *   fehl (haengende Platte, Lesefehler: der Zaehler-Fluss wirft dann, statt "nichts gespeichert = 0" zu melden), bleibt der Zaehler `nicht geladen`, bis der Speicher antwortet
+ *   (alle [de.adv990de.obd2.data.UNREADABLE_RETRY_MS] ein neuer Versuch), Kilometer davor werden aufaddiert, und solange
  *   ist [state] `null` (Leiste ausgeblendet) und nichts wird geschrieben. Ein Zuruecksetzen des Nutzers gewinnt gegen ein spaetes Laden.
  * - [state] ist `null`, wenn keine Reichweite hinterlegt ist (die Tankzeile bleibt dann ausgeblendet) oder der Zaehler noch nicht geladen ist.
  * - **Die Reichweite kommt aus der [FuelRangeSource]** (von Hand oder aus dem Logbuch berechnet, seit F5); die berechnete wird als Cache fuer das erste Bild gespeichert
@@ -132,7 +134,7 @@ class FuelRepository @Inject constructor(
         }
         if (!odometer.value.loaded) {
             scope.launch {
-                val stored = appPreferences.fuelKmSinceFill.first()
+                val stored = retryWhileUnreadable { appPreferences.fuelKmSinceFill.first() }
                 // Die Marke "zuletzt geschrieben" folgt dem gelesenen Wert nur, wenn dieses Laden den Zaehler wirklich gesetzt hat: hat der Nutzer inzwischen zurueckgesetzt
                 // oder wiederhergestellt, steht dort schon dessen Wert — der alte Stand wuerde sonst jeden Schritt bis dorthin als "noch nicht weit genug" gelten lassen.
                 val before = odometer.getAndUpdate { if (it.loaded) it else Odometer(loaded = true, km = stored + it.km) }

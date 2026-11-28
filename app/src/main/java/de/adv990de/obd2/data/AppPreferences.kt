@@ -315,7 +315,7 @@ class AppPreferences @Inject constructor(
     // ── Tankanzeige (virtuell, Streckenzaehler — s. de.adv990de.obd2.fuel) ─────────
     // Schluessel, Grenzen, Lesen und Schreiben stehen in [FuelPreferences]; hier nur der unveraenderte oeffentliche Weg.
 
-    private val fuel = FuelPreferences(dataStore, data)
+    private val fuel = FuelPreferences(dataStore, data, dataStore.data)
 
     /** Reichweite bei vollem Tank in ganzen km; **0 = nicht festgelegt** (die Tankanzeige bleibt ausgeblendet). */
     val fuelRangeFullKm: Flow<Int> = fuel.rangeFullKm
@@ -323,7 +323,7 @@ class AppPreferences @Inject constructor(
     /** [km] = 0 loescht die Reichweite; sonst muss der Wert in `FuelRangeLimits` liegen. */
     suspend fun setFuelRangeFullKm(km: Int) = fuel.setRangeFullKm(km)
 
-    /** Seit dem letzten Zuruecksetzen gefahrene Kilometer (GPS). */
+    /** Seit dem letzten Zuruecksetzen gefahrene Kilometer (GPS). **Wirft bei einem E/A-Fehler** statt 0 zu melden (s. [FuelPreferences.kmSinceFill]). */
     val fuelKmSinceFill: Flow<Float> = fuel.kmSinceFill
 
     suspend fun setFuelKmSinceFill(km: Float) = fuel.setKmSinceFill(km)
@@ -402,7 +402,7 @@ class AppPreferences @Inject constructor(
     // ── Wartungsintervalle und GPS-Zaehler des Kilometerstands (s. de.adv990de.obd2.logbook, Phase 3) ──
     // Schluessel, Lesen und Schreiben stehen in [MaintenancePreferences]; hier nur der oeffentliche Weg.
 
-    private val maintenance = MaintenancePreferences(dataStore, data)
+    private val maintenance = MaintenancePreferences(dataStore, data, dataStore.data)
 
     /** Die vom Nutzer festgelegten Wartungsintervalle in km je Art; eine Art ohne Intervall fehlt (es gibt keine Vorgabe). */
     val maintenanceIntervals: Flow<Map<LogType, Int>> = maintenance.intervals
@@ -410,7 +410,7 @@ class AppPreferences @Inject constructor(
     /** [km] = 0 loescht das Intervall der [type]; sonst muss er in `MaintenanceIntervalLimits` liegen. */
     suspend fun setMaintenanceInterval(type: LogType, km: Int) = maintenance.setInterval(type, km)
 
-    /** Der GPS-Zaehler fuer den geschaetzten Kilometerstand; `null`, solange keiner gespeichert ist. */
+    /** Der GPS-Zaehler fuer den geschaetzten Kilometerstand; `null`, solange keiner gespeichert ist. **Wirft bei einem E/A-Fehler** statt `null` zu melden (s. [MaintenancePreferences.gpsOdometer]). */
     val gpsOdometer: Flow<GpsOdometer?> = maintenance.gpsOdometer
 
     suspend fun setGpsOdometer(anchorKm: Int, gpsKm: Float) = maintenance.setGpsOdometer(anchorKm, gpsKm)

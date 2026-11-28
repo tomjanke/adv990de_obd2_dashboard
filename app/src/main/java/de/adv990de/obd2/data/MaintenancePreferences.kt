@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.map
 internal class MaintenancePreferences(
     private val dataStore: DataStore<Preferences>,
     data: Flow<Preferences>,
+    /** Der Lese-Fluss OHNE die Umwandlung von E/A-Fehlern in Standardwerte — nur fuer den Zaehler ([gpsOdometer]). */
+    strictData: Flow<Preferences> = dataStore.data,
 ) {
     /** Die festgelegten Intervalle; eine Art ohne gueltigen Wert fehlt in der Karte. */
     val intervals: Flow<Map<LogType, Int>> = data.map { prefs ->
@@ -42,8 +44,13 @@ internal class MaintenancePreferences(
         dataStore.edit { prefs -> if (km == 0) prefs.remove(intervalKey(type)) else prefs[intervalKey(type)] = km }
     }
 
-    /** Der GPS-Zaehler; `null`, solange keiner gespeichert ist. Ein negativer oder nicht endlicher Wert liest als 0. */
-    val gpsOdometer: Flow<GpsOdometer?> = data.map { prefs ->
+    /**
+     * Der GPS-Zaehler; `null`, solange keiner gespeichert ist. Ein negativer oder nicht endlicher Wert liest als 0.
+     *
+     * **Wirft bei einem E/A-Fehler** (eine [java.io.IOException] im Fluss) statt `null` ("nichts gespeichert") zu melden — wie [FuelPreferences.kmSinceFill]: `null` hiesse fuer den Leser
+     * ([de.adv990de.obd2.data.LogbookOdometer]) "es gab nie einen Zaehler", und das naechste Schreiben ueberschriebe den echten.
+     */
+    val gpsOdometer: Flow<GpsOdometer?> = strictData.map { prefs ->
         val anchor = prefs[KEY_GPS_ANCHOR_KM] ?: return@map null
         GpsOdometer(anchor, (prefs[KEY_GPS_KM] ?: 0f).takeIf { it.isFinite() && it >= 0f } ?: 0f)
     }.distinctUntilChanged()

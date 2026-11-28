@@ -23,3 +23,21 @@ fun <T : Any> seedBlocking(default: T, timeoutMs: Long = 250, source: Flow<T>): 
     } catch (_: Exception) {
         default
     }
+
+/** Wartezeit zwischen zwei Leseversuchen von [retryWhileUnreadable]. */
+const val UNREADABLE_RETRY_MS = 30_000L
+
+/**
+ * Liest einen gespeicherten Zaehler und versucht es nach einem E/A-Fehler ([java.io.IOException]) alle [delayMs] erneut, bis es gelingt — solange gilt der Zaehler als "noch nicht gelesen"
+ * und wird nie ueberschrieben. Einen Standardwert fuer "nicht lesbar" gibt es hier bewusst nicht: "nichts gespeichert" und "nicht lesbar" sind fuer einen Zaehler nicht dasselbe.
+ * Jede andere Ausnahme (auch der Abbruch des Aufrufers) laeuft durch.
+ */
+suspend fun <T> retryWhileUnreadable(delayMs: Long = UNREADABLE_RETRY_MS, read: suspend () -> T): T {
+    while (true) {
+        try {
+            return read()
+        } catch (_: java.io.IOException) {
+            kotlinx.coroutines.delay(delayMs)
+        }
+    }
+}
