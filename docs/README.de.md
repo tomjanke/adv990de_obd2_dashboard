@@ -43,19 +43,19 @@ shasum -a 256 -c OBD-Dashboard.apk.sha256
 
 Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schema Orange). **Die Werte kommen vom eingebauten ECU-Simulator „OBD Sim“ und aus erfundenen Logbuch-Einträgen — nicht von einem Fahrzeug.** Der Gang zeigt „–“, weil der Simulator kein GPS hat; die Bilder von Track, Nachfahren und Roadbook stammen aus einer gestellten Fahrt über einen erfundenen Track.
 
-![Live-Dashboard: Drehzahl als Zahl und Balken, simulierte Öltemperatur-Leiste, vier Kacheln mit Verlauf, Lade-/Entlade-Balken der Bordspannung, Tankanzeige mit Reichweite](images/dashboard.png)
+![Live-Dashboard: Drehzahl als Zahl und Balken, simulierte Öltemperatur-Leiste, vier Kacheln mit Verlauf, Lade-/Entlade-Balken der Bordspannung, Tankanzeige mit Reichweite](images/de/dashboard.png)
 
-![Fahrtenverlauf mit den Bereichen Fahrten, Aktuell, Historie und Logbuch, in der Kopfleiste die Symbole für Tracks, Export, Import und Löschen](images/drives.png)
+![Details einer aufgezeichneten Fahrt: der Fehlercode zu Beginn der Fahrt und Minimum und Maximum von Kühlmitteltemperatur und Bordspannung](images/de/drives.png)
 
-![Logbuch: Übersicht der Wartung mit dem Abstand seit dem letzten Eintrag](images/logbook.png)
+![Logbuch: Übersicht der Wartung mit dem Abstand seit dem letzten Eintrag und, bei festgelegtem Intervall, den Kilometern bis zur Fälligkeit](images/de/logbook.png)
 
-![Auswertung des Verbrauchs aus dem Logbuch: ein Balken je Tankintervall und der Durchschnitt](images/fuel-consumption.png)
+![Auswertung des Verbrauchs aus dem Logbuch: ein Balken je Tankintervall und der Durchschnitt](images/de/fuel-consumption.png)
 
-![Ein Track mit Kartenhintergrund (erfundener Track, Kartendaten © OpenStreetMap-Mitwirkende): Strecke, Dauer, Anstieg, Abstieg, Punkte, Zoom- und Verschiebeknöpfe](images/tracks.png)
+![Ein Track mit Kartenhintergrund (erfundener Track, Kartendaten © OpenStreetMap-Mitwirkende): Strecke, Dauer, Anstieg, Abstieg, Punkte, Zoom- und Verschiebeknöpfe](images/de/tracks.png)
 
-![Nachfahren eines Tracks: eigene Position auf der Karte, Abstand zum Track, Zurückgelegtes und Rest, Richtungswahl Vorwärts oder Rückwärts, oben die Anzeige der nächsten Richtungsänderung](images/follow.png)
+![Nachfahren eines Tracks: eigene Position auf der Karte, Abstand zum Track, Zurückgelegtes und Rest, Richtungswahl Vorwärts oder Rückwärts, oben die Anzeige der nächsten Richtungsänderung](images/de/follow.png)
 
-![Dashboard beim Nachfahren: das Roadbook mit Pfeil, Entfernung und Fortschrittsbalken zur nächsten Richtungsänderung und einer kleinen Karte darüber](images/hud.png)
+![Dashboard beim Nachfahren: das Roadbook mit Pfeil, Entfernung und Fortschrittsbalken zur nächsten Richtungsänderung und einer kleinen Karte darüber](images/de/hud.png)
 
 ---
 
@@ -492,7 +492,7 @@ Siehe [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) — chronologische Änderungen s
 | `docs/qa/` | Die gemessene Testabdeckung (`coverage.md`) und die Batterie-Basis für F12 (`2026-10-19-battery-baseline.md`; das wiederkehrende, getestete Skript liegt unter `scripts/battery_baseline.py`) — die aufgezeichneten Fahrten (CSV) liegen nicht im Repo |
 | *(nicht im Repository)* | Pläne, Spezifikationen, QS-Bericht, Entscheidungsprotokoll und Auswertungen aufgezeichneter Fahrten samt Analyse-Skripten liegen in einem privaten Ordner neben dem Repository (in Verweisen `<intern>`); die Ordner `plans/` und `superpowers/` unter `docs/` stehen in der `.gitignore`, damit dort neu angelegte Pläne nicht versehentlich im Repository landen |
 | `docs/ideas/` | Funktionsideen (kein Backlog, nichts beschlossen) |
-| `docs/images/` | Die Screenshots für die READMEs (Debug-App, ECU-Simulator, erfundene Logbuch-Daten, Statusleiste abgeschnitten) |
+| `docs/images/de/`, `docs/images/en/` | Die Screenshots für die READMEs und die Website, je Sprache sieben Bilder (Debug-App in der jeweiligen Sprache, ECU-Simulator, erfundene Fahrten, Logbuch-Daten und Tracks, Statusleiste abgeschnitten) |
 | `.github/` | Workflow für die JVM-Tests (`workflows/jvm-tests.yml`, Aktionen auf festen Commit-SHAs), Dependabot nur für diese Aktionen (`dependabot.yml`), Formulare für Fehlerberichte und Ideen (`ISSUE_TEMPLATE/`) und die Vorlage für Pull Requests (`pull_request_template.md`) |
 | `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Sicherheitsmeldungen, Regeln für Fehlerberichte und Pull Requests, Umgangsregeln |
 | `gradle/libs.versions.toml` | Version-Catalog (Single Source of Truth für Dependencies) |

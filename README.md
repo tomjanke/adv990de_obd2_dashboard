@@ -2,24 +2,25 @@
 
 English first, deutsch darunter. · Detailed documentation / Ausführliche Dokumentation: [English](docs/README.en.md) · [Deutsch](docs/README.de.md)
 
-![Live dashboard / Live-Dashboard](docs/images/dashboard.png)
-
-| | | |
-|---|---|---|
-| [![Drives / Fahrten](docs/images/drives.png)](docs/images/drives.png) | [![Logbook / Logbuch](docs/images/logbook.png)](docs/images/logbook.png) | [![Fuel consumption / Verbrauch](docs/images/fuel-consumption.png)](docs/images/fuel-consumption.png) |
-| [![Track on a map / Track auf der Karte](docs/images/tracks.png)](docs/images/tracks.png) | [![Following a track / Nachfahren](docs/images/follow.png)](docs/images/follow.png) | [![Roadbook on the dashboard / Roadbook im Dashboard](docs/images/hud.png)](docs/images/hud.png) |
-
-Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU simulator, from invented logbook entries and from invented tracks — not from a vehicle.** Map data © OpenStreetMap contributors. / Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten ECU-Simulator, aus erfundenen Logbuch-Einträgen und erfundenen Tracks — nicht von einem Fahrzeug.** Kartendaten © OpenStreetMap-Mitwirkende.
-
 ## English
 
 **OBD Dashboard** is an Android app that shows **ride and OBD data** live as a dashboard on the phone. I wrote it first of all for my **KTM 990 Adventure** (hence the repository name): the OBD data come through an ELM327-compatible OBD2 adapter over **classic Bluetooth (SPP)**, the ride data (speed, altitude, gradient, heading) from the phone's GPS and pressure sensor. It may work with other vehicles that offer standard OBD2, but I have only tried it on that one motorcycle.
+
+![Live dashboard](docs/images/en/dashboard.png)
+
+| | | |
+|---|---|---|
+| [![Drive details with a fault code and min/max values](docs/images/en/drives.png)](docs/images/en/drives.png) | [![Logbook with maintenance due in kilometres](docs/images/en/logbook.png)](docs/images/en/logbook.png) | [![Fuel consumption](docs/images/en/fuel-consumption.png)](docs/images/en/fuel-consumption.png) |
+| [![A track on a map](docs/images/en/tracks.png)](docs/images/en/tracks.png) | [![Following a track](docs/images/en/follow.png)](docs/images/en/follow.png) | [![Roadbook on the dashboard](docs/images/en/hud.png)](docs/images/en/hud.png) |
+
+Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU simulator, from invented logbook entries and from invented tracks — not from a vehicle.** Map data © OpenStreetMap contributors.
 
 **What it does**
 
 - Live dashboard with configurable tiles (RPM, speed, temperatures, voltage), a virtual gear indicator and a virtual fuel gauge, next to ride data from the phone (GPS speed, altitude, gradient, heading)
 - Reads fault codes (DTCs) with descriptions and keeps a local fault history
 - Records drives on the device, with CSV export and import
+- Records tracks (GPX import and export), follows a track with a roadbook hint for the next turn, and draws them on an optional offline map file
 - Maintenance logbook with consumption analysis and "due in N km" reminders
 - Alarms for voltage, coolant temperature and new fault codes
 - Available in English, German and Spanish; Android 8.0 or newer
@@ -56,11 +57,21 @@ You need JDK 21 (JetBrains) and the Android SDK with platform 37 — details in 
 
 **OBD Dashboard** ist eine Android-App, die **Fahrt- und OBD-Daten** live als Dashboard auf dem Handy zeigt. Ich habe sie in erster Linie für meine **KTM 990 Adventure** geschrieben (daher der Name des Repositorys): Die OBD-Daten kommen über einen ELM327-kompatiblen OBD2-Adapter mit **klassischem Bluetooth (SPP)**, die Fahrtdaten (Geschwindigkeit, Höhe, Steigung, Peilung) vom GPS und Drucksensor des Handys. Sie läuft vielleicht an anderen Fahrzeugen mit Standard-OBD2, ich habe sie aber nur an diesem einen Motorrad ausprobiert.
 
+![Live-Dashboard](docs/images/de/dashboard.png)
+
+| | | |
+|---|---|---|
+| [![Fahrt-Details mit Fehlercode und Min/Max-Werten](docs/images/de/drives.png)](docs/images/de/drives.png) | [![Logbuch mit Wartung nach Kilometern fällig](docs/images/de/logbook.png)](docs/images/de/logbook.png) | [![Verbrauch](docs/images/de/fuel-consumption.png)](docs/images/de/fuel-consumption.png) |
+| [![Ein Track auf der Karte](docs/images/de/tracks.png)](docs/images/de/tracks.png) | [![Nachfahren](docs/images/de/follow.png)](docs/images/de/follow.png) | [![Roadbook im Dashboard](docs/images/de/hud.png)](docs/images/de/hud.png) |
+
+Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten ECU-Simulator, aus erfundenen Logbuch-Einträgen und erfundenen Tracks — nicht von einem Fahrzeug.** Kartendaten © OpenStreetMap-Mitwirkende.
+
 **Was sie kann**
 
 - Live-Dashboard mit frei belegbaren Kacheln (Drehzahl, Geschwindigkeit, Temperaturen, Spannung), virtueller Gang- und Tankanzeige, dazu Fahrtdaten vom Handy (GPS-Geschwindigkeit, Höhe, Steigung, Peilung)
 - Liest Fehlercodes (DTCs) mit Beschreibung und führt eine lokale Fehlerhistorie
 - Zeichnet Fahrten auf dem Gerät auf, mit CSV-Export und -Import
+- Zeichnet Tracks auf (GPX-Import und -Export), fährt einen Track mit Roadbook-Hinweis zur nächsten Richtungsänderung nach und zeigt sie auf einer optionalen Offline-Kartendatei
 - Wartungslogbuch mit Verbrauchsauswertung und Erinnerungen „fällig in N km“
 - Alarme für Spannung, Kühlmitteltemperatur und neue Fehlercodes
 - Auf Englisch, Deutsch und Spanisch; ab Android 8.0

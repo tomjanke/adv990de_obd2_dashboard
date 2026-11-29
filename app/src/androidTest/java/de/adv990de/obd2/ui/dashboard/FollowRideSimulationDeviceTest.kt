@@ -73,7 +73,7 @@ import kotlin.math.sin
  * `FollowStatusViewModel` und Oberflaeche), damit man sie filmen kann (`adb shell screenrecord`). Die Sitzung ist eine Attrappe, deren Messwert-Fluss hier aus den **echten** Klassen
  * gespeist wird (`detectManeuvers`, `FollowTracker`, `RoadbookTracker`, `AutoZoom`): je Sekunde ein Fix mit einer Geschwindigkeit, die vor Kurven sinkt.
  *
- * Laeuft nur mit dem Instrumentation-Argument `simulateRide=true` (sonst uebersprungen), optional `orientation=portrait` und `speedUp=1.5` (simulierte Sekunden je echter Sekunde):
+ * Laeuft nur mit dem Instrumentation-Argument `simulateRide=true` (sonst uebersprungen), optional `orientation=portrait`, `trackName=…` und `speedUp=1.5` (simulierte Sekunden je echter Sekunde):
  * `adb shell am instrument -w -e class de.adv990de.obd2.ui.dashboard.FollowRideSimulationDeviceTest -e simulateRide true de.adv990de.obd2.debug.test/de.adv990de.obd2.HiltTestRunner`.
  * Nie am Fahrzeug, nie mit echten Positionen: der Track ist erfunden.
  */
@@ -191,6 +191,9 @@ class FollowRideSimulationDeviceTest {
         // Fuer Standbilder: `screen=follow` zeigt die Nachfahren-Seite statt des Dashboards, `freezeAt` (Meter auf der Strecke) haelt die Fahrt dort an (die Marke `frozen` erscheint, das Bild steht 90 s),
         // `offsetM` setzt die Position so viele Meter nach Norden neben die Strecke, `originLat`/`originLon` verschieben die erfundene Strecke (nur zusammen mit `mapFile` sinnvoll).
         val followScreen = args.getString("screen") == "follow"
+        // `trackName`: der Name des erfundenen Tracks in der Titelzeile (Standard „Sonntagsrunde“), damit Standbilder in anderen Sprachen einen passenden Namen tragen.
+        val trackName = args.getString("trackName") ?: "Sonntagsrunde"
+        info.value = FollowInfo(7, trackName)
         val freezeAt = args.getString("freezeAt")?.toDoubleOrNull()
         val offsetM = args.getString("offsetM")?.toDoubleOrNull() ?: 0.0
         // `live=true`: das Dashboard zeigt gestellte Fahrzeugwerte (Drehzahl, Geschwindigkeit, Kuehlmittel, Spannung) und eine Tankanzeige (280 km) statt der Vorschau.
@@ -232,7 +235,7 @@ class FollowRideSimulationDeviceTest {
         val trackPoints = inventedTrack()
         val line = FollowLine.of(trackPoints, FollowDirection.FORWARD)
         trackState.value = FollowTrackState.Ready(
-            "Sonntagsrunde", trackPoints, trackPoints,
+            trackName, trackPoints, trackPoints,
             TrackBounds(trackPoints.minOf { it.lat }, trackPoints.maxOf { it.lat }, trackPoints.minOf { it.lon }, trackPoints.maxOf { it.lon }),
         )
         val maneuvers = detectManeuvers(line)

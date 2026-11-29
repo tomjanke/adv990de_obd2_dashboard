@@ -43,19 +43,19 @@ shasum -a 256 -c OBD-Dashboard.apk.sha256
 
 Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme). **The values come from the built-in ECU simulator "OBD Sim" and from invented logbook entries — not from a vehicle.** The gear shows "–" because the simulator has no GPS; the pictures of the track, following and the roadbook come from a staged ride over an invented track.
 
-![Live dashboard: RPM as a number and bar, simulated oil-temperature strip, four tiles with trend, charge/discharge bar of the on-board voltage, fuel gauge with range](images/dashboard.png)
+![Live dashboard: RPM as a number and bar, simulated oil-temperature strip, four tiles with trend, charge/discharge bar of the on-board voltage, fuel gauge with range](images/en/dashboard.png)
 
-![Drive history with the sections Drives, Current, History and Logbook, with the icons for tracks, export, import and delete in the top bar](images/drives.png)
+![Details of a recorded drive: the fault code at the start of the drive and the minimum and maximum of coolant temperature and on-board voltage](images/en/drives.png)
 
-![Logbook: maintenance overview with the distance since the last entry](images/logbook.png)
+![Logbook: maintenance overview with the distance since the last entry and, once an interval is set, the kilometres until it is due](images/en/logbook.png)
 
-![Fuel consumption analysis from the logbook: one bar per refuelling interval and the average](images/fuel-consumption.png)
+![Fuel consumption analysis from the logbook: one bar per refuelling interval and the average](images/en/fuel-consumption.png)
 
-![A track on a map background (invented track, map data © OpenStreetMap contributors): distance, duration, ascent, descent, points, zoom and pan buttons](images/tracks.png)
+![A track on a map background (invented track, map data © OpenStreetMap contributors): distance, duration, ascent, descent, points, zoom and pan buttons](images/en/tracks.png)
 
-![Following a track: own position on the map, distance to the track, distance covered and remaining, direction choice forward or backward, with the next turn shown at the top](images/follow.png)
+![Following a track: own position on the map, distance to the track, distance covered and remaining, direction choice forward or backward, with the next turn shown at the top](images/en/follow.png)
 
-![Dashboard while following: the roadbook with arrow, distance and progress bar to the next turn and a small map beside it](images/hud.png)
+![Dashboard while following: the roadbook with arrow, distance and progress bar to the next turn and a small map beside it](images/en/hud.png)
 
 ---
 
@@ -491,7 +491,7 @@ See [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) — chronological changes since ve
 | `docs/qa/` | The measured test coverage (`coverage.md`) and the battery baseline for F12 (`2026-10-19-battery-baseline.md`; the recurring, tested script is under `scripts/battery_baseline.py`) — the recorded drives (CSV) are not in the repo |
 | *(not in the repository)* | Plans, specifications, QA report, decision log and evaluations of recorded drives with their analysis scripts are in a private folder next to the repository (in references `<intern>`); the folders `plans/` and `superpowers/` under `docs/` are in the `.gitignore` so that plans created there do not end up in the repository by accident |
 | `docs/ideas/` | Feature ideas (not a backlog, nothing decided) |
-| `docs/images/` | The screenshots for the READMEs (debug app, ECU simulator, invented logbook data, status bar cut off) |
+| `docs/images/de/`, `docs/images/en/` | The screenshots for the READMEs and the website, seven per language (debug app in that language, ECU simulator, invented drives, logbook data and tracks, status bar cut off) |
 | `.github/` | Workflow for the JVM tests (`workflows/jvm-tests.yml`, actions on fixed commit SHAs), Dependabot only for these actions (`dependabot.yml`), forms for bug reports and ideas (`ISSUE_TEMPLATE/`) and the template for pull requests (`pull_request_template.md`) |
 | `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Security reports, rules for bug reports and pull requests, rules of conduct |
 | `gradle/libs.versions.toml` | Version catalogue (single source of truth for dependencies) |
