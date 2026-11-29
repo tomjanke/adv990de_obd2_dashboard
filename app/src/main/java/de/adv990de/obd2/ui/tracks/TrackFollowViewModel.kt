@@ -30,9 +30,23 @@ class TrackFollowViewModel @Inject constructor(
         trackId?.let(session::start)
     }
 
-    /** Der Track der Sitzung; ohne gueltige Id der Route gibt es keinen ([FollowTrackState.NotFound]), vor dem Laden [FollowTrackState.Loading]. */
+    /** Ob die Sitzung schon einmal einen Zustand geliefert hat; danach heisst `null` „beendet“ (vorher: noch nicht begonnen). */
+    private var sessionSeen = false
+
+    /**
+     * Der Track der Sitzung; ohne gueltige Id der Route gibt es keinen ([FollowTrackState.NotFound]), vor dem Laden [FollowTrackState.Loading]. **Endet die Sitzung, waehrend die Seite noch
+     * lebt** (im Dashboard „Nachfahren beenden“, die Seite liegt im gespeicherten Rueckstapel des Reiters „Fahrten“), liefert die Sitzung `null`: das ist [FollowTrackState.Ended] und kein
+     * endloses Laden — das ViewModel beginnt sie nicht von selbst neu (der Nutzer hat sie beendet).
+     */
     val track: StateFlow<FollowTrackState> = session.track
-        .map { it ?: if (trackId == null) FollowTrackState.NotFound else FollowTrackState.Loading }
+        .map { t ->
+            when {
+                trackId == null -> FollowTrackState.NotFound
+                t != null -> t.also { sessionSeen = true }
+                sessionSeen -> FollowTrackState.Ended
+                else -> FollowTrackState.Loading
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, if (trackId == null) FollowTrackState.NotFound else FollowTrackState.Loading)
 
     val direction: StateFlow<FollowDirection> = session.direction

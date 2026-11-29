@@ -46,6 +46,12 @@ sealed interface FollowTrackState {
     /** Die Punkte liessen sich nicht lesen. */
     data object Failed : FollowTrackState
 
+    /**
+     * Die Sitzung ist beendet, waehrend die Kartenseite noch auf dem Rueckstapel lag (zum Beispiel im Dashboard mit „Nachfahren beenden“). Nur die Kartenseite kennt diesen Zustand
+     * ([de.adv990de.obd2.ui.tracks.TrackFollowViewModel]); die Sitzung selbst liefert dann `null`. Die Seite schliesst sich.
+     */
+    data object Ended : FollowTrackState
+
     /** Der Track hat keine zwei verschiedenen Punkte: ihm laesst sich nicht folgen. */
     data class TooShort(val name: String) : FollowTrackState
 

@@ -108,10 +108,11 @@ class TrackFollowScreenDeviceTest {
         onDirection: (FollowDirection) -> Unit = {},
         onOpenSettings: () -> Unit = {},
         onStop: () -> Unit = {},
+        onBack: () -> Unit = {},
     ) {
         composeRule.setContent {
             AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
-                TrackFollowContent(track, direction, reading, permissionMissing, onDirection, onBack = {}, onOpenSettings = onOpenSettings, onStop = onStop)
+                TrackFollowContent(track, direction, reading, permissionMissing, onDirection, onBack = onBack, onOpenSettings = onOpenSettings, onStop = onStop)
             }
         }
         composeRule.waitForIdle()
@@ -207,6 +208,26 @@ class TrackFollowScreenDeviceTest {
     fun aTrackThatCouldNotBeRead_saysSo() {
         show(track = FollowTrackState.Failed)
         composeRule.onNodeWithText(string(R.string.track_detail_failed)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anEndedSession_closesThePage_andNoOtherStateDoes() {
+        // Die Sitzung wurde im Dashboard beendet, waehrend diese Seite im Rueckstapel lag: kein endloser Ladekreis, die Seite schliesst sich.
+        var closed = 0
+        // Der Ladekreis animiert endlos: die Uhr von Hand, sonst wartet `waitForIdle` ewig.
+        composeRule.mainClock.autoAdvance = false
+        show(track = FollowTrackState.Ended, onBack = { closed++ })
+        composeRule.mainClock.advanceTimeBy(500)
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun aLivePage_doesNotClose_byItself() {
+        var closed = 0
+        composeRule.mainClock.autoAdvance = false
+        show(track = FollowTrackState.Loading, onBack = { closed++ })
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertEquals(0, closed)
     }
 
     @Test

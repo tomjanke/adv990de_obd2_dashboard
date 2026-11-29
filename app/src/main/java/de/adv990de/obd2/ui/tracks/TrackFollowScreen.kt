@@ -168,6 +168,9 @@ internal fun TrackFollowContent(
     tiles: MapTiles? = null,
 ) {
     val ready = track as? FollowTrackState.Ready
+    // Eine beendete Sitzung (im Dashboard beendet, waehrend diese Seite im Rueckstapel lag): die Seite hat nichts mehr zu zeigen und schliesst sich. `onBack` schliesst nur, solange diese
+    // Seite oben liegt (`rememberClosePage`), ein zweiter Aufruf nach „Beenden“ auf der Seite selbst bleibt ohne Wirkung.
+    LaunchedEffect(track is FollowTrackState.Ended) { if (track is FollowTrackState.Ended) onBack() }
     val title = when (track) {
         is FollowTrackState.Ready -> track.name
         is FollowTrackState.TooShort -> track.name
@@ -198,7 +201,7 @@ internal fun TrackFollowContent(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (track) {
-                FollowTrackState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                FollowTrackState.Loading, FollowTrackState.Ended -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 FollowTrackState.NotFound -> EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_not_found))
                 FollowTrackState.Failed -> EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_failed))
                 is FollowTrackState.TooShort -> EmptyState(Icons.Default.Place, stringResource(R.string.track_follow_too_short), Modifier.testTag(FOLLOW_TOO_SHORT_TEST_TAG))

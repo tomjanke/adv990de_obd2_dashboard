@@ -69,6 +69,36 @@ class TrackFollowViewModelTest {
     }
 
     @Test
+    fun `a session stopped elsewhere ends the page instead of leaving it loading forever`() = runTest {
+        // Beispiel: im Dashboard „Nachfahren beenden“, waehrend die Kartenseite im gespeicherten Rueckstapel des Reiters „Fahrten“ liegt; kehrt der Nutzer zurueck, lebt das ViewModel noch.
+        val f = fixture()
+        f.track.value = FollowTrackState.Loading
+        runCurrent()
+        f.track.value = FollowTrackState.TooShort("Runde")
+        runCurrent()
+        f.track.value = null
+        runCurrent()
+        assertEquals(FollowTrackState.Ended, f.vm.track.value)
+    }
+
+    @Test
+    fun `a session that never delivered anything is not ended, only loading`() = runTest {
+        val f = fixture()
+        runCurrent()
+        assertEquals(FollowTrackState.Loading, f.vm.track.value)
+    }
+
+    @Test
+    fun `a route without an id stays not found even when the session reports nothing`() = runTest {
+        val f = fixture(id = null)
+        f.track.value = FollowTrackState.Loading
+        runCurrent()
+        f.track.value = null
+        runCurrent()
+        assertEquals(FollowTrackState.NotFound, f.vm.track.value)
+    }
+
+    @Test
     fun `direction permission and stop go to the session`() = runTest {
         val f = fixture()
         f.vm.setDirection(FollowDirection.REVERSE)
