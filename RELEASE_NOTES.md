@@ -1,5 +1,18 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.50.1 (versionCode 185)
+
+**Wegpunkte lassen sich auf der Karte ein- und ausblenden, und ihre Namen erscheinen auch bei Tracks mit vielen Wegpunkten, sobald man hineinzoomt.**
+
+### Was sich ändert
+
+- **Schalter für die Wegpunkte:** in der Ecke unten rechts des Karten-Bedienfelds (neben „Abwärts“) blendet ein 56-dp-Knopf die Rauten **und** ihre Namen aus und wieder ein. Er steht auf der Ansicht eines Tracks und auf der Nachfahren-Karte, aber nur bei einem Track mit Wegpunkten. Die Wahl übersteht eine Drehung, **nicht** das Schließen der Seite: beim nächsten Öffnen sind die Wegpunkte wieder da.
+- **Namen nach Wegpunkten im Bild:** bis 1.50.0 standen Namen nur, wenn der ganze Track höchstens 40 Wegpunkte hatte; bei mehr zeigte die Karte nur Rauten, auch wenn man weit hineingezoomt hatte (bei einer Testdatei mit 58 Wegpunkten im Kartenbereich eines Tracks fehlten sie, bei Tracks mit 36 und 7 standen sie). Jetzt zählt die Grenze 40 nur die Wegpunkte, die **im Bild** liegen: hineingezoomt stehen die Namen, im Überblick mit mehr als 40 im Bild bleiben es Rauten.
+- **Geprüft:** JVM 4501 Tests (frisch, 0 Fehler), Geräte-Suite voll 1273 Tests (ein Test aus dem Logbuch schlug im vollen Lauf einmal fehl und war einzeln zweimal grün, Ursache nicht gefunden), Lint (Debug und Release) ohne Fehler; vier Mutationsproben am Schalter und an der Namensregel, alle erkannt.
+- **Nicht belegt:** nie mit der echten Datei des Nutzers gesehen; bei 36 bis 40 Wegpunkten im Bild können sich Namen überdecken (keine Kollisionsvermeidung); die Wahl wird nicht dauerhaft gespeichert.
+- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.50.0 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+
+---
 ## Version 1.50.0 (versionCode 184)
 
 **Ein einzelner Track lässt sich aus der Track-Liste exportieren, und die Wegpunkte einer GPX-Datei erscheinen als Punkte auf der Karte.**
