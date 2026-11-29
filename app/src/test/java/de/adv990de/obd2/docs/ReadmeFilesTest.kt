@@ -206,8 +206,13 @@ class ReadmeFilesTest {
     fun `the detailed READMEs name the same files, numbers and code terms`() {
         val de = ReadmeFiles.read(DE)
         val en = ReadmeFiles.read(EN)
-        // Der Link zur jeweils anderen Sprache ist der einzige, der sich unterscheiden muss.
-        val sibling = { target: String -> if (target == "README.en.md" || target == "README.de.md") "<andere Sprache>" else target }
+        // Der Link zur jeweils anderen Sprache und der Bildordner der Sprache (`images/de/…`, `images/en/…`) sind die einzigen, die sich unterscheiden muessen; die Dateinamen darin muessen gleich sein.
+        val sibling = { target: String ->
+            when {
+                target == "README.en.md" || target == "README.de.md" -> "<andere Sprache>"
+                else -> target.replace(Regex("^images/(de|en)/"), "images/<Sprache>/")
+            }
+        }
         val deLinks = linkTargets(de).filterNot { it.startsWith("#") }.map(sibling)
         val enLinks = linkTargets(en).filterNot { it.startsWith("#") }.map(sibling)
         assertEquals("Link-Ziele ($DE gegen $EN): nur deutsch ${surplus(deLinks, enLinks)}, nur englisch ${surplus(enLinks, deLinks)}", counts(deLinks), counts(enLinks))
