@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import de.adv990de.obd2.R
 import de.adv990de.obd2.map.MapTiles
+import de.adv990de.obd2.map.TrackMapState
 import de.adv990de.obd2.track.FollowDirection
 import de.adv990de.obd2.track.FollowReading
 import de.adv990de.obd2.track.FollowResult
@@ -101,7 +102,7 @@ internal const val FOLLOW_STOP_BAR_TEST_TAG = "follow_stop_bar"
  */
 @Composable
 fun TrackFollowScreen(navController: NavController, vm: TrackFollowViewModel = hiltViewModel(), mapVm: MapLayerViewModel = hiltViewModel()) {
-    val tiles by mapVm.tiles.collectAsStateWithLifecycle()
+    val map = rememberTrackMap(mapVm.routeTrackId, mapVm)
     val track by vm.track.collectAsStateWithLifecycle()
     val direction by vm.direction.collectAsStateWithLifecycle()
     val reading by vm.reading.collectAsStateWithLifecycle()
@@ -141,7 +142,8 @@ fun TrackFollowScreen(navController: NavController, vm: TrackFollowViewModel = h
             vm.stop()
             close()
         },
-        tiles = tiles,
+        tiles = map.tiles,
+        mapState = map.state,
     )
 }
 
@@ -166,6 +168,7 @@ internal fun TrackFollowContent(
     onOpenSettings: () -> Unit = {},
     onStop: () -> Unit = {},
     tiles: MapTiles? = null,
+    mapState: TrackMapState? = null,
 ) {
     val ready = track as? FollowTrackState.Ready
     // Eine beendete Sitzung (im Dashboard beendet, waehrend diese Seite im Rueckstapel lag): die Seite hat nichts mehr zu zeigen und schliesst sich. `onBack` schliesst nur, solange diese
@@ -205,7 +208,7 @@ internal fun TrackFollowContent(
                 FollowTrackState.NotFound -> EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_not_found))
                 FollowTrackState.Failed -> EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_failed))
                 is FollowTrackState.TooShort -> EmptyState(Icons.Default.Place, stringResource(R.string.track_follow_too_short), Modifier.testTag(FOLLOW_TOO_SHORT_TEST_TAG))
-                is FollowTrackState.Ready -> if (ready != null) ReadyContent(ready, direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, tiles)
+                is FollowTrackState.Ready -> if (ready != null) ReadyContent(ready, direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, tiles, mapState)
             }
         }
     }
@@ -221,6 +224,7 @@ private fun ReadyContent(
     onOpenSettings: () -> Unit,
     onStop: () -> Unit,
     tiles: MapTiles?,
+    mapState: TrackMapState?,
 ) {
     val locale = LocalLocale.current.platformLocale
     val marker = (reading as? FollowReading.Following)?.let {
@@ -236,7 +240,7 @@ private fun ReadyContent(
     // Die Karte mit dem kompakten HUD obenauf (mittig, ohne den Bedienblock unten rechts zu beruehren).
     val map: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
-            TrackMapView(drawn, track.bounds, Modifier.fillMaxSize(), marker, orientable = true, autoSpanM = following?.autoSpanM, tiles = tiles, waypoints = track.waypoints)
+            TrackMapView(drawn, track.bounds, Modifier.fillMaxSize(), marker, orientable = true, autoSpanM = following?.autoSpanM, tiles = tiles, mapState = mapState, waypoints = track.waypoints)
             FadingRoadbookHud(following?.hud, compact = true, modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 8.dp, end = 72.dp))
         }
     }

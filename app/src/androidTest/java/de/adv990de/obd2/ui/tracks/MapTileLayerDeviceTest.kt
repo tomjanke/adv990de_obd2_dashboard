@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,6 +28,8 @@ import de.adv990de.obd2.map.MapPalette
 import de.adv990de.obd2.map.MapProfile
 import de.adv990de.obd2.map.MapTiles
 import de.adv990de.obd2.map.PmTilesArchive
+import de.adv990de.obd2.map.TrackMapFailure
+import de.adv990de.obd2.map.TrackMapState
 import de.adv990de.obd2.track.TrackBounds
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.track.TrackSource
@@ -86,10 +89,10 @@ class MapTileLayerDeviceTest {
         return MapTiles(archive!!, info ?: MapInfo("Testkarte", null, lon0 - 0.2, lat0 - 0.2, lon0 + 0.2, lat0 + 0.2, ZOOM, ZOOM, 1))
     }
 
-    private fun show(tiles: MapTiles?) {
+    private fun show(tiles: MapTiles?, mapState: TrackMapState? = null) {
         composeRule.setContent {
             MaterialTheme(colorScheme = colors, typography = AppTypography) {
-                TrackMapView(points, bounds, Modifier.size(width = 400.dp, height = 300.dp), tiles = tiles)
+                TrackMapView(points, bounds, Modifier.size(width = 400.dp, height = 300.dp), tiles = tiles, mapState = mapState)
             }
         }
         composeRule.waitForIdle()
@@ -172,23 +175,41 @@ class MapTileLayerDeviceTest {
         val (x, y) = pixelOf(lat0 - 0.002, lon0 - 0.003)
         assertFalse(map.near(x, y, palette.water))
         assertTrue("Grund", map[x, y].near(colors.surface.toArgb()))
-        composeRule.onNodeWithTag(MAP_ATTRIBUTION_TEST_TAG).assertDoesNotExist()
-        composeRule.onNodeWithTag(MAP_NOT_COVERING_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(MAP_STATE_TEST_TAG).assertDoesNotExist()
     }
 
     @Test
-    fun aMapThatCoversTheTrackShowsTheAttributionAndNoHint() {
-        show(tiles())
+    fun aMapShowsTheAttributionAndNoStateNotice() {
+        show(tiles(), TrackMapState.Ready(MapInfo("Testkarte", null, lon0 - 0.2, lat0 - 0.2, lon0 + 0.2, lat0 + 0.2, ZOOM, ZOOM, 1)))
         composeRule.onNodeWithTag(MAP_ATTRIBUTION_TEST_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(MAP_NOT_COVERING_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(MAP_STATE_TEST_TAG).assertDoesNotExist()
+    }
+
+    private fun assertNotice(state: TrackMapState?, text: String?) {
+        show(null, state)
+        if (text == null) composeRule.onNodeWithTag(MAP_STATE_TEST_TAG).assertDoesNotExist()
+        else composeRule.onNodeWithTag(MAP_STATE_TEST_TAG).assertIsDisplayed().assertTextEquals(text)
+        composeRule.onNodeWithTag(MAP_ATTRIBUTION_TEST_TAG).assertDoesNotExist()
+    }
+
+    private fun string(id: Int, vararg args: Any) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
+
+    @Test
+    fun aMapThatWaitsForWifiSaysSo() = assertNotice(TrackMapState.Waiting, string(de.adv990de.obd2.R.string.map_state_waiting))
+
+    @Test
+    fun aMapThatIsBeingPlannedSaysSo() = assertNotice(TrackMapState.Downloading(0, 0), string(de.adv990de.obd2.R.string.map_state_preparing))
+
+    @Test
+    fun aMapThatLoadsShowsTheProgressInPercent() {
+        assertNotice(TrackMapState.Downloading(3, 10), string(de.adv990de.obd2.R.string.map_state_downloading, 30))
     }
 
     @Test
-    fun aMapAwayFromTheTrackShowsTheHintAndNoMapColours() {
-        show(tiles(MapInfo("Weit weg", null, -20.0, -10.0, -19.0, -9.0, ZOOM, ZOOM, 1)))
-        composeRule.onNodeWithTag(MAP_NOT_COVERING_TEST_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(MAP_ATTRIBUTION_TEST_TAG).assertDoesNotExist()
-    }
+    fun aTrackWithoutAPlanOrPointsStaysWithoutNotice() = assertNotice(TrackMapState.Failed(TrackMapFailure.NO_POINTS), null)
+
+    @Test
+    fun noStateNoNotice() = assertNotice(TrackMapState.None, null)
 
     private fun planeY(tileY: Int, fraction: Double): Double {
         val top = de.adv990de.obd2.map.tileNorthY(tileY, ZOOM)

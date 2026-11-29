@@ -26,6 +26,7 @@ import de.adv990de.obd2.map.MapPalette
 import de.adv990de.obd2.map.MapProfile
 import de.adv990de.obd2.map.MapStyle
 import de.adv990de.obd2.map.MapTiles
+import de.adv990de.obd2.map.TrackMapState
 import de.adv990de.obd2.map.TileKey
 import de.adv990de.obd2.map.TileScene
 import de.adv990de.obd2.map.TileSceneCache
@@ -36,6 +37,7 @@ import de.adv990de.obd2.map.visibleTiles
 import de.adv990de.obd2.map.zoomFor
 import de.adv990de.obd2.ui.theme.MapColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import kotlin.math.hypot
 
@@ -99,13 +101,26 @@ internal fun rememberMapTileLayer(tiles: MapTiles?, profile: MapProfile = MapPro
     }
 }
 
+/** Die Karte eines Tracks fuer eine Ansicht: [tiles] sobald sie da ist, [state] was mit ihr los ist (`null`, solange nichts bekannt ist). */
+internal class TrackMapUi(val tiles: MapTiles?, val state: TrackMapState?)
+
+/** Die Karte des Tracks [trackId] (`null` = keine Track-Seite: keine Karte, kein Hinweis). Folgt dem Laden. */
+@Composable
+internal fun rememberTrackMap(trackId: Long?, vm: MapLayerViewModel = hiltViewModel()): TrackMapUi {
+    val tilesFlow = remember(vm, trackId) { if (trackId == null) flowOf(null) else vm.tiles(trackId) }
+    val stateFlow = remember(vm, trackId) { if (trackId == null) flowOf(null) else vm.state(trackId) }
+    val tiles by tilesFlow.collectAsStateWithLifecycle(initialValue = null)
+    val state by stateFlow.collectAsStateWithLifecycle(initialValue = null)
+    return TrackMapUi(tiles, state)
+}
+
 /**
- * Die Karte des Roadbook-HUD im Dashboard: nur gerufen, solange nachgefahren wird (danach wird die Ablage frei). `null` ohne eingespielte Karte — das HUD zeichnet dann wie vorher.
- * Das Dashboard liest die Position nicht anders als bisher; die Karte kommt aus der Datei, ohne Netz.
+ * Die Karte des Roadbook-HUD im Dashboard: nur gerufen, solange nachgefahren wird (danach wird die Ablage frei), mit der Id des Tracks, dem nachgefahren wird. `null`, solange der Track keine Karte
+ * hat — das HUD zeichnet dann wie vorher. Die Karte kommt aus der Datei des Tracks, ohne Netz.
  */
 @Composable
-internal fun rememberHudMapLayer(vm: MapLayerViewModel = hiltViewModel()): MapTileLayerState? {
-    val tiles by vm.tiles.collectAsStateWithLifecycle()
+internal fun rememberHudMapLayer(trackId: Long, vm: MapLayerViewModel = hiltViewModel()): MapTileLayerState? {
+    val tiles by remember(vm, trackId) { vm.tiles(trackId) }.collectAsStateWithLifecycle(initialValue = null)
     return rememberMapTileLayer(tiles, MapProfile.HUD, HUD_TILE_CACHE_SIZE)
 }
 

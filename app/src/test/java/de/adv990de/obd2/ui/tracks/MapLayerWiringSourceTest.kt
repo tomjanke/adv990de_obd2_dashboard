@@ -14,28 +14,36 @@ class MapLayerWiringSourceTest {
     private fun source(name: String) = File(projectRoot, "app/src/main/java/de/adv990de/obd2/ui/tracks/$name").readText()
 
     @Test
-    fun `the detail screen reads the map from the view model and hands it to the content`() {
+    fun `the detail screen reads the map of its track from the view model and hands it to the content`() {
         val s = source("TrackDetailScreen.kt")
-        assertTrue(s.contains("mapVm.tiles.collectAsStateWithLifecycle()"))
+        assertTrue(s.contains("val map = rememberTrackMap(mapVm.routeTrackId, mapVm)"))
         val call = s.substringAfter("    TrackDetailContent(\n").substringBefore("\n    )\n")
-        assertTrue("TrackDetailContent bekommt die Karte nicht: $call", Regex("""\btiles\s*=\s*tiles\b""").containsMatchIn(call))
+        assertTrue("TrackDetailContent bekommt die Karte nicht: $call", Regex("""\btiles\s*=\s*map\.tiles\b""").containsMatchIn(call))
+        assertTrue("TrackDetailContent bekommt den Zustand der Karte nicht: $call", Regex("""\bmapState\s*=\s*map\.state\b""").containsMatchIn(call))
     }
 
     @Test
-    fun `the detail content hands the map to the map view in both orientations`() {
+    fun `the detail content hands the map and its state to the map view in both orientations`() {
         val s = source("TrackDetailScreen.kt")
-        assertEquals(2, Regex("""TrackMapView\([^\n]*tiles = tiles[,)]""").findAll(s).count())
-        assertTrue(s.contains("is TrackDetailState.Ready -> ReadyContent(state, tiles)"))
+        assertEquals(2, Regex("""TrackMapView\([^\n]*tiles = tiles, mapState = mapState[,)]""").findAll(s).count())
+        assertTrue(s.contains("is TrackDetailState.Ready -> ReadyContent(state, tiles, mapState)"))
     }
 
     @Test
-    fun `the follow screen reads the map from the view model and hands it down to the map view`() {
+    fun `the follow screen reads the map of its track from the view model and hands it down to the map view`() {
         val s = source("TrackFollowScreen.kt")
-        assertTrue(s.contains("mapVm.tiles.collectAsStateWithLifecycle()"))
+        assertTrue(s.contains("val map = rememberTrackMap(mapVm.routeTrackId, mapVm)"))
         val call = s.substringAfter("    TrackFollowContent(\n").substringBefore("\n    )\n")
-        assertTrue("TrackFollowContent bekommt die Karte nicht: $call", Regex("""\btiles\s*=\s*tiles\b""").containsMatchIn(call))
-        assertTrue(s.contains("ReadyContent(ready, direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, tiles)"))
-        assertTrue(Regex("""TrackMapView\([^\n]*tiles = tiles[,)]""").containsMatchIn(s))
+        assertTrue("TrackFollowContent bekommt die Karte nicht: $call", Regex("""\btiles\s*=\s*map\.tiles\b""").containsMatchIn(call))
+        assertTrue("TrackFollowContent bekommt den Zustand der Karte nicht: $call", Regex("""\bmapState\s*=\s*map\.state\b""").containsMatchIn(call))
+        assertTrue(s.contains("ReadyContent(ready, direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, tiles, mapState)"))
+        assertTrue(Regex("""TrackMapView\([^\n]*tiles = tiles, mapState = mapState[,)]""").containsMatchIn(s))
+    }
+
+    @Test
+    fun `the map view shows the state of the map and the canvas gets the tiles`() {
+        val s = source("TrackCanvas.kt")
+        assertTrue(s.contains("MapNotices(hasMap = tiles != null, state = mapState,"))
     }
 
     @Test
@@ -68,7 +76,7 @@ class MapLayerWiringSourceTest {
     fun `the dashboard builds the hud map only while following and hands it to the hud`() {
         val s = dashboardSource()
         // Die Ablage (und damit der Speicher der Kacheln) gibt es nur, solange nachgefahren wird.
-        assertTrue(Regex("""val hudMapLayer = if \(followInfo != null\) rememberHudMapLayer\(\) else null""").containsMatchIn(s))
+        assertTrue(Regex("""val hudMapLayer = followInfo\?\.let \{ rememberHudMapLayer\(it\.trackId\) \}""").containsMatchIn(s))
         val call = s.substringAfter("FadingRoadbookHud(\n").substringBefore("\n                )")
         assertTrue("das HUD bekommt die Karte nicht: $call", Regex("""\bmapLayer\s*=\s*hudMapLayer\b""").containsMatchIn(call))
     }

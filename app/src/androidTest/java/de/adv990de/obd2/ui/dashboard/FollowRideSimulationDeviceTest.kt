@@ -116,13 +116,20 @@ class FollowRideSimulationDeviceTest {
         every { direction } returns this@FollowRideSimulationDeviceTest.directionState
     }
 
+    // Die Karte des simulierten Tracks (Id 7): ohne `mapFile` gibt es keine, mit `mapFile` die Datei als fertige Karte dieses Tracks.
+    private val mapStates = MutableStateFlow<Map<Long, de.adv990de.obd2.map.TrackMapState>>(emptyMap())
+    private var simArchive: de.adv990de.obd2.map.PmTilesArchive? = null
+
+    @BindValue @JvmField val trackMapDownloader: de.adv990de.obd2.data.TrackMapDownloader = mockk(relaxed = true) {
+        every { states } returns this@FollowRideSimulationDeviceTest.mapStates
+        io.mockk.coEvery { archive(any()) } answers { this@FollowRideSimulationDeviceTest.simArchive }
+    }
+
     @Before
     fun setup() {
         hiltRule.inject()
         every { obdRepository.isConnectedFlow } returns MutableStateFlow(false)
     }
-
-    @javax.inject.Inject lateinit var mapRepository: de.adv990de.obd2.data.MapRepository
 
     @javax.inject.Inject lateinit var appPreferences: de.adv990de.obd2.data.AppPreferences
 
@@ -223,11 +230,14 @@ class FollowRideSimulationDeviceTest {
         // Mit `mapFile` (Name einer Datei im App-Ordner `files/`, per `adb shell run-as … cp` dorthin gelegt) faehrt die Simulation ueber einer echten Karte: Tests nie mit Daten des Nutzers im Repository.
         args.getString("mapFile")?.let { name ->
             val file = java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, name)
-            val imported = kotlinx.coroutines.runBlocking { mapRepository.import(android.net.Uri.fromFile(file)) }
-            check(imported is de.adv990de.obd2.map.MapImportResult.Success) { "Karte nicht eingespielt: $imported" }
-            val ready = kotlinx.coroutines.runBlocking { mapRepository.state.first { it is de.adv990de.obd2.map.MapState.Ready } } as de.adv990de.obd2.map.MapState.Ready
-            originLat = (ready.info.minLat + ready.info.maxLat) / 2
-            originLon = (ready.info.minLon + ready.info.maxLon) / 2
+            val archive = kotlinx.coroutines.runBlocking { de.adv990de.obd2.map.PmTilesArchive.open(de.adv990de.obd2.map.FileSource(file)) }
+            check(archive != null && archive.supported) { "Karte nicht lesbar: $name" }
+            val h = archive.header
+            val mapInfo = de.adv990de.obd2.map.MapInfo(null, null, h.minLon, h.minLat, h.maxLon, h.maxLat, h.minZoom, h.maxZoom, file.length())
+            simArchive = archive
+            mapStates.value = mapOf(7L to de.adv990de.obd2.map.TrackMapState.Ready(mapInfo))
+            originLat = (mapInfo.minLat + mapInfo.maxLat) / 2
+            originLon = (mapInfo.minLon + mapInfo.maxLon) / 2
         }
         args.getString("originLat")?.toDoubleOrNull()?.let { originLat = it }
         args.getString("originLon")?.toDoubleOrNull()?.let { originLon = it }

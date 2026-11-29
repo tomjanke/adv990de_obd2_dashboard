@@ -1,114 +1,122 @@
 package de.adv990de.obd2.ui.tracks
 
-import de.adv990de.obd2.data.MapRepository
+import androidx.lifecycle.SavedStateHandle
+import de.adv990de.obd2.R
+import de.adv990de.obd2.data.TrackMapDownloader
 import de.adv990de.obd2.map.ByteArraySource
 import de.adv990de.obd2.map.MapInfo
-import de.adv990de.obd2.map.MapProblem
-import de.adv990de.obd2.map.MapState
 import de.adv990de.obd2.map.PmTilesArchive
 import de.adv990de.obd2.map.PmTilesTestWriter
 import de.adv990de.obd2.map.TileKey
+import de.adv990de.obd2.map.TrackMapFailure
+import de.adv990de.obd2.map.TrackMapState
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
-import org.junit.Before
 import org.junit.Test
 
-/** Die Karte fuer die Ansichten eines Tracks: nur mit einer brauchbaren Datei, und sie folgt dem Einspielen und Entfernen. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MapLayerViewModelTest {
 
-    private val dispatcher = StandardTestDispatcher()
+    private val info = MapInfo("Karte", "© OSM", 8.0, 49.0, 9.0, 50.0, 0, 15, 1234)
+    private val archive: PmTilesArchive = runBlocking {
+        PmTilesArchive.open(ByteArraySource(PmTilesTestWriter.archive(listOf(PmTilesTestWriter.Tile(TileKey(1, 0, 0), byteArrayOf(1))), minZoom = 0, maxZoom = 1)))!!
+    }
+    private val states = MutableStateFlow<Map<Long, TrackMapState>>(emptyMap())
+    private val downloader = mockk<TrackMapDownloader> {
+        every { this@mockk.states } returns this@MapLayerViewModelTest.states
+        coEvery { archive(any()) } returns null
+        coEvery { archive(7) } returns archive
+    }
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    private fun vm(id: Long? = null) = MapLayerViewModel(downloader, SavedStateHandle(if (id == null) emptyMap() else mapOf("id" to id)))
 
-    @After fun tearDown() = Dispatchers.resetMain()
-
-    private val info = MapInfo("x", null, 9.0, 49.0, 11.0, 51.0, 2, 14, 100)
-    private fun archive(): PmTilesArchive = kotlinx.coroutines.runBlocking {
-        PmTilesArchive.open(ByteArraySource(PmTilesTestWriter.archive(listOf(PmTilesTestWriter.Tile(TileKey(5, 1, 1), ByteArray(4))))))!!
+    @Test
+    fun `the id of the track comes from the route`() {
+        assertEquals(42L, vm(42).routeTrackId)
+        assertNull(vm().routeTrackId)
     }
 
     @Test
-    fun `without a map there are no tiles`() = runTest {
-        val repo = mockk<MapRepository> { every { state } returns MutableStateFlow(MapState.NoMap) }
-        val vm = MapLayerViewModel(repo)
-        backgroundScope.launch { vm.tiles.collect {} }
-        runCurrent()
-        assertNull(vm.tiles.value)
+    fun `the state of a track is none until the downloader knows it and then follows`() = runTest(UnconfinedTestDispatcher()) {
+        val seen = mutableListOf<TrackMapState>()
+        val job = launch { vm().state(7).toList(seen) }
+        states.value = mapOf(7L to TrackMapState.Waiting)
+        states.value = mapOf(7L to TrackMapState.Waiting, 8L to TrackMapState.Waiting) // ein anderer Track aendert sich: keine neue Meldung fuer 7
+        states.value = mapOf(7L to TrackMapState.Downloading(2, 5), 8L to TrackMapState.Waiting)
+        states.value = mapOf(7L to TrackMapState.Ready(info))
+        job.cancel()
+        assertEquals(listOf(TrackMapState.None, TrackMapState.Waiting, TrackMapState.Downloading(2, 5), TrackMapState.Ready(info)), seen)
     }
 
     @Test
-    fun `a broken file and a file that is still loading give no tiles`() = runTest {
-        val state = MutableStateFlow<MapState>(MapState.Loading)
-        val repo = mockk<MapRepository> { every { this@mockk.state } returns state }
-        val vm = MapLayerViewModel(repo)
-        backgroundScope.launch { vm.tiles.collect {} }
-        runCurrent()
-        assertNull(vm.tiles.value)
-        state.value = MapState.Broken(MapProblem.NOT_PMTILES)
-        runCurrent()
-        assertNull(vm.tiles.value)
+    fun `tiles exist only for a ready map and carry the archive of that track`() = runTest(UnconfinedTestDispatcher()) {
+        val seen = mutableListOf<Boolean>()
+        val job = launch { vm().tiles(7).collect { seen += it != null } }
+        states.value = mapOf(7L to TrackMapState.Waiting)
+        states.value = mapOf(7L to TrackMapState.Downloading(1, 2))
+        states.value = mapOf(7L to TrackMapState.Ready(info))
+        states.value = mapOf(7L to TrackMapState.Failed(TrackMapFailure.SOURCE_UNREACHABLE))
+        job.cancel()
+        // Anfangsstand (kein Eintrag), wartet, laedt, fertig, gescheitert: nur der fertige hat Kacheln.
+        assertEquals(listOf(false, false, false, true, false), seen)
     }
 
     @Test
-    fun `a ready map gives its reader and its info`() = runTest {
-        val a = archive()
-        val repo = mockk<MapRepository> {
-            every { state } returns MutableStateFlow(MapState.Ready(info))
-            coEvery { archive() } returns a
-        }
-        val vm = MapLayerViewModel(repo)
-        backgroundScope.launch { vm.tiles.collect {} }
-        runCurrent()
-        assertNotNull(vm.tiles.value)
-        assertSame(a, vm.tiles.value!!.archive)
-        assertEquals(info, vm.tiles.value!!.info)
+    fun `a ready map gives tiles with the archive and the info`() = runTest(UnconfinedTestDispatcher()) {
+        states.value = mapOf(7L to TrackMapState.Ready(info))
+        val tiles = vm().tiles(7).first { it != null }!!
+        assertSame(archive, tiles.archive)
+        assertEquals(info, tiles.info)
+        coVerify { downloader.archive(7) }
     }
 
     @Test
-    fun `a ready state whose reader is gone gives no tiles`() = runTest {
-        val repo = mockk<MapRepository> {
-            every { state } returns MutableStateFlow(MapState.Ready(info))
-            coEvery { archive() } returns null
-        }
-        val vm = MapLayerViewModel(repo)
-        backgroundScope.launch { vm.tiles.collect {} }
-        runCurrent()
-        assertNull(vm.tiles.value)
+    fun `a ready map whose file cannot be opened gives no tiles`() = runTest(UnconfinedTestDispatcher()) {
+        states.value = mapOf(9L to TrackMapState.Ready(info))
+        assertNull(vm().tiles(9).first())
     }
 
     @Test
-    fun `removing the map takes the tiles away and importing brings them`() = runTest {
-        val state = MutableStateFlow<MapState>(MapState.Ready(info))
-        val a = archive()
-        val repo = mockk<MapRepository> {
-            every { this@mockk.state } returns state
-            coEvery { archive() } returns a
-        }
-        val vm = MapLayerViewModel(repo)
-        backgroundScope.launch { vm.tiles.collect {} }
-        runCurrent()
-        assertNotNull(vm.tiles.value)
-        state.value = MapState.NoMap
-        runCurrent()
-        assertNull(vm.tiles.value)
-        state.value = MapState.Ready(info.copy(name = "neu"))
-        runCurrent()
-        assertEquals("neu", vm.tiles.value!!.info.name)
+    fun `another track has no tiles`() = runTest(UnconfinedTestDispatcher()) {
+        states.value = mapOf(7L to TrackMapState.Ready(info))
+        assertNull(vm().tiles(8).first())
+    }
+
+    @Test
+    fun `the notice for a state names the right text`() {
+        assertNull(mapNoticeRes(null))
+        assertNull(mapNoticeRes(TrackMapState.None))
+        assertNull(mapNoticeRes(TrackMapState.Ready(info)))
+        assertEquals(R.string.map_state_waiting, mapNoticeRes(TrackMapState.Waiting))
+        assertEquals(R.string.map_state_preparing, mapNoticeRes(TrackMapState.Downloading(0, 0)))
+        assertEquals(R.string.map_state_downloading, mapNoticeRes(TrackMapState.Downloading(1, 10)))
+        assertNull(mapNoticeRes(TrackMapState.Failed(TrackMapFailure.NO_POINTS)))
+        assertEquals(R.string.map_state_failed_too_large, mapNoticeRes(TrackMapState.Failed(TrackMapFailure.TOO_LARGE)))
+        assertEquals(R.string.map_state_failed_no_space, mapNoticeRes(TrackMapState.Failed(TrackMapFailure.NO_SPACE)))
+        assertEquals(R.string.map_state_failed_incompatible, mapNoticeRes(TrackMapState.Failed(TrackMapFailure.SOURCE_INCOMPATIBLE)))
+        assertEquals(R.string.map_state_failed_unreachable, mapNoticeRes(TrackMapState.Failed(TrackMapFailure.SOURCE_UNREACHABLE)))
+        assertEquals(R.string.map_state_failed_write, mapNoticeRes(TrackMapState.Failed(TrackMapFailure.WRITE_FAILED)))
+    }
+
+    @Test
+    fun `the percent is rounded down and clamped`() {
+        assertEquals(0, mapPercent(0, 0))
+        assertEquals(0, mapPercent(0, 10))
+        assertEquals(33, mapPercent(1, 3))
+        assertEquals(99, mapPercent(99, 100))
+        assertEquals(100, mapPercent(10, 10))
+        assertEquals(100, mapPercent(12, 10))
+        assertEquals(0, mapPercent(-4, 10))
     }
 }

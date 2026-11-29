@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
 import de.adv990de.obd2.map.MapTiles
+import de.adv990de.obd2.map.TrackMapFailure
+import de.adv990de.obd2.map.TrackMapState
 import de.adv990de.obd2.track.TrackBounds
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.track.Waypoint
@@ -77,8 +79,8 @@ internal const val TRACK_PAN_LEFT_TEST_TAG = "track_pan_left"
 internal const val TRACK_PAN_RIGHT_TEST_TAG = "track_pan_right"
 internal const val TRACK_ORIENTATION_TEST_TAG = "track_orientation"
 internal const val TRACK_WAYPOINTS_TEST_TAG = "track_waypoints"
-internal const val MAP_NOT_COVERING_TEST_TAG = "map_not_covering"
 internal const val MAP_ATTRIBUTION_TEST_TAG = "map_attribution"
+internal const val MAP_STATE_TEST_TAG = "map_state"
 
 /**
  * Die eigene Position beim Nachfahren: der Punkt [point] und die Richtung des Tracks dort ([bearingDeg], 0 = Nord, im Uhrzeigersinn). Gezeichnet als Pfeil in Fahrtrichtung des Tracks —
@@ -138,6 +140,7 @@ internal fun TrackMapView(
     orientable: Boolean = false,
     autoSpanM: Double? = null,
     tiles: MapTiles? = null,
+    mapState: TrackMapState? = null,
     waypoints: List<Waypoint> = emptyList(),
 ) {
     var state by rememberSaveable(stateSaver = ViewStateSaver) { mutableStateOf(TrackViewState()) }
@@ -228,10 +231,7 @@ internal fun TrackMapView(
                     }
                 },
         )
-        if (tiles != null) {
-            val covers = remember(tiles, bounds) { tiles.coversArea(bounds.minLat, bounds.minLon, bounds.maxLat, bounds.maxLon) }
-            MapNotices(covers, Modifier.align(Alignment.TopStart).padding(8.dp))
-        }
+        MapNotices(hasMap = tiles != null, state = mapState, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
         val panStep = (minOf(size.width, size.height) * PAN_STEP_SHARE).toDouble()
         // Die Knoepfe zoomen und verschieben in beiden Ansichten gleich; in der Ansicht „Fahrtrichtung oben“ zoomen sie um die Position, damit sie stehen bleibt.
         fun zoomButton(factor: Double) {
@@ -312,17 +312,22 @@ private fun rememberMapRotation(active: Boolean, targetDeg: Double): Double {
     }
 }
 
-/** Der Hinweis, dass die Karte den Track nicht abdeckt, und die Quellenangabe der Kartendaten (Pflicht der ODbL), links oben ueber der Karte. */
+/**
+ * Was die Karte links oben meldet: mit Karte die Quellenangabe der Kartendaten (Pflicht der ODbL); ohne Karte, was mit ihr los ist — sie wartet auf ein WLAN, wird gerade geladen (mit Prozent)
+ * oder ist gescheitert (mit dem Grund). Ein Track ohne Karte und ohne Plan (zum Beispiel ohne Punkte) bleibt ohne Hinweis.
+ */
 @Composable
-private fun MapNotices(covers: Boolean, modifier: Modifier) {
+private fun MapNotices(hasMap: Boolean, state: TrackMapState?, modifier: Modifier) {
+    val text = if (hasMap) null else mapStateText(state)
+    if (!hasMap && text == null) return
     Column(modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         val shape = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-        if (!covers) {
+        if (text != null) {
             Text(
-                stringResource(R.string.map_not_covering),
+                text,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag(MAP_NOT_COVERING_TEST_TAG).background(shape).padding(horizontal = 6.dp, vertical = 2.dp),
+                modifier = Modifier.testTag(MAP_STATE_TEST_TAG).background(shape).padding(horizontal = 6.dp, vertical = 2.dp),
             )
         } else {
             Text(
@@ -334,6 +339,31 @@ private fun MapNotices(covers: Boolean, modifier: Modifier) {
         }
     }
 }
+
+/** Der Text zum Zustand einer fehlenden Karte; `null`, wenn es nichts zu sagen gibt. */
+@Composable
+private fun mapStateText(state: TrackMapState?): String? {
+    val res = mapNoticeRes(state) ?: return null
+    return if (state is TrackMapState.Downloading && state.total > 0) stringResource(res, mapPercent(state.done, state.total)) else stringResource(res)
+}
+
+/** Der Text (als Ressource), den die Karte zu einem Zustand zeigt; `null` fuer „nichts zu sagen“ (keine Karte geplant, fertig, Track ohne Punkte). */
+internal fun mapNoticeRes(state: TrackMapState?): Int? = when (state) {
+    null, TrackMapState.None, is TrackMapState.Ready -> null
+    TrackMapState.Waiting -> R.string.map_state_waiting
+    is TrackMapState.Downloading -> if (state.total <= 0) R.string.map_state_preparing else R.string.map_state_downloading
+    is TrackMapState.Failed -> when (state.reason) {
+        TrackMapFailure.NO_POINTS -> null
+        TrackMapFailure.TOO_LARGE -> R.string.map_state_failed_too_large
+        TrackMapFailure.NO_SPACE -> R.string.map_state_failed_no_space
+        TrackMapFailure.SOURCE_INCOMPATIBLE -> R.string.map_state_failed_incompatible
+        TrackMapFailure.SOURCE_UNREACHABLE -> R.string.map_state_failed_unreachable
+        TrackMapFailure.WRITE_FAILED -> R.string.map_state_failed_write
+    }
+}
+
+/** Der Fortschritt in ganzen Prozent, abgerundet und auf 0 bis 100 geklemmt. */
+internal fun mapPercent(done: Int, total: Int): Int = if (total <= 0) 0 else (done.toLong() * 100 / total).toInt().coerceIn(0, 100)
 
 @Composable
 private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: TrackView, size: IntSize, marker: TrackMarker?, tiles: MapTiles?, waypoints: List<Waypoint>, modifier: Modifier) {

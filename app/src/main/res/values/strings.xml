@@ -977,25 +977,12 @@
 
     <!-- Karte (PMTiles) -->
     <string name="map_attribution">© OpenStreetMap contributors</string>
-    <string name="map_not_covering">The map does not cover this track</string>
-    <string name="settings_map_group">Map</string>
-    <string name="settings_map_title">Map file</string>
-    <string name="settings_map_none">No map file. Tap to choose a PMTiles file with vector tiles (OpenStreetMap data, Protomaps schema). It is read from the phone; nothing is downloaded.</string>
-    <string name="settings_map_ready">%1$s · %2$s</string>
-    <string name="settings_map_default_name">Map</string>
-    <string name="settings_map_working">Loading the map file …</string>
-    <string name="settings_map_broken">The map file is not usable. Tap to replace it.</string>
-    <string name="settings_map_coverage">Area: %1$.2f to %2$.2f °N, %3$.2f to %4$.2f °E</string>
-    <string name="settings_map_zoom">Zoom levels %1$d to %2$d</string>
-    <string name="settings_map_replace">Choose another file</string>
-    <string name="settings_map_remove">Remove</string>
-    <string name="settings_map_remove_title">Remove the map?</string>
-    <string name="settings_map_remove_message">The file is deleted from the phone. Tracks are shown without a map until you load a file again.</string>
-    <string name="settings_map_failed_title">The map file was not loaded</string>
-    <string name="settings_map_problem_not_pmtiles">This is not a PMTiles file (version 3).</string>
-    <string name="settings_map_problem_not_vector">The file holds raster images; only vector tiles are supported.</string>
-    <string name="settings_map_problem_unsupported">The tiles use a compression the app cannot read (only none and gzip).</string>
-    <string name="settings_map_problem_too_large">The file is too large (limit 8 GiB).</string>
-    <string name="settings_map_problem_no_space">There is not enough free space on the phone.</string>
-    <string name="settings_map_problem_unreadable">The file could not be read.</string>
+    <string name="map_state_waiting">The map loads as soon as Wi-Fi is available</string>
+    <string name="map_state_preparing">Preparing the map …</string>
+    <string name="map_state_downloading">Loading the map … %1$d %%</string>
+    <string name="map_state_failed_unreachable">The map could not be loaded. It is tried again on the next Wi-Fi.</string>
+    <string name="map_state_failed_too_large">The map for this track would be too large.</string>
+    <string name="map_state_failed_no_space">Not enough free space for the map.</string>
+    <string name="map_state_failed_incompatible">The map source has changed. An app update is needed.</string>
+    <string name="map_state_failed_write">The map could not be saved.</string>
 </resources>

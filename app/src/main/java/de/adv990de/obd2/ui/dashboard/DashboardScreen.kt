@@ -101,7 +101,7 @@ fun DashboardScreen(
     val followInfo by followVm.info.collectAsStateWithLifecycle()
     val roadbookHud by followVm.hud.collectAsStateWithLifecycle()
     // Die Karte der Mini-Karte gibt es nur, solange nachgefahren wird (danach ist die Ablage frei).
-    val hudMapLayer = if (followInfo != null) rememberHudMapLayer() else null
+    val hudMapLayer = followInfo?.let { rememberHudMapLayer(it.trackId) }
     var followMenu: Boolean by rememberSaveable { mutableStateOf(false) }
     if (followMenu) {
         followInfo?.let { info ->
