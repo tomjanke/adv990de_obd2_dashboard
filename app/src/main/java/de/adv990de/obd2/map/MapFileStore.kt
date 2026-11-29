@@ -2,6 +2,7 @@ package de.adv990de.obd2.map
 
 import de.adv990de.obd2.transfer.jsonDepthWithin
 import android.annotation.SuppressLint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -166,7 +167,9 @@ class MapFileStore(
             val tmp = tempFile // eine liegengebliebene Zwischendatei wird beim Schreiben ueberschrieben
             var keep = false
             try {
-                val input = try { open() } catch (e: IOException) { null } ?: return@withContext MapImportResult.Failure(MapProblem.UNREADABLE)
+                // Auch eine SecurityException (die Berechtigung der Uri ist weg) oder ein anderer Laufzeitfehler des Anbieters ist „nicht lesbar“: der Aufruf kommt aus dem viewModelScope, und eine
+                // ungefangene Ausnahme dort beendete die App. `open` ist nicht suspendierend, ein Abbruch kann hier nicht verschluckt werden.
+                val input = try { open() } catch (e: IOException) { null } catch (e: RuntimeException) { null } ?: return@withContext MapImportResult.Failure(MapProblem.UNREADABLE)
                 val copied = input.use { copy(it, tmp) }
                 if (copied is MapProblem) return@withContext MapImportResult.Failure(copied)
                 val state = inspectFile(tmp)
@@ -201,9 +204,14 @@ class MapFileStore(
                     out.write(buffer, 0, n)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e // ein Abbruch ist keine Lesestoerung (er ist eine IllegalStateException und wuerde sonst unten mitgefangen)
         } catch (e: IOException) {
             // Der Platz ist das haeufigste Problem beim Schreiben; ist noch Platz, war es die Quelle.
             return if (usableSpace() < MAP_SPACE_MARGIN_BYTES) MapProblem.NO_SPACE else MapProblem.UNREADABLE
+        } catch (e: RuntimeException) {
+            // Ein Anbieter, der beim Lesen mit einem Laufzeitfehler scheitert (zum Beispiel IllegalStateException), ist eine nicht lesbare Quelle.
+            return MapProblem.UNREADABLE
         }
         return Unit
     }

@@ -190,6 +190,25 @@ class MapFileStoreTest {
     // ── Abbruch ───────────────────────────────────────────────────────────────
 
     @Test
+    fun `a source that refuses access is UNREADABLE and does not throw`() {
+        // Ein Anbieter, dessen Berechtigung weg ist, wirft eine SecurityException; ungefangen beendete sie die App (der Aufruf laeuft im viewModelScope).
+        assertEquals(MapImportResult.Failure(MapProblem.UNREADABLE), runBlocking { store().import({ throw SecurityException("permission revoked") }, null) })
+        assertFalse(File(dir(), MAP_FILE_NAME).exists())
+        assertFalse(File(dir(), "map.pmtiles.tmp").exists())
+    }
+
+    @Test
+    fun `a stream that fails with a runtime exception while reading is UNREADABLE and does not throw`() {
+        val failing = object : InputStream() {
+            override fun read(): Int = throw IllegalStateException("provider died")
+            override fun read(b: ByteArray, off: Int, len: Int): Int = throw IllegalStateException("provider died")
+        }
+        assertEquals(MapImportResult.Failure(MapProblem.UNREADABLE), runBlocking { store().import({ failing }, null) })
+        assertFalse(File(dir(), MAP_FILE_NAME).exists())
+        assertFalse(File(dir(), "map.pmtiles.tmp").exists())
+    }
+
+    @Test
     fun `a cancelled import cleans up the half copy and keeps the old map`() {
         val s = store()
         import(s, good())
