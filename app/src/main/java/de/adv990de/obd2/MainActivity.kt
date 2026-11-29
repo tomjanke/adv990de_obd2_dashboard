@@ -21,6 +21,7 @@ import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.LogLevel
 import de.adv990de.obd2.data.seedBlocking
+import de.adv990de.obd2.track.FollowSession
 import de.adv990de.obd2.ui.navigation.AppNavHost
 import de.adv990de.obd2.ui.permission.PermissionGate
 import de.adv990de.obd2.ui.theme.AmbientLightSensor
@@ -41,6 +42,8 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var serviceController: ObdServiceController
+
+    @Inject lateinit var followSession: FollowSession
 
     @Inject lateinit var appPreferences: AppPreferences
 
@@ -115,10 +118,12 @@ class MainActivity : ComponentActivity() {
     // Polling und Aufzeichnung leben im ViewModel dieser Activity (B1). Wird sie wirklich beendet — Wegwischen, "Aktivitaeten
     // nicht behalten", Zurueck am Root auf API <= 30 — stirbt das ViewModel und mit ihm die Aufzeichnung; Verbindung und die
     // Benachrichtigung "Fahrzeugdaten werden aufgezeichnet" blieben ohne diesen Aufruf stehen. Eine Neuerzeugung
-    // (Drehung, Themenwechsel) behaelt das ViewModel und darf nichts beenden.
+    // (Drehung, Themenwechsel) behaelt das ViewModel und darf nichts beenden. Mit der OBD-Sitzung endet auch das Nachfahren: es lebt als Singleton im Speicher, solange der Prozess lebt
+    // (Android haelt ihn nach dem Wegwischen oft noch), und die neu gestartete App fuehrte sonst den alten Track weiter.
     override fun onDestroy() {
-        if (::serviceController.isInitialized && shouldEndSessionOnDestroy(isChangingConfigurations)) {
-            serviceController.endSessionInBackground()
+        if (shouldEndSessionOnDestroy(isChangingConfigurations)) {
+            if (::followSession.isInitialized) followSession.stop()
+            if (::serviceController.isInitialized) serviceController.endSessionInBackground()
         }
         super.onDestroy()
     }

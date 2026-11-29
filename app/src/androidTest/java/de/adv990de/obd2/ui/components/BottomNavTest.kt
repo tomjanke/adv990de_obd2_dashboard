@@ -202,7 +202,8 @@ class BottomNavTest {
             de.adv990de.obd2.ObdServiceController(
                 obdRepo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
-            )
+            ),
+            mockk(relaxed = true),
         )
 
     private lateinit var navController: NavHostController

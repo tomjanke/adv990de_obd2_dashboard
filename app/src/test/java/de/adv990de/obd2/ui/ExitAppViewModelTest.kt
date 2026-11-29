@@ -3,6 +3,7 @@ package de.adv990de.obd2.ui
 import android.content.Context
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.data.ObdRepository
+import de.adv990de.obd2.track.FollowSession
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -25,11 +26,13 @@ class ExitAppViewModelTest {
     private fun makeVm(
         obdRepo: ObdRepository = mockk { coEvery { disconnectByUser() } just Runs },
         appContext: Context = mockk(relaxed = true),
+        followSession: FollowSession = mockk(relaxed = true),
     ) = ExitAppViewModel(
         ObdServiceController(
             obdRepo, mockk(relaxed = true), appContext, mockk(relaxed = true),
             CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
-        )
+        ),
+        followSession,
     )
 
     @Test
@@ -63,5 +66,26 @@ class ExitAppViewModelTest {
         vm.exitApp()
 
         verify { ctx.stopService(any()) }
+    }
+
+    @Test
+    fun `exitApp ends the follow session too - a restarted app must not keep following the old track`() = runTest {
+        val follow = mockk<FollowSession>(relaxed = true)
+        val vm = makeVm(followSession = follow)
+
+        vm.exitApp()
+
+        verify(exactly = 1) { follow.stop() }
+    }
+
+    @Test
+    fun `exitApp ends the follow session even when the disconnect fails`() = runTest {
+        val obdRepo = mockk<ObdRepository> { coEvery { disconnectByUser() } throws IllegalStateException("boom") }
+        val follow = mockk<FollowSession>(relaxed = true)
+        val vm = makeVm(obdRepo = obdRepo, followSession = follow)
+
+        vm.exitApp()
+
+        verify(exactly = 1) { follow.stop() }
     }
 }
