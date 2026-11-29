@@ -86,7 +86,13 @@ class PmTilesArchive private constructor(private val source: RandomAccessSource,
     }
 
     /** Die entpackten Bytes der Kachel [key] oder `null` (nicht in der Datei, ungueltig, nicht lesbar, nicht unterstuetzt). */
-    suspend fun tile(key: TileKey): ByteArray? {
+    suspend fun tile(key: TileKey): ByteArray? = entry(key)?.let { readTile(it) }
+
+    /**
+     * Der Eintrag der Kachel [key] (Lage und Laenge ihrer **gepackten** Bytes im Kacheldatenabschnitt, `offset` relativ dazu) oder `null`, wenn die Kachel nicht in der Datei ist oder die
+     * Datei nicht lesbar ist. Liest die Kachel nicht. Mehrere Kacheln koennen auf denselben Eintrag zeigen (Lauflaenge).
+     */
+    suspend fun entry(key: TileKey): PmEntry? {
         if (!supported) return null
         val id = tileId(key) ?: return null
         if (key.z < header.minZoom || key.z > header.maxZoom) return null
@@ -95,7 +101,7 @@ class PmTilesArchive private constructor(private val source: RandomAccessSource,
         repeat(MAX_LEAF_DEPTH + 1) {
             val entries = directory(dirOffset, dirLength) ?: return null
             val entry = findEntry(entries, id) ?: return null
-            if (entry.runLength > 0) return readTile(entry)
+            if (entry.runLength > 0) return entry
             // Blattverzeichnis: Lage relativ zum Abschnitt der Blattverzeichnisse.
             if (entry.offset < 0 || entry.offset > header.leafDirsLength || entry.length > header.leafDirsLength - entry.offset) return null
             dirOffset = header.leafDirsOffset + entry.offset
