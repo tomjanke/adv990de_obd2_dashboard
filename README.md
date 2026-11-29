@@ -20,7 +20,7 @@ Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU
 - Live dashboard with configurable tiles (RPM, speed, temperatures, voltage), a virtual gear indicator and a virtual fuel gauge, next to ride data from the phone (GPS speed, altitude, gradient, heading)
 - Reads fault codes (DTCs) with descriptions and keeps a local fault history
 - Records drives on the device, with CSV export and import
-- Records tracks (GPX import and export), follows a track with a roadbook hint for the next turn, and draws them on an optional offline map file
+- Records tracks (GPX import and export, waypoints as points on the map, export of a single track from the list), follows a track with a roadbook hint for the next turn, and draws them on an optional offline map file
 - Maintenance logbook with consumption analysis and "due in N km" reminders
 - Alarms for voltage, coolant temperature and new fault codes
 - Available in English, German and Spanish; Android 8.0 or newer
@@ -71,7 +71,7 @@ Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten 
 - Live-Dashboard mit frei belegbaren Kacheln (Drehzahl, Geschwindigkeit, Temperaturen, Spannung), virtueller Gang- und Tankanzeige, dazu Fahrtdaten vom Handy (GPS-Geschwindigkeit, Höhe, Steigung, Peilung)
 - Liest Fehlercodes (DTCs) mit Beschreibung und führt eine lokale Fehlerhistorie
 - Zeichnet Fahrten auf dem Gerät auf, mit CSV-Export und -Import
-- Zeichnet Tracks auf (GPX-Import und -Export), fährt einen Track mit Roadbook-Hinweis zur nächsten Richtungsänderung nach und zeigt sie auf einer optionalen Offline-Kartendatei
+- Zeichnet Tracks auf (GPX-Import und -Export, Wegpunkte als Punkte auf der Karte, Export eines einzelnen Tracks aus der Liste), fährt einen Track mit Roadbook-Hinweis zur nächsten Richtungsänderung nach und zeigt sie auf einer optionalen Offline-Kartendatei
 - Wartungslogbuch mit Verbrauchsauswertung und Erinnerungen „fällig in N km“
 - Alarme für Spannung, Kühlmitteltemperatur und neue Fehlercodes
 - Auf Englisch, Deutsch und Spanisch; ab Android 8.0

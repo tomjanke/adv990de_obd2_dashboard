@@ -1,5 +1,20 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.50.0 (versionCode 184)
+
+**Ein einzelner Track lässt sich aus der Track-Liste exportieren, und die Wegpunkte einer GPX-Datei erscheinen als Punkte auf der Karte.**
+
+### Was sich ändert
+
+- **Einzelexport in der Track-Liste:** jede Zeile hat zwischen „Umbenennen“ und „Löschen“ das Symbol „Track exportieren“ (Pfeil nach unten) mit dem Menü „Als GPX speichern“ und „Als GPX teilen“ — **genau dieser eine Track**, nicht alle. Das Symbol ist gesperrt, solange ein Export läuft oder der Track keine Punkte hat. Alle Tracks auf einmal gibt es weiter nur als Teil „Tracks“ des Sicherungspakets.
+- **Wegpunkte aus GPX-Dateien:** ein `wpt` der Datei gehört beim Einlesen zu jedem Track, in dessen **Kartenbereich** er liegt (das Rechteck des Tracks plus ein Rand von mindestens 500 m, bei großen Tracks ein Zehntel der größeren Seite). Ein Wegpunkt außerhalb jedes Bereichs wird nicht übernommen; die Vorschau nennt beide Zahlen. Die Wegpunkte werden mit dem Track gespeichert (neue Tabelle, **Datenbank Version 8**) und mit ihm gelöscht.
+- **Anzeige:** in der Ansicht eines Tracks und auf der Nachfahren-Seite zeichnet die Karte die Wegpunkte als **Rauten**; bei höchstens 40 Wegpunkten steht der Name daneben. Das Roadbook-HUD zeigt sie nicht, und sie ändern weder die Linie noch das Nachfahren.
+- **GPX-Export und Sicherungspaket:** der Export eines Tracks schreibt seine Wegpunkte (`wpt`) vor die Spur; im Paket (`tracks.gpx`) steht jeder Wegpunkt einmal vor allen Spuren, beim Einlesen ordnet der Kartenbereich sie wieder zu.
+- **Geprüft:** JVM 4501 Tests (frisch, 0 Fehler), Geräte-Suite voll 1268 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler; 39 Mutationsproben an der neuen Logik (zwei gleichwertige, eine zuerst überlebende führte zu zwei zusätzlichen Tests).
+- **Nicht belegt:** nie mit einer GPX-Datei mit Wegpunkten eines fremden Programms (Garmin, Komoot) eingelesen und nie auf einer Fahrt gesehen; die 500 m, das Zehntel, die Rautengröße und die Grenzen 40 (Namen) und 2000 (gezeichnet) sind Schätzungen; Menü, Dateidialog und Teilen-Menü sind nicht von Hand bedient (Tests mit Attrappen).
+- **Wichtig beim Zurückgehen:** ein Update von 1.49.8 ist möglich (gleicher Schlüssel, die Daten bleiben); die Datenbank wird auf Version 8 angehoben, **ein älteres APK kann sie danach nicht mehr öffnen**. Kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+
+---
 ## Version 1.49.8 (versionCode 183)
 
 **Nach dem Beenden der App führt eine neu gestartete App den alten Track nicht mehr weiter, und zwei Fehler sind behoben: ein endloser Ladekreis auf der Kartenseite und ein Absturz beim Einlesen einer Kartendatei.**
