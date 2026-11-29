@@ -325,6 +325,8 @@
     <string name="settings_imperial_units_desc">Velocidad en mph, temperatura en °F</string>
     <string name="settings_dim_in_dark">Atenuar en la oscuridad</string>
     <string name="settings_dim_in_dark_desc">Reduce el brillo de la pantalla al atardecer y de noche para que no se refleje en la visera. Usa el sensor de luz; con luz diurna el brillo se mantiene al máximo.</string>
+    <string name="settings_track_maps">Cargar mapas de los tracks</string>
+    <string name="settings_track_maps_desc">Carga el mapa de cada track desde Protomaps, solo con Wi-Fi. Los números de las teselas del mapa que toca tu track (más o menos la zona) se envían a Protomaps. Desactivado: no se envía nada; los tracks se muestran sin mapa mientras no cargues uno tú. Los mapas ya guardados se conservan.</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
@@ -1046,8 +1048,12 @@
     <string name="map_update_failed_too_large">El mapa actualizado sería demasiado grande. El mapa actual no ha cambiado.</string>
     <string name="map_update_failed_incompatible">La fuente del mapa ha cambiado. Hace falta actualizar la app. El mapa actual no ha cambiado.</string>
     <string name="map_update_dialog_title">¿Actualizar el mapa?</string>
-    <string name="map_update_dialog_text">El mapa de este track se vuelve a descargar con los datos más recientes de OpenStreetMap, con un tamaño parecido al actual (%1$s). Solo se descarga con Wi-Fi. El mapa actual sigue en uso hasta que el nuevo esté completo.</string>
+    <string name="map_update_dialog_text">El mapa de este track se vuelve a descargar con los datos más recientes de OpenStreetMap, con un tamaño parecido al actual (%1$s). Solo se descarga con Wi-Fi. El mapa actual sigue en uso hasta que el nuevo esté completo. Los números de las teselas del mapa que toca tu track (más o menos la zona) se envían a Protomaps.</string>
     <string name="map_update_dialog_confirm">Actualizar</string>
+    <string name="map_off_status">La carga de mapas está desactivada. Este track no tiene mapa.</string>
+    <string name="map_load_dialog_title">¿Cargar el mapa?</string>
+    <string name="map_load_dialog_text">El mapa de este track se descarga de Protomaps (datos de OpenStreetMap), solo con Wi-Fi. Los números de las teselas del mapa que toca tu track (más o menos la zona) se envían a Protomaps. El tamaño no se conoce de antemano, normalmente unos pocos MB.</string>
+    <string name="map_load_dialog_confirm">Cargar</string>
     <string name="logbook_range_6m">6 meses</string>
     <string name="logbook_range_1y">1 año</string>
     <string name="logbook_range_2y">2 años</string>

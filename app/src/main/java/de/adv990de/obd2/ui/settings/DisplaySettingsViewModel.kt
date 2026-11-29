@@ -30,6 +30,13 @@ class DisplaySettingsViewModel @Inject constructor(
         viewModelScope.launch { appPreferences.setDimInDark(enabled) }
     }
 
+    val trackMapsEnabled: StateFlow<Boolean> = appPreferences.trackMapsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setTrackMapsEnabled(enabled: Boolean) {
+        viewModelScope.launch { appPreferences.setTrackMapsEnabled(enabled) }
+    }
+
     val roadbookEnabled: StateFlow<Boolean> = appPreferences.roadbookEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 

@@ -60,6 +60,7 @@ object SettingsCatalog {
         flag("hide_nav_on_drive", SettingsGroup.DISPLAY),
         flag("dim_in_dark", SettingsGroup.DISPLAY),
         flag("roadbook_enabled", SettingsGroup.DISPLAY),
+        flag("track_maps_enabled", SettingsGroup.DISPLAY),
         SettingSpec("roadbook_sensitivity", SettingsGroup.DISPLAY, SettingKind.IntOf(RoadbookSensitivity.OPTIONS)),
         flag("use_gps_speed", SettingsGroup.DISPLAY),
         flag("rpm_dynamic_threshold", SettingsGroup.DISPLAY),

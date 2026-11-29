@@ -59,6 +59,7 @@ class AppPreferences @Inject constructor(
         private val KEY_HIDE_NAV_ON_DRIVE = booleanPreferencesKey("hide_nav_on_drive")
         private val KEY_DIM_IN_DARK = booleanPreferencesKey("dim_in_dark")
         private val KEY_ROADBOOK_ENABLED = booleanPreferencesKey("roadbook_enabled")
+        private val KEY_TRACK_MAPS_ENABLED = booleanPreferencesKey("track_maps_enabled")
         private val KEY_ROADBOOK_SENSITIVITY = intPreferencesKey("roadbook_sensitivity")
         private val KEY_CRASH_REPORTS_ENABLED = booleanPreferencesKey("crash_reports_enabled")
         private val KEY_USE_GPS_SPEED = booleanPreferencesKey("use_gps_speed")
@@ -176,6 +177,16 @@ class AppPreferences @Inject constructor(
 
     suspend fun setDimInDark(enabled: Boolean) {
         dataStore.edit { it[KEY_DIM_IN_DARK] = enabled }
+    }
+
+    /**
+     * Ob die App die Karte eines Tracks selbst aus Protomaps laedt (nur im WLAN; Standard **an**, Entscheidung des Nutzers 2026-11-30). Aus heisst: es geht nichts an Protomaps, ausser der Nutzer
+     * loest es fuer einen Track selbst aus („Karte laden“, „Aktualisieren“); vorhandene Karten bleiben. Der Schluessel ist persistierter Zustand — nie umbenennen.
+     */
+    val trackMapsEnabled: Flow<Boolean> = data.map { prefs -> prefs[KEY_TRACK_MAPS_ENABLED] ?: true }
+
+    suspend fun setTrackMapsEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_TRACK_MAPS_ENABLED] = enabled }
     }
 
     /** Ob das Roadbook-HUD beim Nachfahren erscheint (Standard **an**). Der Schluessel ist persistierter Zustand — nie umbenennen. */

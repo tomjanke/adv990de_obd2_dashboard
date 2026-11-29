@@ -1,5 +1,23 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.52.0 (versionCode 187)
+
+**Neuer Schalter „Karten der Tracks laden“ (Einstellungen → Dashboard & Anzeige, Standard an): aus heißt, dass nichts mehr an Protomaps geht.**
+
+### Was sich ändert
+
+- **Der Schalter:** an = wie bisher, jeder fertige Track bekommt seine Karte von selbst, nur im WLAN. Aus = die App plant nichts mehr ein, weder beim Import noch beim Aufzeichnen noch beim Start; Tracks erscheinen ohne Karte. Der Zustand eines Tracks ohne Karte heißt dann „Karten laden ist aus“.
+- **Von Hand laden:** in der Trackansicht steht bei ausgeschaltetem Schalter der Knopf **„Karte laden“**. Er fragt vorher und nennt, was an Protomaps geht (die Nummern der Kartenkacheln, grob die Gegend); die Größe ist vorab nicht bekannt. Auch die Rückfrage von **„Karte aktualisieren“** nennt das jetzt.
+- **Beim Ausschalten:** vorhandene Karten bleiben und werden gezeichnet (der Speicher wird nicht freigegeben, löschen geht über das Löschen des Tracks). Selbst eingeplante Downloads (wartend oder laufend) werden abgebrochen, die Zwischendatei verschwindet; ein Download, den du selbst angestoßen hast, läuft weiter. Gescheiterte Versuche werden bei „aus“ auch beim nächsten WLAN nicht wiederholt.
+- **Beim Einschalten:** alle Tracks ohne Karte werden nachgeladen (nur im WLAN; bei vielen langen Tracks können das mehrere GB sein, eine Größe vorab gibt es nicht).
+- **Beim Start:** die App liest den Schalter, bevor sie einen Track einplant; vor dem Lesen startet nie ein Download.
+- **Sicherungspaket:** die Einstellung (`track_maps_enabled`) geht mit (40 Einstellungen); ein älteres Paket ohne sie lässt den Wert unverändert.
+- **Datenschutzerklärung der Website (1.9.0):** die Rechtsgrundlage ist jetzt „berechtigtes Interesse“ mit Widerspruch per Schalter statt „Einwilligung ohne Schalter“ — ein Schalter, der standardmäßig an ist, ist keine Einwilligung. **Der Wortlaut ist mein Entwurf, keine Rechtsberatung, vom Nutzer nicht gegengelesen; Spanisch ist meine Übersetzung.**
+- **Geprüft:** JVM 4629 Tests (frisch, 0 Fehler), Geräte-Suite voll 1290 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint Debug und Release 0 Fehler (9 Hinweise auf neuere Versionen); 14 Mutationsproben am Downloader, alle erkannt außer einer, die nicht prüfbar ist (ein Wettlauf von Millisekunden zwischen Abbrechen und Start des Jobs). Ein bestehender Test des Downloaders („ein Aktualisieren wird nicht doppelt eingeplant“) war selten instabil, weil `update` in einer eigenen Coroutine läuft; er wartet jetzt, bis alle Aufrufe angekommen sind.
+- **Nicht belegt:** Schalter und Abbrechen nie am echten WLAN-Wechsel und nie mit einer echten Quelle von Hand gesehen (Attrappen und Geräte-Tests); die Rechtsgrundlage ist nicht juristisch geprüft; die Protomaps-Nutzungsbedingungen sind weiter ungeklärt (der Schalter begrenzt nur die Menge).
+- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.51.0 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+
+---
 ## Version 1.51.0 (versionCode 186)
 
 **Jeder Track bekommt seine Karte von selbst (nur im WLAN), die Trackansicht zeigt ihre Größe und kann sie aktualisieren, und die Auswertung im Logbuch lässt sich auf 6 Monate, 1 Jahr oder 2 Jahre einschränken.**

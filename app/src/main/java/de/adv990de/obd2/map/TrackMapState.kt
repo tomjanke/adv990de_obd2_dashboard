@@ -5,6 +5,9 @@ sealed interface TrackMapState {
     /** Es gibt keine Karte und es ist keine geplant (zum Beispiel ein Track ohne Punkte oder ein laufender). */
     data object None : TrackMapState
 
+    /** Der Track hat keine Karte, weil „Karten laden“ aus ist; der Nutzer kann sie von Hand laden. */
+    data object Disabled : TrackMapState
+
     /** Die Karte ist eingeplant und wartet, bis ein WLAN (ein nicht getaktetes Netz) da ist oder bis der Track an der Reihe ist. */
     data object Waiting : TrackMapState
 

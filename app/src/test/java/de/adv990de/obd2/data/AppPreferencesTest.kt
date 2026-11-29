@@ -234,6 +234,25 @@ class AppPreferencesTest {
         assertEquals(true, prefs.hideNavOnDrive.first())
     }
 
+    // ── trackMapsEnabled (2026-11-30) ─────────────────────────────────────────
+
+    @Test
+    fun `trackMapsEnabled defaults to true - existing installs keep loading their maps`() = runTest {
+        assertEquals(true, makePreferences().trackMapsEnabled.first())
+    }
+
+    @Test
+    fun `the key track_maps_enabled is persisted state - written and read under exactly that name`() = runTest {
+        val (prefs, store) = makePreferencesWithDataStore()
+        prefs.setTrackMapsEnabled(false)
+        assertEquals(false, prefs.trackMapsEnabled.first())
+        assertEquals(false, store.data.first()[booleanPreferencesKey("track_maps_enabled")])
+        store.edit { it[booleanPreferencesKey("track_maps_enabled")] = true }
+        assertEquals(true, prefs.trackMapsEnabled.first())
+        store.edit { it[booleanPreferencesKey("track_maps_enabled")] = false }
+        assertEquals(false, prefs.trackMapsEnabled.first())
+    }
+
     // ── dimInDark (2026-11-18) ────────────────────────────────────────────────
 
     @Test

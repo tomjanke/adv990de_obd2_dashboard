@@ -314,6 +314,8 @@
     <string name="settings_imperial_units_desc">Geschwindigkeit in mph, Temperatur in °F</string>
     <string name="settings_dim_in_dark">Bei Dunkelheit dimmen</string>
     <string name="settings_dim_in_dark_desc">Senkt die Bildschirmhelligkeit in der Dämmerung und bei Nacht, damit sich das Display nicht im Visier spiegelt. Nutzt den Lichtsensor; bei Tageslicht bleibt die Helligkeit voll.</string>
+    <string name="settings_track_maps">Karten der Tracks laden</string>
+    <string name="settings_track_maps_desc">Lädt die Karte jedes Tracks von Protomaps, nur im WLAN. Dabei gehen die Nummern der Kartenkacheln deines Tracks (grob die Gegend) an Protomaps. Aus: Es wird nichts gesendet; Tracks erscheinen ohne Karte, solange du keine selbst lädst. Schon gespeicherte Karten bleiben.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>
@@ -996,8 +998,12 @@
     <string name="map_update_failed_too_large">Die aktualisierte Karte wäre zu groß. Die jetzige Karte ist unverändert.</string>
     <string name="map_update_failed_incompatible">Die Kartenquelle hat sich geändert. Ein App-Update ist nötig. Die jetzige Karte ist unverändert.</string>
     <string name="map_update_dialog_title">Karte aktualisieren?</string>
-    <string name="map_update_dialog_text">Die Karte dieses Tracks wird aus den neuesten OpenStreetMap-Daten neu geladen, etwa so groß wie jetzt (%1$s). Sie lädt nur im WLAN. Die jetzige Karte bleibt in Gebrauch, bis die neue fertig ist.</string>
+    <string name="map_update_dialog_text">Die Karte dieses Tracks wird aus den neuesten OpenStreetMap-Daten neu geladen, etwa so groß wie jetzt (%1$s). Sie lädt nur im WLAN. Die jetzige Karte bleibt in Gebrauch, bis die neue fertig ist. Dabei gehen die Nummern der Kartenkacheln deines Tracks (grob die Gegend) an Protomaps.</string>
     <string name="map_update_dialog_confirm">Aktualisieren</string>
+    <string name="map_off_status">Karten laden ist aus. Für diesen Track gibt es keine Karte.</string>
+    <string name="map_load_dialog_title">Karte laden?</string>
+    <string name="map_load_dialog_text">Die Karte dieses Tracks wird von Protomaps geladen (OpenStreetMap-Daten), nur im WLAN. Dabei gehen die Nummern der Kartenkacheln deines Tracks (grob die Gegend) an Protomaps. Die Größe ist vorab nicht bekannt, meist einige MB.</string>
+    <string name="map_load_dialog_confirm">Laden</string>
     <string name="logbook_range_6m">6 Monate</string>
     <string name="logbook_range_1y">1 Jahr</string>
     <string name="logbook_range_2y">2 Jahre</string>

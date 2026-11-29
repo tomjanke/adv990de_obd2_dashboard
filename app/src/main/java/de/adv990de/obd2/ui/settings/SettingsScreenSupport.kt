@@ -27,6 +27,7 @@ internal const val HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG = "settings_hide_nav_on_dri
 
 /** Test-only selector for the "dim in the dark" switch (same reasoning as [GPS_SPEED_SWITCH_TEST_TAG]). */
 internal const val DIM_IN_DARK_SWITCH_TEST_TAG = "settings_dim_in_dark_switch"
+internal const val TRACK_MAPS_SWITCH_TEST_TAG = "settings_track_maps_switch"
 
 /** Test-only selectors for the roadbook switch and its sensitivity choice. */
 internal const val ROADBOOK_SWITCH_TEST_TAG = "settings_roadbook_switch"

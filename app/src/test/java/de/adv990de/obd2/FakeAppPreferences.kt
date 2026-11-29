@@ -24,6 +24,7 @@ internal fun fakeAppPreferences(
     hideNavOnDrive: Boolean = false,
     dimInDark: Boolean = true,
     roadbookEnabled: Boolean = true,
+    trackMapsEnabled: Boolean = true,
     roadbookSensitivity: Int = 2,
     crashReportsEnabled: Boolean = true,
     useGpsSpeed: Boolean = false,
@@ -53,6 +54,7 @@ internal fun fakeAppPreferences(
     every { this@mockk.logOnlyDtcSessions } returns flowOf(logOnlyDtcSessions)
     every { this@mockk.hideNavOnDrive } returns flowOf(hideNavOnDrive)
     every { this@mockk.dimInDark } returns flowOf(dimInDark)
+    every { this@mockk.trackMapsEnabled } returns flowOf(trackMapsEnabled)
     every { this@mockk.roadbookEnabled } returns flowOf(roadbookEnabled)
     every { this@mockk.roadbookSensitivity } returns flowOf(roadbookSensitivity)
     every { this@mockk.crashReportsEnabled } returns flowOf(crashReportsEnabled)

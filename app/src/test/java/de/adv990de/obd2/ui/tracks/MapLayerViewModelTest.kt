@@ -117,6 +117,7 @@ class MapLayerViewModelTest {
         assertNull(mapNoticeRes(null))
         assertNull(mapNoticeRes(TrackMapState.None))
         assertNull(mapNoticeRes(TrackMapState.Ready(info)))
+        assertNull("the map itself stays quiet when loading is off; the section says it", mapNoticeRes(TrackMapState.Disabled))
         assertEquals(R.string.map_state_waiting, mapNoticeRes(TrackMapState.Waiting))
         assertEquals(R.string.map_state_preparing, mapNoticeRes(TrackMapState.Downloading(0, 0)))
         assertEquals(R.string.map_state_downloading, mapNoticeRes(TrackMapState.Downloading(1, 10)))

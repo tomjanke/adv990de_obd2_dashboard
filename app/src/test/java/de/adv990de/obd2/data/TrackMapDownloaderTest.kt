@@ -72,10 +72,12 @@ class TrackMapDownloaderTest {
         initialTracks: List<TrackSummary> = emptyList(),
         online: Boolean = true,
         legacy: Boolean = false,
+        mapsEnabled: Boolean = true,
     ) {
         private val home = File(root, "env${envCounter.incrementAndGet()}")
         val tracks = MutableStateFlow(initialTracks)
         val network = MutableStateFlow(online)
+        val enabled = MutableStateFlow(mapsEnabled)
         val store = TrackMapStore(File(home, "maps"), usableSpace = { free })
         val logs = CopyOnWriteArrayList<Pair<LogLevel, String>>()
         val extractCalls = CopyOnWriteArrayList<Long>() // Zahl der Kacheln des Planes
@@ -101,6 +103,7 @@ class TrackMapDownloaderTest {
                 latestBuild = { build },
                 openRemote = { url -> remote(url) },
                 unmetered = network,
+                enabled = enabled,
                 log = { l, m -> logs += l to m },
                 legacyDir = legacyDir,
                 extract = { s, p, t, l, progress ->
@@ -545,6 +548,7 @@ class TrackMapDownloaderTest {
         env.downloader.update(1)
         waitFor("running") { (env.state(1) as? TrackMapState.Ready)?.refresh is MapRefresh.Running }
         env.downloader.update(1)
+        settle() // `update` laeuft in einer eigenen Coroutine: alle drei Aufrufe sind angekommen, bevor die Karte fertig wird
         gate.complete(Unit)
         ready(env)
         settle()
@@ -601,5 +605,243 @@ class TrackMapDownloaderTest {
         assertEquals(1, ready(env).revision)
         env.downloader.update(1)
         waitFor("revision 2") { (env.state(1) as? TrackMapState.Ready)?.let { it.revision == 2 && it.refresh == MapRefresh.None } == true }
+    }
+
+    // ── Schalter „Karten laden“ ─────────────────────────────────────────────────────────────────────────────────
+
+    private fun hanging(env: Env, started: CompletableDeferred<Unit>) {
+        env.extract = { _, _, target, _, _ -> target.writeText("half"); started.complete(Unit); awaitCancellation() }
+    }
+
+    @Test
+    fun `with the switch off no track is planned and a track without a map is reported as disabled`() {
+        val env = Env(initialTracks = listOf(summary(1), summary(2, running = true), summary(3, points = 0)), mapsEnabled = false)
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        settle()
+        assertTrue(env.extractCalls.isEmpty())
+        assertEquals(0, env.loads.size)
+        assertNull("a running recording has no state", env.state(2))
+        assertNull("a track without points has no state", env.state(3))
+        assertFalse(env.store.file(1).exists())
+    }
+
+    @Test
+    fun `a track imported while the switch is off is not loaded`() {
+        val env = Env(mapsEnabled = false)
+        env.downloader.start()
+        settle()
+        env.tracks.value = listOf(summary(5))
+        waitFor("disabled") { env.state(5) == TrackMapState.Disabled }
+        settle()
+        assertTrue(env.extractCalls.isEmpty())
+    }
+
+    @Test
+    fun `turning the switch off takes waiting tracks out of the queue and shows them as disabled`() {
+        val env = Env(initialTracks = listOf(summary(1), summary(2)), online = false)
+        env.downloader.start()
+        waitFor("both waiting") { env.state(1) == TrackMapState.Waiting && env.state(2) == TrackMapState.Waiting }
+        env.enabled.value = false
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled && env.state(2) == TrackMapState.Disabled }
+        env.network.value = true
+        settle()
+        assertTrue("nothing loads when the network comes", env.extractCalls.isEmpty())
+        assertEquals(TrackMapState.Disabled, env.state(1))
+    }
+
+    @Test
+    fun `turning the switch off cancels a running automatic download and leaves no file`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        val started = CompletableDeferred<Unit>()
+        hanging(env, started)
+        env.downloader.start()
+        runBlocking { started.await() }
+        env.enabled.value = false
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        waitFor("temp file gone") { !env.store.tempFile(1).exists() }
+        assertFalse(env.store.file(1).exists())
+        settle()
+        assertEquals("the dying download does not overwrite the state", TrackMapState.Disabled, env.state(1))
+        env.network.value = false
+        settle()
+        env.network.value = true
+        settle()
+        assertEquals("it did not start again", 1, env.extractCalls.size)
+    }
+
+    @Test
+    fun `turning the switch off keeps the maps that are already there`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        val first = ready(env)
+        env.enabled.value = false
+        settle()
+        assertEquals(first, env.state(1))
+        assertTrue(env.store.file(1).isFile)
+        assertNotNull(runBlocking { env.downloader.archive(1) })
+    }
+
+    @Test
+    fun `turning the switch on loads every track that has no map`() {
+        val env = Env(initialTracks = listOf(summary(1), summary(2)), mapsEnabled = false)
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled && env.state(2) == TrackMapState.Disabled }
+        env.enabled.value = true
+        waitFor("both ready") { env.state(1) is TrackMapState.Ready && env.state(2) is TrackMapState.Ready }
+        assertEquals(2, env.extractCalls.size)
+    }
+
+    @Test
+    fun `turning the switch off and on again does not load a track twice`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        ready(env)
+        env.enabled.value = false
+        settle()
+        env.enabled.value = true
+        settle()
+        assertEquals(1, env.extractCalls.size)
+    }
+
+    @Test
+    fun `the user can load the map of a disabled track and it keeps loading when the switch stays off`() {
+        val env = Env(initialTracks = listOf(summary(1)), mapsEnabled = false)
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        env.downloader.update(1)
+        waitFor("ready") { env.state(1) is TrackMapState.Ready }
+        assertTrue(env.store.file(1).isFile)
+        assertEquals(1, env.extractCalls.size)
+    }
+
+    @Test
+    fun `a download the user started survives turning the switch off`() {
+        val env = Env(initialTracks = listOf(summary(1)), mapsEnabled = false)
+        val gate = CompletableDeferred<Unit>()
+        env.extract = { _, plan, target, _, _ -> gate.await(); target.writeBytes(validMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        env.downloader.update(1)
+        waitFor("downloading") { env.state(1) is TrackMapState.Downloading }
+        env.enabled.value = true
+        env.enabled.value = false
+        settle()
+        assertTrue("still running", env.state(1) is TrackMapState.Downloading)
+        gate.complete(Unit)
+        waitFor("ready") { env.state(1) is TrackMapState.Ready }
+    }
+
+    @Test
+    fun `a waiting update of the user stays in the queue when the switch goes off`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        ready(env)
+        env.network.value = false
+        env.downloader.update(1)
+        waitFor("waiting") { (env.state(1) as? TrackMapState.Ready)?.refresh == MapRefresh.Waiting }
+        env.enabled.value = false
+        settle()
+        assertEquals(MapRefresh.Waiting, (env.state(1) as TrackMapState.Ready).refresh)
+        env.network.value = true
+        waitFor("updated") { (env.state(1) as? TrackMapState.Ready)?.let { it.revision == 2 && it.refresh == MapRefresh.None } == true }
+    }
+
+    @Test
+    fun `a failure of the network kind is not retried automatically when the switch is off`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.extract = { _, _, _, _, _ -> ExtractResult.Failed(ExtractFailure.SOURCE_UNREADABLE) }
+        env.downloader.start()
+        waitFor("failed") { env.state(1) is TrackMapState.Failed }
+        env.enabled.value = false
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        env.extract = { _, plan, target, _, _ -> target.writeBytes(validMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.network.value = false
+        settle()
+        env.network.value = true
+        settle()
+        assertEquals(TrackMapState.Disabled, env.state(1))
+    }
+
+    @Test
+    fun `deleting a disabled track clears its state`() {
+        val env = Env(initialTracks = listOf(summary(1)), mapsEnabled = false)
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        env.tracks.value = emptyList()
+        waitFor("gone") { env.state(1) == null }
+    }
+
+    @Test
+    fun `the downloader never plans a track before it has read the switch`() {
+        val delayed = MutableStateFlow(false)
+        val env = Env(initialTracks = listOf(summary(1)))
+        val gate = kotlinx.coroutines.flow.MutableSharedFlow<Boolean>(replay = 0)
+        // Der Schalter liefert zunaechst keinen Wert: nichts darf geplant werden.
+        val slow = TrackMapDownloader(
+            scope = scope, tracks = env.tracks, store = env.store, loadPoints = { nearFrankfurt }, latestBuild = { env.build },
+            openRemote = { env.remote(it) }, unmetered = env.network, enabled = gate, log = { _, _ -> }, legacyDir = null,
+            extract = { _, plan, target, _, _ -> env.extractCalls += 1; target.writeBytes(validMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) },
+        )
+        slow.start()
+        settle()
+        assertTrue(env.extractCalls.isEmpty())
+        assertTrue(slow.states.value.isEmpty())
+        runBlocking { gate.emit(false) }
+        waitFor("disabled") { slow.states.value[1] == TrackMapState.Disabled }
+        assertTrue(env.extractCalls.isEmpty())
+        assertFalse(delayed.value)
+    }
+
+    @Test
+    fun `a download the user started that fails on the network is not retried by itself while the switch is off`() {
+        val env = Env(initialTracks = listOf(summary(1)), mapsEnabled = false)
+        env.extract = { _, _, _, _, _ -> ExtractResult.Failed(ExtractFailure.SOURCE_UNREADABLE) }
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        env.downloader.update(1)
+        waitFor("failed") { env.state(1) is TrackMapState.Failed }
+        env.extract = { _, plan, target, _, _ -> target.writeBytes(validMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.network.value = false
+        settle() // ein StateFlow fasst schnelle Wechsel zusammen: der Downloader muss das „aus“ sehen
+        env.network.value = true
+        settle()
+        assertTrue("still failed, not loaded behind the user's back", env.state(1) is TrackMapState.Failed)
+        assertEquals(1, env.extractCalls.size)
+    }
+
+    @Test
+    fun `retry by the user loads a disabled track too`() {
+        val env = Env(initialTracks = listOf(summary(1)), mapsEnabled = false)
+        env.downloader.start()
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        env.downloader.retry(1)
+        waitFor("ready") { env.state(1) is TrackMapState.Ready }
+        env.enabled.value = true
+        env.enabled.value = false
+        settle()
+        assertTrue(env.state(1) is TrackMapState.Ready)
+    }
+
+    @Test
+    fun `a download that is cancelled by the switch and still reports progress ends up disabled`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        val started = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        env.extract = { _, _, target, _, progress ->
+            target.writeText("half")
+            started.complete(Unit)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { gate.await() }
+            progress(5, 10) // der sterbende Download meldet noch einen Fortschritt, nachdem der Schalter „aus“ gesagt hat
+            awaitCancellation()
+        }
+        env.downloader.start()
+        runBlocking { started.await() }
+        env.enabled.value = false
+        waitFor("disabled") { env.state(1) == TrackMapState.Disabled }
+        gate.complete(Unit)
+        waitFor("temp file gone") { !env.store.tempFile(1).exists() }
+        settle()
+        assertEquals(TrackMapState.Disabled, env.state(1))
     }
 }

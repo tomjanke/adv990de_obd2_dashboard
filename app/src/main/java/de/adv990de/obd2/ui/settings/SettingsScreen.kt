@@ -130,6 +130,7 @@ fun SettingsScreen(
     val useImperial by displayVm.useImperial.collectAsStateWithLifecycle()
     val theme by displayVm.theme.collectAsStateWithLifecycle()
     val dimInDark by displayVm.dimInDark.collectAsStateWithLifecycle()
+    val trackMapsEnabled by displayVm.trackMapsEnabled.collectAsStateWithLifecycle()
     val roadbookEnabled by displayVm.roadbookEnabled.collectAsStateWithLifecycle()
     val roadbookSensitivity by displayVm.roadbookSensitivity.collectAsStateWithLifecycle()
     val showAllBtDevices by vm.showAllBtDevices.collectAsStateWithLifecycle()
@@ -260,6 +261,16 @@ fun SettingsScreen(
                     checked = dimInDark,
                     onCheckedChange = { displayVm.setDimInDark(it) },
                     modifier = Modifier.testTag(DIM_IN_DARK_SWITCH_TEST_TAG),
+                )
+                HorizontalDivider()
+            }
+            item {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_track_maps),
+                    summary = stringResource(R.string.settings_track_maps_desc),
+                    checked = trackMapsEnabled,
+                    onCheckedChange = { displayVm.setTrackMapsEnabled(it) },
+                    modifier = Modifier.testTag(TRACK_MAPS_SWITCH_TEST_TAG),
                 )
                 HorizontalDivider()
             }

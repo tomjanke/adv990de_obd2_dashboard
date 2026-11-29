@@ -349,7 +349,7 @@ private fun mapStateText(state: TrackMapState?): String? {
 
 /** Der Text (als Ressource), den die Karte zu einem Zustand zeigt; `null` fuer „nichts zu sagen“ (keine Karte geplant, fertig, Track ohne Punkte). */
 internal fun mapNoticeRes(state: TrackMapState?): Int? = when (state) {
-    null, TrackMapState.None, is TrackMapState.Ready -> null
+    null, TrackMapState.None, TrackMapState.Disabled, is TrackMapState.Ready -> null
     TrackMapState.Waiting -> R.string.map_state_waiting
     is TrackMapState.Downloading -> if (state.total <= 0) R.string.map_state_preparing else R.string.map_state_downloading
     is TrackMapState.Failed -> when (state.reason) {

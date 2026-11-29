@@ -113,4 +113,23 @@ class MapLayerWiringSourceTest {
         assertTrue("das Profil muss in die Palette", derive.contains("profile"))
         assertTrue("das HUD malt auf background", s.contains("if (profile == MapProfile.HUD) scheme.background else scheme.surface"))
     }
+
+    @Test
+    fun `the downloader reads the maps switch from the preferences and waits for it before it plans anything`() {
+        val s = File(projectRoot, "app/src/main/java/de/adv990de/obd2/data/TrackMapDownloader.kt").readText()
+        assertTrue("der Hilt-Konstruktor muss den Schalter aus den Einstellungen reichen", s.contains("enabled = appPreferences.trackMapsEnabled"))
+        val observe = s.substringAfter("private suspend fun observeTracks()").substringBefore("/**")
+        assertTrue("combine wartet auf den ersten Wert des Schalters", observe.contains("combine(") && observe.contains("enabled.distinctUntilChanged()"))
+        assertTrue("jeder Wechsel geht durch applySwitch", observe.contains("applySwitch(on, eligible)"))
+        assertTrue("das Netz-Wiederholen respektiert den Schalter", s.contains("if (now && !previous && automatic)"))
+    }
+
+    @Test
+    fun `the track detail offers to load a disabled map and the settings page has the switch`() {
+        val section = source("TrackMapSection.kt")
+        assertTrue(section.contains("TrackMapState.Disabled -> MapSection.Off"))
+        assertTrue(section.contains("LoadMapDialog(onConfirm"))
+        val settings = File(projectRoot, "app/src/main/java/de/adv990de/obd2/ui/settings/SettingsScreen.kt").readText()
+        assertTrue(settings.contains("onCheckedChange = { displayVm.setTrackMapsEnabled(it) }"))
+    }
 }

@@ -320,6 +320,28 @@ class SettingsScreenDeviceTest {
         assertEquals(true, appPreferences.dimInDark.first())
     }
 
+    // ── "Karten der Tracks laden": Standard an, der Schalter schreibt nur seinen Schluessel ───────
+
+    @Test
+    fun trackMapsSwitch_isOnByDefault_turnsOffAndOn_andTouchesNoOtherSwitch() = runBlocking {
+        launchSettingsScreen()
+        scrollToClearView(TRACK_MAPS_SWITCH_TEST_TAG)
+        waitUntilSwitchIsOn(TRACK_MAPS_SWITCH_TEST_TAG, expected = true)
+        assertEquals(true, appPreferences.trackMapsEnabled.first())
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings_track_maps)).assertIsDisplayed()
+        composeRule.onNodeWithTag(TRACK_MAPS_SWITCH_TEST_TAG).assertHeightIsAtLeast(64.dp)
+
+        composeRule.onNodeWithTag(TRACK_MAPS_SWITCH_TEST_TAG).performClick()
+        waitUntilSwitchIsOn(TRACK_MAPS_SWITCH_TEST_TAG, expected = false)
+        assertEquals(false, appPreferences.trackMapsEnabled.first())
+        assertEquals(true, appPreferences.dimInDark.first())
+        assertEquals(true, appPreferences.roadbookEnabled.first())
+
+        composeRule.onNodeWithTag(TRACK_MAPS_SWITCH_TEST_TAG).performClick()
+        waitUntilSwitchIsOn(TRACK_MAPS_SWITCH_TEST_TAG, expected = true)
+        assertEquals(true, appPreferences.trackMapsEnabled.first())
+    }
+
     // ── Roadbook: Schalter (Standard an) und Empfindlichkeit (nur bei eingeschaltetem Roadbook) ────────
 
     private fun sensitivityOption(level: Int) = composeRule.onNode(

@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -59,6 +60,7 @@ class TrackMapDownloader internal constructor(
     private val latestBuild: suspend () -> ProtomapsBuild,
     private val openRemote: suspend (url: String) -> PmTilesArchive?,
     private val unmetered: StateFlow<Boolean>,
+    private val enabled: Flow<Boolean>,
     private val log: suspend (LogLevel, String) -> Unit,
     private val legacyDir: File?,
     private val extract: suspend (PmTilesArchive, TilePlanResult.Plan, File, ExtractLimits, (Int, Int) -> Unit) -> ExtractResult =
@@ -70,6 +72,7 @@ class TrackMapDownloader internal constructor(
         @ApplicationScope scope: CoroutineScope,
         trackRepository: TrackRepository,
         appLog: AppLogRepository,
+        appPreferences: AppPreferences,
     ) : this(
         scope = scope,
         tracks = trackRepository.tracks,
@@ -78,6 +81,7 @@ class TrackMapDownloader internal constructor(
         latestBuild = ProtomapsSource(mapUserAgent(BuildConfig.VERSION_NAME)).let { source -> { source.latest() } },
         openRemote = { url -> PmTilesArchive.open(HttpRangeSource(url, mapUserAgent(BuildConfig.VERSION_NAME))) },
         unmetered = UnmeteredNetwork(context).state(scope),
+        enabled = appPreferences.trackMapsEnabled,
         log = { level, message -> appLog.log(level, message) },
         legacyDir = File(context.filesDir, "map"),
     )
@@ -94,6 +98,12 @@ class TrackMapDownloader internal constructor(
     private var currentId: Long? = null
     private var currentJob: Job? = null
     private var lostNetwork = false
+
+    /** Der zuletzt gesehene Stand des Schalters „Karten laden“ (vor dem ersten Lesen gilt „an“). Wird unter [queueLock] geschrieben. */
+    @Volatile private var automatic = true
+
+    /** Tracks, deren Karte der Nutzer selbst angestossen hat (Karte laden, Aktualisieren, neuer Versuch): das Ausschalten des Schalters laesst sie in Ruhe. Nur unter [queueLock]. */
+    private val manual = HashSet<Long>()
     private var started = false
 
     /** Beginnt zu beobachten und zu laden. Mehrfaches Rufen tut nichts. */
@@ -110,7 +120,7 @@ class TrackMapDownloader internal constructor(
 
     /** Plant einen neuen Versuch fuer einen Track ohne Karte (zum Beispiel nach einem Fehler). */
     fun retry(trackId: Long) {
-        scope.launch { enqueue(trackId) }
+        scope.launch { enqueue(trackId, byUser = true) }
     }
 
     /**
@@ -126,10 +136,12 @@ class TrackMapDownloader internal constructor(
 
     private suspend fun observeTracks() {
         var first = true
-        tracks
-            .map { list -> list.filter { !it.running && it.pointCount > 0 }.map { it.id }.toSet() to list.map { it.id }.toSet() }
-            .distinctUntilChanged()
-            .collect { (eligible, all) ->
+        // `combine` wartet auf beide ersten Werte: vor dem Lesen des Schalters wird nie ein Track eingeplant.
+        combine(
+            tracks.map { list -> list.filter { !it.running && it.pointCount > 0 }.map { it.id }.toSet() to list.map { it.id }.toSet() }.distinctUntilChanged(),
+            enabled.distinctUntilChanged(),
+        ) { ids, on -> Triple(ids.first, ids.second, on) }
+            .collect { (eligible, all, on) ->
                 if (first) {
                     first = false
                     startUp(all)
@@ -137,8 +149,43 @@ class TrackMapDownloader internal constructor(
                 // Gelöschte Tracks: Warteschlange, laufender Download, Datei, Zustand.
                 for (gone in known - all) removeTrack(gone)
                 known = all
-                for (id in eligible) if (_states.value[id] == null) enqueue(id)
+                applySwitch(on, eligible)
             }
+    }
+
+    /**
+     * Der Schalter „Karten laden“: an plant jeden Track ohne Karte ein; aus plant nichts mehr ein, nimmt beim Wechsel die selbst eingeplanten Downloads zurueck (Schlange und laufender Download,
+     * die vom Nutzer angestossenen bleiben) und meldet die Tracks ohne Karte als [TrackMapState.Disabled]. Vorhandene Karten bleiben immer.
+     */
+    private suspend fun applySwitch(on: Boolean, eligible: Set<Long>) {
+        var cancelCurrent = false
+        val wasOn = queueLock.withLock {
+            val before = automatic
+            automatic = on
+            if (!on && before) {
+                queue.removeAll { it !in manual }
+                currentId?.let { if (it !in manual) cancelCurrent = true }
+            }
+            before
+        }
+        if (on) {
+            for (id in eligible) {
+                val state = _states.value[id]
+                if (state == null || state == TrackMapState.Disabled) enqueue(id)
+            }
+            return
+        }
+        val kept = queueLock.withLock { manual.toSet() }
+        _states.update { map ->
+            var next = map
+            for (id in eligible) {
+                val state = next[id]
+                val switchedOff = wasOn && id !in kept && (state is TrackMapState.Waiting || state is TrackMapState.Downloading || state is TrackMapState.Failed)
+                if (state == null || switchedOff) next = next + (id to TrackMapState.Disabled)
+            }
+            next
+        }
+        if (cancelCurrent) currentJob?.cancel()
     }
 
     /** Beim ersten Stand der Tracks: alte Einzel-Karte der Einstellung und verwaiste Dateien weg, vorhandene Karten als fertig melden. */
@@ -158,7 +205,7 @@ class TrackMapDownloader internal constructor(
         var previous = unmetered.value
         unmetered.collect { now ->
             // Ein Netz kommt: gescheiterte Versuche, die am Netz lagen, noch einmal.
-            if (now && !previous) {
+            if (now && !previous && automatic) {
                 for ((id, state) in _states.value) {
                     if (state is TrackMapState.Failed && state.reason == TrackMapFailure.SOURCE_UNREACHABLE) enqueue(id)
                 }
@@ -168,7 +215,10 @@ class TrackMapDownloader internal constructor(
     }
 
     private suspend fun removeTrack(id: Long) {
-        queueLock.withLock { queue.remove(id) }
+        queueLock.withLock {
+            queue.remove(id)
+            manual.remove(id)
+        }
         if (currentId == id) currentJob?.cancelAndJoin()
         store.delete(id)
         _states.update { it - id }
@@ -176,7 +226,7 @@ class TrackMapDownloader internal constructor(
 
     private suspend fun enqueueUpdate(id: Long) {
         when (val state = _states.value[id]) {
-            is TrackMapState.Failed -> enqueue(id)
+            is TrackMapState.Failed, is TrackMapState.Disabled -> enqueue(id, byUser = true)
             is TrackMapState.Ready -> {
                 val added = queueLock.withLock {
                     // Zustand und Schlange im selben Zug: ein zweites `update` sieht entweder das alte Bild (und wartet auf den Lock) oder schon „wartet“.
@@ -184,6 +234,7 @@ class TrackMapDownloader internal constructor(
                     val idle = current != null && (current.refresh is MapRefresh.None || current.refresh is MapRefresh.Failed)
                     if (idle && id !in queue && id != currentId) {
                         queue.addLast(id)
+                        manual += id
                         _states.update { map -> (map[id] as? TrackMapState.Ready)?.let { map + (id to it.copy(refresh = MapRefresh.Waiting)) } ?: map }
                         true
                     } else false
@@ -194,12 +245,14 @@ class TrackMapDownloader internal constructor(
         }
     }
 
-    private suspend fun enqueue(id: Long) {
+    /** [byUser]: der Nutzer hat es angestossen; so ein Download ueberlebt das Ausschalten des Schalters. */
+    private suspend fun enqueue(id: Long, byUser: Boolean = false) {
         val added = queueLock.withLock {
             val state = _states.value[id]
             if (state is TrackMapState.Ready || state is TrackMapState.Downloading || id in queue || id == currentId) false
             else {
                 queue.addLast(id)
+                if (byUser) manual += id
                 true
             }
         }
@@ -237,6 +290,8 @@ class TrackMapDownloader internal constructor(
         currentId = id
         val job = scope.launch { download(id) }
         currentJob = job
+        // Der Schalter ging aus, bevor der Job stand (`applySwitch` fand ihn noch nicht): ein selbst eingeplanter Download endet hier.
+        if (!automatic && queueLock.withLock { id !in manual }) job.cancel()
         val watcher = scope.launch {
             unmetered.first { !it }
             lostNetwork = true
@@ -250,9 +305,13 @@ class TrackMapDownloader internal constructor(
             // Das Netz ging weg: der Track wartet wieder, vorn in der Schlange.
             queueLock.withLock { queue.addFirst(id) }
             _states.update { map -> map + (id to (map[id].let { current -> if (current is TrackMapState.Ready) current.copy(refresh = MapRefresh.Waiting) else TrackMapState.Waiting })) }
-        } else if (job.isCancelled) {
-            // Der Track wurde geloescht; `removeTrack` raeumt auf.
-            store.tempFile(id).delete()
+        } else {
+            val byUser = queueLock.withLock { manual.remove(id) }
+            if (job.isCancelled) {
+                // Der Track wurde geloescht (`removeTrack` raeumt dann auf) oder der Schalter ging aus: ohne Karte heisst das „aus“.
+                store.tempFile(id).delete()
+                if (!automatic && !byUser && id in known && _states.value[id].let { it == null || it is TrackMapState.Downloading || it is TrackMapState.Waiting }) set(id, TrackMapState.Disabled)
+            }
         }
     }
 

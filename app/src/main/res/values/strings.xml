@@ -314,6 +314,8 @@
     <string name="settings_imperial_units_desc">Speed in mph, temperature in °F</string>
     <string name="settings_dim_in_dark">Dim in the dark</string>
     <string name="settings_dim_in_dark_desc">Lowers the screen brightness at dusk and at night, so the display does not mirror in your visor. Uses the light sensor; in daylight the brightness stays full.</string>
+    <string name="settings_track_maps">Load track maps</string>
+    <string name="settings_track_maps_desc">Loads the map of every track from Protomaps, over Wi-Fi only. The numbers of the map tiles your track touches (roughly the area) go to Protomaps. Off: nothing is sent; tracks show without a map unless you load one yourself. Maps already stored stay.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -996,8 +998,12 @@
     <string name="map_update_failed_too_large">The updated map would be too large. The current map is unchanged.</string>
     <string name="map_update_failed_incompatible">The map source has changed. An app update is needed. The current map is unchanged.</string>
     <string name="map_update_dialog_title">Update the map?</string>
-    <string name="map_update_dialog_text">The map of this track is loaded again from the latest OpenStreetMap data, about as large as now (%1$s). It only loads on Wi-Fi. The current map stays in use until the new one is complete.</string>
+    <string name="map_update_dialog_text">The map of this track is loaded again from the latest OpenStreetMap data, about as large as now (%1$s). It only loads on Wi-Fi. The current map stays in use until the new one is complete. The numbers of the map tiles your track touches (roughly the area) go to Protomaps.</string>
     <string name="map_update_dialog_confirm">Update</string>
+    <string name="map_off_status">Loading maps is off. This track has no map.</string>
+    <string name="map_load_dialog_title">Load the map?</string>
+    <string name="map_load_dialog_text">The map of this track is loaded from Protomaps (OpenStreetMap data), on Wi-Fi only. The numbers of the map tiles your track touches (roughly the area) go to Protomaps. The size is not known in advance, usually a few MB.</string>
+    <string name="map_load_dialog_confirm">Load</string>
     <string name="logbook_range_6m">6 months</string>
     <string name="logbook_range_1y">1 year</string>
     <string name="logbook_range_2y">2 years</string>

@@ -137,6 +137,25 @@ class TrackMapSectionDeviceTest {
     }
 
     @Test
+    fun withLoadingOffATrackSaysSoAndOffersToLoadItAfterAskingWhatGoesToProtomaps() {
+        var loads = 0
+        show(TrackMapState.Disabled) { loads++ }
+        composeRule.onNodeWithTag(TRACK_MAP_STATUS_TEST_TAG).assertIsDisplayed().assertTextEquals(string(R.string.map_off_status))
+        composeRule.onNodeWithTag(TRACK_MAP_SIZE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(TRACK_MAP_UPDATE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(TRACK_MAP_LOAD_TEST_TAG).assertIsDisplayed().assertTouchTargetAtLeast56(composeRule.density).performClick()
+        assertEquals("the tap alone loads nothing", 0, loads)
+        composeRule.onNodeWithText(string(R.string.map_load_dialog_text)).assertIsDisplayed()
+        composeRule.onNodeWithTag(TRACK_MAP_UPDATE_CONFIRM_TEST_TAG).assertTouchTargetAtLeast56(composeRule.density)
+        composeRule.onNodeWithTag(TRACK_MAP_UPDATE_CANCEL_TEST_TAG).assertTouchTargetAtLeast56(composeRule.density).performClick()
+        composeRule.onNodeWithTag(TRACK_MAP_UPDATE_CONFIRM_TEST_TAG).assertDoesNotExist()
+        assertEquals("cancelling loads nothing", 0, loads)
+        composeRule.onNodeWithTag(TRACK_MAP_LOAD_TEST_TAG).performClick()
+        composeRule.onNodeWithTag(TRACK_MAP_UPDATE_CONFIRM_TEST_TAG).performClick()
+        assertEquals(1, loads)
+    }
+
+    @Test
     fun thereIsNoBlockWhereNothingCanBeOffered() {
         show(TrackMapState.Downloading(1, 2))
         composeRule.onNodeWithTag(TRACK_MAP_SECTION_TEST_TAG).assertDoesNotExist()

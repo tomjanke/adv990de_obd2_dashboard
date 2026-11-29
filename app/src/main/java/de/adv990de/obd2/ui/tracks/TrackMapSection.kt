@@ -55,6 +55,9 @@ internal const val TRACK_MAP_UPDATE_CANCEL_TEST_TAG = "track_map_update_cancel"
 internal sealed interface MapSection {
     data class Ready(val bytes: Long, val refresh: MapRefresh) : MapSection
     data class Retry(val reason: TrackMapFailure) : MapSection
+
+    /** „Karten laden“ ist aus und der Track hat keine Karte: Hinweis und Knopf mit Rückfrage. */
+    data object Off : MapSection
 }
 
 /**
@@ -67,6 +70,7 @@ internal fun mapSectionFor(state: TrackMapState?): MapSection? = when (state) {
         TrackMapFailure.SOURCE_UNREACHABLE, TrackMapFailure.WRITE_FAILED, TrackMapFailure.NO_SPACE -> MapSection.Retry(state.reason)
         TrackMapFailure.NO_POINTS, TrackMapFailure.TOO_LARGE, TrackMapFailure.SOURCE_INCOMPATIBLE -> null
     }
+    TrackMapState.Disabled -> MapSection.Off
     else -> null
 }
 
@@ -131,6 +135,19 @@ internal fun TrackMapSection(state: TrackMapState?, onUpdate: () -> Unit, modifi
                     UpdateMapDialog(size = size, onConfirm = { asking = false; onUpdate() }, onDismiss = { asking = false })
                 }
             }
+            MapSection.Off -> {
+                SectionLabel(stringResource(R.string.map_section_title))
+                Text(
+                    stringResource(R.string.map_off_status),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(TRACK_MAP_STATUS_TEST_TAG),
+                )
+                OutlinedButton(onClick = { asking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(TRACK_MAP_LOAD_TEST_TAG)) {
+                    Text(stringResource(R.string.map_load_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (asking) LoadMapDialog(onConfirm = { asking = false; onUpdate() }, onDismiss = { asking = false })
+            }
             is MapSection.Retry -> {
                 SectionLabel(stringResource(R.string.map_section_title))
                 OutlinedButton(onClick = onUpdate, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(TRACK_MAP_LOAD_TEST_TAG)) {
@@ -179,6 +196,26 @@ internal fun UpdateMapDialog(size: String, onConfirm: () -> Unit, onDismiss: () 
     )
 }
 
+/** Die Rückfrage zum Laden einer Karte bei ausgeschaltetem „Karten laden“: was an Protomaps geht, nur WLAN. Beide Knöpfe mindestens 56 dp (eigenes Fenster). */
+@Composable
+internal fun LoadMapDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.map_load_dialog_title)) },
+        text = { Text(stringResource(R.string.map_load_dialog_text)) },
+        confirmButton = {
+            ProvideMinTouchTarget {
+                TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 56.dp).testTag(TRACK_MAP_UPDATE_CONFIRM_TEST_TAG)) { Text(stringResource(R.string.map_load_dialog_confirm)) }
+            }
+        },
+        dismissButton = {
+            ProvideMinTouchTarget {
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 56.dp).testTag(TRACK_MAP_UPDATE_CANCEL_TEST_TAG)) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+}
+
 // region — Previews
 
 private val previewInfo = MapInfo("Karte", "© OpenStreetMap", 8.0, 50.0, 9.0, 51.0, 0, 15, 4_704_000)
@@ -190,6 +227,7 @@ private fun MapSectionPreviewContent() {
         TrackMapSection(TrackMapState.Ready(previewInfo, MapRefresh.Running(4, 10)), onUpdate = {})
         TrackMapSection(TrackMapState.Ready(previewInfo, MapRefresh.Failed(TrackMapFailure.SOURCE_UNREACHABLE)), onUpdate = {})
         TrackMapSection(TrackMapState.Failed(TrackMapFailure.SOURCE_UNREACHABLE), onUpdate = {})
+        TrackMapSection(TrackMapState.Disabled, onUpdate = {})
     }
 }
 
@@ -200,6 +238,10 @@ private fun PreviewTrackMapSectionLight() = PreviewTheme(dark = false) { MapSect
 @Preview(name = "TrackMapSection · dark", showBackground = true, widthDp = 260, heightDp = 480)
 @Composable
 private fun PreviewTrackMapSectionDark() = PreviewTheme(dark = true) { MapSectionPreviewContent() }
+
+@Preview(name = "LoadMapDialog · light", showBackground = true)
+@Composable
+private fun PreviewLoadMapDialogLight() = PreviewTheme(dark = false) { LoadMapDialog(onConfirm = {}, onDismiss = {}) }
 
 @Preview(name = "UpdateMapDialog · light", showBackground = true)
 @Composable

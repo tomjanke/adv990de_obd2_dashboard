@@ -41,6 +41,11 @@ class TrackMapSectionTest {
     }
 
     @Test
+    fun `a track without a map because loading is off offers to load it by hand`() {
+        assertEquals(MapSection.Off, mapSectionFor(TrackMapState.Disabled))
+    }
+
+    @Test
     fun `an update can be started unless one is planned or running`() {
         assertTrue(canUpdateMap(MapRefresh.None))
         assertTrue("a failed update can be tried again", canUpdateMap(MapRefresh.Failed(TrackMapFailure.SOURCE_UNREACHABLE)))
