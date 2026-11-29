@@ -1,5 +1,19 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.49.8 (versionCode 183)
+
+**Nach dem Beenden der App führt eine neu gestartete App den alten Track nicht mehr weiter, und zwei Fehler sind behoben: ein endloser Ladekreis auf der Kartenseite und ein Absturz beim Einlesen einer Kartendatei.**
+
+### Was sich ändert
+
+- **Nachfahren endet mit der App:** die Nachfahren-Sitzung lebte nur im Arbeitsspeicher, aber so lange wie der Prozess; Android hält ihn nach „Beenden“ oder Wegwischen oft noch eine Weile, und eine neu gestartete App zeigte dann wieder den grünen Play-Knopf, den Track und das Roadbook-Hinweisfeld. Jetzt endet die Sitzung, wenn die Activity wirklich endet (nicht bei einer Drehung) und beim „Beenden“ im Hauptmenü, also unter denselben Bedingungen wie die OBD-Sitzung. „Trennen“ in den Einstellungen oder in der Benachrichtigung trennt nur den Adapter; ein laufendes Nachfahren bleibt.
+- **Kartenseite des Nachfahrens:** wurde das Nachfahren im Dashboard beendet, während die Kartenseite noch im gespeicherten Verlauf des Reiters „Fahrten“ lag, blieb dort ein endloser Ladekreis stehen. Jetzt schließt sich die Seite.
+- **Kartendatei einlesen:** wirft die gewählte Quelle beim Öffnen oder Lesen eine Laufzeit-Ausnahme (z. B. eine verweigerte Berechtigung), gilt die Datei als nicht lesbar, statt die App zu beenden; eine halb kopierte Datei bleibt nicht liegen.
+- **Geprüft:** JVM 4452 Tests (frisch, 0 Fehler), Geräte-Suite voll 1232 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler; Mutationsproben an der neuen Verdrahtung (drei erkannt, eine zu schwach gebaute Probe wurde durch eine bessere ersetzt und erkannt).
+- **Nicht belegt:** am Gerät nicht nachgestellt, dass der Prozess nach „Beenden“ weiterlebt; der Fehlerweg ist aus dem Code abgeleitet, die Verdrahtung der Activity ist nur durch einen Quelltext-Test belegt (die Activity lässt sich im Test nicht starten). Die beiden anderen Fehler stammen aus einer Durchsicht und sind nicht am Gerät ausgelöst worden.
+- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.7 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+
+---
 ## Version 1.49.7 (versionCode 182)
 
 **Ein Lesefehler der Einstellungen lässt die Zähler nicht mehr auf „nichts gespeichert“ zurückfallen, und die README-Bilder zeigen den aktuellen Stand.**

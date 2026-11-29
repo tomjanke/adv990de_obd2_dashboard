@@ -16,8 +16,8 @@ android {
     namespace = "de.adv990de.obd2"
     compileSdk = 37
 
-    val appVersionCode = 182
-    val appVersionName = "1.49.7"
+    val appVersionCode = 183
+    val appVersionName = "1.49.8"
 
     fun prop(key: String) = (findProperty(key) ?: System.getenv(key))?.toString()
 
