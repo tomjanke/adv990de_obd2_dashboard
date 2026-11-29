@@ -110,6 +110,15 @@ class PmTilesArchive private constructor(private val source: RandomAccessSource,
         return null
     }
 
+    /**
+     * Rohe Bytes aus dem Kacheldatenabschnitt (gepackt, unveraendert): [offset] relativ zu dessen Anfang. `null` ausserhalb des Abschnitts oder wenn die Quelle nicht liest. Der Auszug einer
+     * Datei ([extractTrackMap]) holt damit zusammenhaengende Kacheln in einem Abruf.
+     */
+    internal suspend fun readTileData(offset: Long, length: Int): ByteArray? {
+        if (offset < 0 || length <= 0 || offset > header.tileDataLength || length > header.tileDataLength - offset) return null
+        return source.read(header.tileDataOffset + offset, length)
+    }
+
     private suspend fun readTile(entry: PmEntry): ByteArray? {
         if (entry.offset < 0 || entry.length <= 0 || entry.length > MAX_TILE_BYTES) return null
         if (entry.offset > header.tileDataLength || entry.length > header.tileDataLength - entry.offset) return null
