@@ -10,6 +10,8 @@ import de.adv990de.obd2.data.db.entity.SessionEntity
 import de.adv990de.obd2.track.GpxTrack
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.track.TrackSource
+import de.adv990de.obd2.track.WAYPOINT_NAME_MAX
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.track.trackStats
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -239,5 +241,95 @@ class TrackRepositoryDeviceTest {
 
         assertEquals(listOf(id), restarted.tracks.first().map { it.id })
         assertEquals(3, restarted.points(id).size)
+    }
+
+    // --- Wegpunkte ---
+
+    private fun waypoint(i: Int, name: String? = "W$i") = Waypoint(name, 50.0 + i * 0.001, 8.5, if (i % 2 == 0) 100f + i else null)
+
+    @Test
+    fun anImportWritesTheWaypointsOfEachTrackInOrder() = runBlocking {
+        val ids = repo.importTracks(
+            listOf(
+                GpxTrack("eins", List(3) { point(it) }, waypoints = List(1_200) { waypoint(it) }),
+                GpxTrack("zwei", List(3) { point(it) }, waypoints = listOf(waypoint(7, "nur zwei"))),
+            ),
+            nowMs = 1,
+        ) { "Track $it" }
+
+        val first = repo.waypoints(ids[0])
+        assertEquals("ueber mehrere Bloecke", 1_200, first.size)
+        assertEquals(List(1_200) { waypoint(it) }, first)
+        assertEquals(listOf(waypoint(7, "nur zwei")), repo.waypoints(ids[1]))
+        assertEquals(1_201, count("track_waypoints"))
+    }
+
+    @Test
+    fun aTrackWithoutWaypointsHasNoRows() = runBlocking {
+        val id = repo.importTracks(listOf(GpxTrack("ohne", List(3) { point(it) })), nowMs = 1) { "Track $it" }.single()
+
+        assertEquals(emptyList<Waypoint>(), repo.waypoints(id))
+        assertEquals(0, count("track_waypoints"))
+    }
+
+    @Test
+    fun theOptionalFieldsOfAWaypointSurviveAsNullAndANameIsTrimmedAndCut() = runBlocking {
+        val id = repo.importTracks(
+            listOf(
+                GpxTrack(
+                    "t", List(3) { point(it) },
+                    waypoints = listOf(Waypoint(null, 50.0, 8.0, null), Waypoint("   ", 50.1, 8.1, null), Waypoint("  Pass ", 50.2, 8.2, 99.5f), Waypoint("x".repeat(WAYPOINT_NAME_MAX + 40), 50.3, 8.3, null)),
+                ),
+            ),
+            nowMs = 1,
+        ) { "Track $it" }.single()
+
+        val read = repo.waypoints(id)
+        assertNull(read[0].name)
+        assertNull(read[0].ele)
+        assertNull("ein leerer Name ist keiner", read[1].name)
+        assertEquals("Pass", read[2].name)
+        assertEquals(99.5f, read[2].ele)
+        assertEquals("x".repeat(WAYPOINT_NAME_MAX), read[3].name)
+    }
+
+    @Test
+    fun deletingATrackTakesItsWaypointsWithIt() = runBlocking {
+        val ids = repo.importTracks(
+            listOf(GpxTrack("weg", List(3) { point(it) }, waypoints = List(3) { waypoint(it) }), GpxTrack("bleibt", List(3) { point(it) }, waypoints = List(2) { waypoint(it) })),
+            nowMs = 1,
+        ) { "Track $it" }
+
+        repo.delete(listOf(ids[0]))
+
+        assertEquals(emptyList<Waypoint>(), repo.waypoints(ids[0]))
+        assertEquals(2, repo.waypoints(ids[1]).size)
+        assertEquals(2, count("track_waypoints"))
+    }
+
+    @Test
+    fun theWaypointsOfAnotherTrackAreNeverRead() = runBlocking {
+        val ids = repo.importTracks(
+            listOf(GpxTrack("a", List(3) { point(it) }, waypoints = listOf(waypoint(1, "A"))), GpxTrack("b", List(3) { point(it) }, waypoints = listOf(waypoint(2, "B")))),
+            nowMs = 1,
+        ) { "Track $it" }
+
+        assertEquals(listOf("A"), repo.waypoints(ids[0]).map { it.name })
+        assertEquals(listOf("B"), repo.waypoints(ids[1]).map { it.name })
+    }
+
+    @Test
+    fun aFailureWhileWritingWaypointsLeavesNeitherTracksNorPointsNorWaypoints() = runBlocking {
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_on_boom_wpt BEFORE INSERT ON track_waypoints WHEN NEW.lat = 99 BEGIN SELECT RAISE(ABORT, 'boom'); END",
+        )
+        val good = GpxTrack("gut", List(3) { point(it) }, waypoints = listOf(waypoint(1)))
+        val bad = GpxTrack("kaputt", List(3) { point(it) }, waypoints = listOf(waypoint(2), Waypoint("boom", 99.0, 8.0, null)))
+
+        assertThrows(SQLiteException::class.java) { runBlocking { repo.importTracks(listOf(good, bad), nowMs = 1) { "Track $it" } } }
+
+        assertEquals(0, count("tracks"))
+        assertEquals(0, count("track_points"))
+        assertEquals(0, count("track_waypoints"))
     }
 }

@@ -17,6 +17,7 @@ import de.adv990de.obd2.logbook.GpsOdometer
 import de.adv990de.obd2.logbook.LogEntry
 import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.track.GpxTrack
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.transfer.DataPart
 import de.adv990de.obd2.transfer.ExportFormat
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -533,6 +535,49 @@ class TransferRoundTripDeviceTest {
     }
 
     private suspend fun wipeTracks() = trackRepo.delete(trackRepo.tracks.first().map { it.id })
+
+    @Test
+    fun theWaypointsSurviveTheRoundInTheMapAreaOfTheirTrack() = runBlocking {
+        // Zwei Tracks bei 50,0 und 50,5 Grad Nord: ein Wegpunkt am ersten, einer am zweiten, einer fuer beide gibt es hier nicht (die Tracks liegen weit auseinander).
+        trackRepo.importTracks(
+            listOf(
+                GpxTrack("Morning loop", route(40, 50.0), waypoints = listOf(Waypoint("Hut", 50.002, 10.002, 1203f))),
+                GpxTrack("Evening road", route(25, 50.5), waypoints = listOf(Waypoint("Pass", 50.502, 10.001, null))),
+            ),
+        ) { "Track $it" }
+        val file = saveRequest(setOf(DataPart.TRACKS), ExportFormat.PACKAGE, "tracks_with_waypoints.zip")
+        wipeTracks()
+        assertEquals(0, countOf("track_waypoints"))
+
+        val preview = importer.inspect(Uri.fromFile(file), now, today)
+        val plan = (preview.parts.getValue(DataPart.TRACKS) as PartPlan.Tracks).plan
+        assertEquals(2, plan.takenWaypoints)
+        assertEquals(0, plan.ignoredWaypoints)
+        importer.apply(preview, setOf(DataPart.TRACKS))
+
+        val byName = trackRepo.tracks.first().associate { it.name to trackRepo.waypoints(it.id) }
+        assertEquals(listOf("Hut"), byName.getValue("Morning loop").map { it.name })
+        assertEquals(1203f, byName.getValue("Morning loop").single().ele)
+        assertEquals(50.002, byName.getValue("Morning loop").single().lat, 1e-7)
+        assertEquals(listOf("Pass"), byName.getValue("Evening road").map { it.name })
+        assertNull(byName.getValue("Evening road").single().ele)
+    }
+
+    @Test
+    fun aWaypointInTheAreaOfTwoTracksComesBackWithBothAndIsWrittenOnce() = runBlocking {
+        val shared = Waypoint("Shared", 50.0003, 10.0003, null)
+        trackRepo.importTracks(
+            listOf(GpxTrack("One", route(10, 50.0), waypoints = listOf(shared)), GpxTrack("Two", route(10, 50.0001), waypoints = listOf(shared))),
+        ) { "Track $it" }
+        val file = saveRequest(setOf(DataPart.TRACKS), ExportFormat.PACKAGE, "shared_waypoint.zip")
+        assertEquals("im Paket steht er nur einmal", 1, java.util.zip.ZipFile(file).use { z -> z.getInputStream(z.getEntry("tracks.gpx")).readBytes().toString(Charsets.UTF_8) }.let { Regex("<wpt ").findAll(it).count() })
+        wipeTracks()
+
+        val preview = importer.inspect(Uri.fromFile(file), now, today)
+        importer.apply(preview, setOf(DataPart.TRACKS))
+
+        assertEquals(listOf(1, 1), trackRepo.tracks.first().map { trackRepo.waypoints(it.id).size })
+    }
 
     @Test
     fun theTracksSurviveTheRound_samePointsSameNamesAndASecondRoundChangesNothing() = runBlocking {

@@ -1,6 +1,9 @@
 package de.adv990de.obd2.ui.tracks
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +25,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,7 +72,9 @@ import de.adv990de.obd2.track.TrackSource
 import de.adv990de.obd2.track.TrackSummary
 import de.adv990de.obd2.track.normalizeTrackName
 import de.adv990de.obd2.ui.components.AppIcons
+import de.adv990de.obd2.data.trackFileName
 import de.adv990de.obd2.ui.components.EmptyState
+import de.adv990de.obd2.ui.components.ExportFeedbackEffects
 import de.adv990de.obd2.ui.components.LiveValueText
 import de.adv990de.obd2.ui.components.SwipeToDeleteRow
 import de.adv990de.obd2.ui.components.UndoSnackbarEffect
@@ -82,6 +91,7 @@ import de.adv990de.obd2.ui.theme.PreviewTheme
 import de.adv990de.obd2.ui.theme.ProvideMinTouchTarget
 import de.adv990de.obd2.ui.theme.StatusColors
 import de.adv990de.obd2.ui.theme.asLiveValue
+import kotlinx.coroutines.launch
 
 internal const val TRACKS_START_TEST_TAG = "tracks_start"
 internal const val TRACKS_IMPORT_TEST_TAG = "tracks_import"
@@ -90,9 +100,15 @@ internal const val TRACKS_RECORDING_CARD_TEST_TAG = "tracks_recording_card"
 internal const val TRACKS_PERMISSION_HINT_TEST_TAG = "tracks_permission_hint"
 internal const val TRACKS_RENAME_FIELD_TEST_TAG = "tracks_rename_field"
 internal const val TRACKS_RENAME_SAVE_TEST_TAG = "tracks_rename_save"
+internal const val TRACKS_EXPORT_SAVE_TEST_TAG = "tracks_export_save"
+internal const val TRACKS_EXPORT_SHARE_TEST_TAG = "tracks_export_share"
 internal fun tracksRowTestTag(id: Long) = "tracks_row_$id"
 internal fun tracksRenameTestTag(id: Long) = "tracks_rename_$id"
 internal fun tracksDeleteTestTag(id: Long) = "tracks_delete_$id"
+internal fun tracksExportTestTag(id: Long) = "tracks_export_$id"
+
+/** The MIME type of the file dialog for "save as GPX". */
+private const val GPX_MIME = "application/gpx+xml"
 
 /** Touch size of the row and button controls (CLAUDE.md design principle 4). */
 private val ButtonSize = 56.dp
@@ -112,7 +128,36 @@ fun TracksScreen(navController: NavController, vm: TracksViewModel = hiltViewMod
     // Nur die Ids: eine Drehung baut die Seite neu auf, ein offener Dialog gehoert dazu.
     var renameId by rememberSaveable { mutableStateOf<Long?>(null) }
     var stopConfirmation by rememberSaveable { mutableStateOf(false) }
+    val saved by vm.saved.collectAsStateWithLifecycle()
+    val exporting by vm.exporting.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val saveUnavailableMessage = stringResource(R.string.history_save_unavailable)
+    // „Speichern“: der Dateidialog des Systems fragt nach Ort und Namen; welcher Track es war, merkt sich die Seite (der Dialog liefert nur die Uri); null bei Abbruch.
+    var pendingSaveId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME)) { uri ->
+        val id = pendingSaveId
+        pendingSaveId = null
+        if (uri != null && id != null) vm.saveTo(id, uri)
+    }
+    val onSave: (Long) -> Unit = { id ->
+        val name = state.tracks?.firstOrNull { it.id == id }?.name.orEmpty()
+        pendingSaveId = id
+        try {
+            saveLauncher.launch(trackFileName(name, System.currentTimeMillis()))
+        } catch (_: ActivityNotFoundException) {
+            pendingSaveId = null
+            scope.launch { snackbarHostState.showSnackbar(saveUnavailableMessage) }
+        }
+    }
 
+    ExportFeedbackEffects(
+        feedback = vm.exportFeedback,
+        snackbarHostState = snackbarHostState,
+        shareChooserTitle = stringResource(R.string.track_export_chooser),
+        nothingToExportMessage = stringResource(R.string.transfer_nothing_to_export),
+        savedMessage = if (saved) stringResource(R.string.transfer_saved) else null,
+        onSavedShown = vm::consumeSaved,
+    )
     TracksMessageEffect(message, vm::consumeMessage, snackbarHostState)
     UndoSnackbarEffect(
         batchId = undoBatchId,
@@ -162,6 +207,9 @@ fun TracksScreen(navController: NavController, vm: TracksViewModel = hiltViewMod
             onRename = { renameId = it },
             onDelete = vm::delete,
             onOpenSettings = { openAppSettings(context) },
+            onSave = onSave,
+            onShare = vm::share,
+            exporting = exporting,
             modifier = Modifier.padding(padding),
         )
     }
@@ -187,6 +235,9 @@ internal fun TracksContent(
     onDelete: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onSave: (Long) -> Unit = {},
+    onShare: (Long) -> Unit = {},
+    exporting: Boolean = false,
 ) {
     val recording = state.recording
     val tracks = state.tracks
@@ -220,7 +271,15 @@ internal fun TracksContent(
                     items(tracks, key = { it.id }) { track ->
                         // Das Wischen ist nur zusaetzlich zum Papierkorb-Knopf (Lösch-Vertrag).
                         SwipeToDeleteRow(onDelete = { onDelete(track.id) }, modifier = Modifier.testTag(tracksRowTestTag(track.id))) {
-                            TrackRow(track, onOpen = { onOpen(track.id) }, onRename = { onRename(track.id) }, onDelete = { onDelete(track.id) })
+                            TrackRow(
+                                track,
+                                onOpen = { onOpen(track.id) },
+                                onRename = { onRename(track.id) },
+                                onDelete = { onDelete(track.id) },
+                                onSave = { onSave(track.id) },
+                                onShare = { onShare(track.id) },
+                                exporting = exporting,
+                            )
                         }
                         HorizontalDivider()
                     }
@@ -263,7 +322,16 @@ internal fun RecordingCard(recording: RecordingState.Recording, onStop: () -> Un
 }
 
 @Composable
-internal fun TrackRow(track: TrackSummary, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TrackRow(
+    track: TrackSummary,
+    onOpen: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSave: () -> Unit = {},
+    onShare: () -> Unit = {},
+    exporting: Boolean = false,
+) {
     val locale = LocalLocale.current.platformLocale
     val duration = if (track.startMs != null && track.endMs != null) track.endMs - track.startMs else null
     val whenText = formatDateTime(track.startMs ?: track.createdMs, locale)
@@ -287,12 +355,44 @@ internal fun TrackRow(track: TrackSummary, onOpen: () -> Unit, onRename: () -> U
                 IconButton(onClick = onRename, modifier = Modifier.size(ButtonSize).testTag(tracksRenameTestTag(track.id))) {
                     Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.tracks_cd_rename))
                 }
+                ExportMenu(track, onSave = onSave, onShare = onShare, enabled = !exporting && track.pointCount > 0)
                 IconButton(onClick = onDelete, modifier = Modifier.size(ButtonSize).testTag(tracksDeleteTestTag(track.id))) {
                     Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.tracks_cd_delete))
                 }
             }
         },
     )
+}
+
+/**
+ * Das Symbol „Exportieren“ (Pfeil nach unten) einer Zeile und sein Menue: „Als GPX speichern“ (Dateidialog) und „Als GPX teilen“ (Teilen-Menue) fuer **diesen einen** Track. Ein Track
+ * ohne Punkte oder ein laufender Export sperrt das Symbol. **Die Datei enthaelt die Positionen des Tracks** (die Ansicht des Tracks sagt es).
+ */
+@Composable
+private fun ExportMenu(track: TrackSummary, onSave: () -> Unit, onShare: () -> Unit, enabled: Boolean) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.size(ButtonSize).testTag(tracksExportTestTag(track.id))) {
+            Icon(AppIcons.Download, contentDescription = stringResource(R.string.tracks_cd_export))
+        }
+        // Ein Menue hat ein eigenes Fenster und erbt die 56-dp-Regel nicht.
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            ProvideMinTouchTarget {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.track_cd_export_save)) },
+                    leadingIcon = { Icon(AppIcons.Download, contentDescription = null) },
+                    onClick = { open = false; onSave() },
+                    modifier = Modifier.heightIn(min = ButtonSize).testTag(TRACKS_EXPORT_SAVE_TEST_TAG),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.track_cd_export_share)) },
+                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                    onClick = { open = false; onShare() },
+                    modifier = Modifier.heightIn(min = ButtonSize).testTag(TRACKS_EXPORT_SHARE_TEST_TAG),
+                )
+            }
+        }
+    }
 }
 
 /** Umbenennen: ein Feld, „Speichern“ nur bei einem Namen mit Inhalt; die Taste „Fertig“ speichert ebenfalls. */

@@ -54,6 +54,7 @@ import de.adv990de.obd2.R
 import de.adv990de.obd2.map.MapTiles
 import de.adv990de.obd2.track.TrackBounds
 import de.adv990de.obd2.track.TrackPoint
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.ui.components.AppIcons
 import de.adv990de.obd2.ui.theme.PreviewTheme
 import de.adv990de.obd2.ui.theme.StatusColors
@@ -136,6 +137,7 @@ internal fun TrackMapView(
     orientable: Boolean = false,
     autoSpanM: Double? = null,
     tiles: MapTiles? = null,
+    waypoints: List<Waypoint> = emptyList(),
 ) {
     var state by rememberSaveable(stateSaver = ViewStateSaver) { mutableStateOf(TrackViewState()) }
     var headingState by rememberSaveable(stateSaver = HeadingStateSaver) { mutableStateOf(HeadingViewState()) }
@@ -194,6 +196,7 @@ internal fun TrackMapView(
             size = size,
             marker = marker,
             tiles = tiles,
+            waypoints = waypoints,
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(TRACK_CANVAS_TEST_TAG)
@@ -327,7 +330,7 @@ private fun MapNotices(covers: Boolean, modifier: Modifier) {
 }
 
 @Composable
-private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: TrackView, size: IntSize, marker: TrackMarker?, tiles: MapTiles?, modifier: Modifier) {
+private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: TrackView, size: IntSize, marker: TrackMarker?, tiles: MapTiles?, waypoints: List<Waypoint>, modifier: Modifier) {
     val layer = rememberMapTileLayer(tiles)
     val visible = if (layer != null) remember(layer, view, size) { layer.visibleFor(view, size.width.toDouble(), size.height.toDouble(), bounds.minLon) } else null
     if (layer != null && visible != null) layer.RequestTiles(visible)
@@ -336,6 +339,7 @@ private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: Tra
     val endColor = MaterialTheme.colorScheme.onSurface
     val halo = MaterialTheme.colorScheme.surface
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val waypointColor = MaterialTheme.colorScheme.secondary
     val markerColor = StatusColors.OwnPosition
     val ringColor = StatusColors.OwnPositionRing
     val textStyle = MaterialTheme.typography.labelMedium.asLiveValue().copy(color = MaterialTheme.colorScheme.onSurface)
@@ -372,6 +376,7 @@ private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: Tra
             for (i in 1 until points.size) at(i).let { path.lineTo(it.x, it.y) }
             drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+        drawWaypoints(waypoints, view, bounds, w, h, waypointColor, halo, textStyle, measurer)
         val r = 7.dp.toPx()
         // Ziel zuerst, damit der Start bei einer Runde (Start = Ziel) oben liegt.
         if (points.size > 1) {
@@ -465,6 +470,57 @@ private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: Tra
         drawText(n, topLeft = Offset(nCentre.x - n.size.width / 2f, nCentre.y - n.size.height / 2f))
     }
 }
+
+/** Mit so vielen Wegpunkten oder weniger stehen die Namen daneben; bei mehr wuerden sie sich ueberdecken, dann bleiben nur die Rauten. */
+internal const val WAYPOINT_LABELS_MAX = 40
+
+/** Hoechstens so viele Wegpunkte werden gezeichnet (die ersten der Datei); eine Karte mit mehr waere nicht lesbar. */
+internal const val WAYPOINT_DRAW_MAX = 2_000
+
+/**
+ * Die Wegpunkte als **Rauten** in [color] auf einem Ring in der Flaechenfarbe ([halo]; lesbar auf Linie und Karte), unter dem Start und dem Ziel. Wegpunkte ausserhalb des Bildes entfallen.
+ * Mit hoechstens [WAYPOINT_LABELS_MAX] Wegpunkten steht der Name rechts neben der Raute. **Positionen sind sensibel:** nichts hiervon geht in ein Log.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWaypoints(
+    waypoints: List<Waypoint>,
+    view: TrackView,
+    bounds: TrackBounds,
+    w: Double,
+    h: Double,
+    color: androidx.compose.ui.graphics.Color,
+    halo: androidx.compose.ui.graphics.Color,
+    textStyle: androidx.compose.ui.text.TextStyle,
+    measurer: androidx.compose.ui.text.TextMeasurer,
+) {
+    if (waypoints.isEmpty()) return
+    val half = 7.dp.toPx()
+    val labels = waypoints.size <= WAYPOINT_LABELS_MAX
+    for (waypoint in waypoints.take(WAYPOINT_DRAW_MAX)) {
+        val p = toScreen(view, w, h, projectLon(waypoint.lon, bounds.minLon), projectLat(waypoint.lat))
+        if (p.x < -half || p.y < -half || p.x > w + half || p.y > h + half) continue
+        val c = Offset(p.x.toFloat(), p.y.toFloat())
+        fun diamond(r: Float) = Path().apply {
+            moveTo(c.x, c.y - r)
+            lineTo(c.x + r, c.y)
+            lineTo(c.x, c.y + r)
+            lineTo(c.x - r, c.y)
+            close()
+        }
+        drawPath(diamond(half + 2.dp.toPx()), halo)
+        drawPath(diamond(half), color)
+        val name = waypoint.name
+        if (labels && name != null) {
+            val text = measurer.measure(name.take(WAYPOINT_LABEL_CHARS), textStyle)
+            val x = c.x + half + 6.dp.toPx()
+            val y = c.y - text.size.height / 2f
+            drawRect(halo.copy(alpha = 0.85f), Offset(x - 3.dp.toPx(), y), androidx.compose.ui.geometry.Size(text.size.width + 6.dp.toPx(), text.size.height.toFloat()))
+            drawText(text, topLeft = Offset(x, y))
+        }
+    }
+}
+
+/** So viele Zeichen eines Namens stehen hoechstens an der Raute. */
+private const val WAYPOINT_LABEL_CHARS = 24
 
 @Composable
 private fun TrackControls(

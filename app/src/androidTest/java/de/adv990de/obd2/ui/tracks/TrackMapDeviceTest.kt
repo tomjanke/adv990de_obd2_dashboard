@@ -30,6 +30,7 @@ import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.idleObdRepository
 import de.adv990de.obd2.track.TrackBounds
 import de.adv990de.obd2.track.TrackPoint
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.ui.theme.AppTypography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,10 +72,10 @@ class TrackMapDeviceTest {
     )
     private val bounds = TrackBounds(minLat = 50.000, maxLat = 50.00903, minLon = 10.000, maxLon = 10.020)
 
-    private fun show() {
+    private fun show(waypoints: List<Waypoint> = emptyList()) {
         composeRule.setContent {
             MaterialTheme(colorScheme = colors, typography = AppTypography) {
-                TrackMapView(points, bounds, Modifier.size(width = 400.dp, height = 300.dp))
+                TrackMapView(points, bounds, Modifier.size(width = 400.dp, height = 300.dp), waypoints = waypoints)
             }
         }
         composeRule.waitForIdle()
@@ -360,5 +361,153 @@ class TrackMapDeviceTest {
         }
         assertTrue("die Linie ist in der Karte zu sehen ($inside px)", inside > 100)
         assertEquals("ausserhalb der Karte steht keine Linie", 0, outside)
+    }
+
+    // ── Wegpunkte ─────────────────────────────────────────────────────────────
+
+    /**
+     * Links unter der Linie (sie laeuft von links oben ueber den Gipfel nach rechts unten): dort liegen weder Linie noch Start- oder Zielmarke, der Nordpfeil oben rechts, die Massstabsleiste
+     * unten links und die Knoepfe unten rechts. Auch die Fenster, in denen die Tests nach Text suchen, sind frei davon.
+     */
+    private val hut = Waypoint("Huette", 50.003, 10.004, 1200f)
+
+    private fun expectedAt(w: Waypoint): Pair<Int, Int> {
+        val f = frame()
+        val p = toScreen(TrackViewState().resolved(f), f.widthPx, f.heightPx, projectLon(w.lon, bounds.minLon), projectLat(w.lat))
+        return p.x.roundToInt() to p.y.roundToInt()
+    }
+
+    private fun pixel(x: Int, y: Int): Color? {
+        val map = canvas().captureToImage().toPixelMap()
+        return if (x in 0 until map.width && y in 0 until map.height) map[x, y] else null
+    }
+
+    /** Wie viele Bildpunkte genau die Farbe der Rauten tragen. Eng gefasst: geglaetteter Text und Linienrand ergeben Mischtoene, die der Farbe auf 0,06 nahekommen. */
+    private fun secondaryPixels(): Int {
+        val map = canvas().captureToImage().toPixelMap()
+        var n = 0
+        for (y in 0 until map.height) for (x in 0 until map.width) if (map[x, y].near(colors.secondary, 0.012f)) n++
+        return n
+    }
+
+    /** Dunkle Bildpunkte (Textfarbe) in einem Fenster rechts neben der Raute: so liest man, ob ein Name danebensteht. */
+    private fun darkPixelsRightOf(x: Int, y: Int): Int {
+        val map = canvas().captureToImage().toPixelMap()
+        val d = density()
+        var n = 0
+        for (yy in (y - (8 * d).toInt())..(y + (8 * d).toInt())) for (xx in (x + (14 * d).toInt())..(x + (90 * d).toInt())) {
+            if (xx in 0 until map.width && yy in 0 until map.height && map[xx, yy].near(colors.onSurface, 0.25f)) n++
+        }
+        return n
+    }
+
+    @Test
+    fun aWaypoint_isADiamondInTheSecondaryColourWhereTheProjectionPutsIt() {
+        show(listOf(hut))
+        val (x, y) = expectedAt(hut)
+        assertTrue("Mitte der Raute bei ($x, $y): ${pixel(x, y)}", pixel(x, y)!!.near(colors.secondary))
+        val reach = (5 * density()).toInt()
+        assertTrue("oben", pixel(x, y - reach)!!.near(colors.secondary))
+        assertTrue("rechts", pixel(x + reach, y)!!.near(colors.secondary))
+        assertTrue("links", pixel(x - reach, y)!!.near(colors.secondary))
+        assertTrue("unten", pixel(x, y + reach)!!.near(colors.secondary))
+    }
+
+    @Test
+    fun theWaypoint_isADiamondNotASquare() {
+        show(listOf(hut))
+        val (x, y) = expectedAt(hut)
+        val corner = (6 * density()).toInt()
+        assertFalse("die Ecke eines Quadrats waere gefuellt: ${pixel(x + corner, y + corner)}", pixel(x + corner, y + corner)!!.near(colors.secondary))
+        assertFalse(pixel(x - corner, y - corner)!!.near(colors.secondary))
+    }
+
+    @Test
+    fun theWaypoint_hasARingInTheColourOfTheSurface() {
+        show(listOf(hut))
+        val (x, y) = expectedAt(hut)
+        val outside = (7 * density() + 1.5f * density()).toInt()
+        assertTrue("Ring rechts der Raute: ${pixel(x + outside, y)}", pixel(x + outside, y)!!.near(colors.surface, 0.08f))
+    }
+
+    @Test
+    fun withoutWaypoints_nothingInTheSecondaryColourIsDrawn() {
+        show()
+        assertEquals(0, secondaryPixels())
+    }
+
+    @Test
+    fun aWaypointFarOutsideTheView_isNotDrawn() {
+        show(listOf(Waypoint("weit weg", 60.0, 30.0, null)))
+        assertEquals(0, secondaryPixels())
+    }
+
+    @Test
+    fun theNameStandsRightOfTheDiamond() {
+        show(listOf(hut))
+        val (x, y) = expectedAt(hut)
+        assertTrue("Text neben der Raute: ${darkPixelsRightOf(x, y)}", darkPixelsRightOf(x, y) > 20)
+    }
+
+    @Test
+    fun aWaypointWithoutAName_hasNoText() {
+        show(listOf(Waypoint(null, hut.lat, hut.lon, null)))
+        val (x, y) = expectedAt(hut)
+        assertTrue(pixel(x, y)!!.near(colors.secondary))
+        assertEquals(0, darkPixelsRightOf(x, y))
+    }
+
+    @Test
+    fun withManyWaypoints_onlyTheDiamondsAreDrawnNotTheNames() {
+        // Eine Reihe oben, dicht an dicht: die letzte Raute liegt zuoberst und hat rechts neben sich nur Platz. Haetten die Rauten Namen, ragten die der vorigen in dieses Fenster.
+        val many = List(WAYPOINT_LABELS_MAX + 5) { i -> Waypoint("Name $i", 50.0088, 10.0040 + i * 0.00005, null) }
+        show(many)
+        val (x, y) = expectedAt(many.last())
+        assertTrue("die letzte Raute steht: ${pixel(x, y)}", pixel(x, y)!!.near(colors.secondary))
+        assertEquals(0, darkPixelsRightOf(x, y))
+    }
+
+    @Test
+    fun withFewWaypoints_theSameRowHasNamesNextToTheDiamonds() {
+        val few = List(WAYPOINT_LABELS_MAX) { i -> Waypoint("Name $i", 50.0088, 10.0040 + i * 0.00005, null) }
+        show(few)
+        val (x, y) = expectedAt(few.last())
+        assertTrue("mit hoechstens ${WAYPOINT_LABELS_MAX} Wegpunkten stehen die Namen daneben: ${darkPixelsRightOf(x, y)}", darkPixelsRightOf(x, y) > 20)
+    }
+
+    /**
+     * Ein Wegpunkt mitten auf dem ersten Stueck der Linie (Start bis Gipfel; links oben, frei von den Knoepfen unten rechts und vom Nordpfeil) und ein Punkt der Linie 7 dp neben ihm:
+     * das liegt ausserhalb der Raute (Radius 7 dp, im Betrag der Richtung gemessen) und innerhalb des Rings (9 dp), dort schneidet der Ring die Linie durch.
+     */
+    private val onTheLine = Waypoint("auf der Linie", (50.0075 + 50.00903) / 2, 10.005, null)
+
+    private fun besideTheWaypointOnTheLine(): Pair<Int, Int> {
+        val (x, y) = expectedAt(onTheLine)
+        val (px, py) = expectedAt(Waypoint(null, 50.0075, 10.000, null))
+        val (qx, qy) = expectedAt(Waypoint(null, 50.00903, 10.010, null))
+        val length = Math.hypot((qx - px).toDouble(), (qy - py).toDouble())
+        val reach = 7 * density()
+        return (x + (qx - px) / length * reach).roundToInt() to (y + (qy - py) / length * reach).roundToInt()
+    }
+
+    @Test
+    fun withoutAWaypoint_theLineRunsThroughThatPlace() {
+        show()
+        val (x, y) = besideTheWaypointOnTheLine()
+        assertTrue("die Linie liegt hier: ${pixel(x, y)}", pixel(x, y)!!.near(colors.primary))
+    }
+
+    @Test
+    fun theRingOfAWaypointCutsTheLineAroundIt() {
+        show(listOf(onTheLine))
+        val (x, y) = besideTheWaypointOnTheLine()
+        assertTrue("der Ring in der Flaechenfarbe liegt ueber der Linie: ${pixel(x, y)}", pixel(x, y)!!.near(colors.surface, 0.08f))
+    }
+
+    @Test
+    fun theStartMarkerStaysOnTopOfAWaypointAtTheSamePlace() {
+        show(listOf(Waypoint("am Start", points[0].lat, points[0].lon, null)))
+        val (x, y) = expectedStart(TrackViewState())
+        assertTrue("die Startmarke liegt oben: ${pixel(x, y)}", startMarkerAt(x, y))
     }
 }

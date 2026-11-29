@@ -12,6 +12,7 @@ import de.adv990de.obd2.track.TRACK_DRAW_POINTS
 import de.adv990de.obd2.track.TrackBounds
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.track.TrackSummary
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.track.simplifyTrack
 import de.adv990de.obd2.track.trackStats
 import de.adv990de.obd2.ui.components.ExportFeedback
@@ -40,9 +41,9 @@ sealed interface TrackDetailState {
 
     /**
      * [points] sind die Punkte der **Zeichnung** (hoechstens [TRACK_DRAW_POINTS]); [bounds] und die Zahlen der [summary] kommen aus allen Punkten. [bounds] ist `null` bei einem Track ohne Punkt.
-     * Ein Schnappschuss: eine laufende Aufzeichnung waechst danach weiter, die Ansicht nicht.
+     * [waypoints] sind die Wegpunkte des Tracks (leer, wenn es keine gibt). Ein Schnappschuss: eine laufende Aufzeichnung waechst danach weiter, die Ansicht nicht.
      */
-    data class Ready(val summary: TrackSummary, val points: List<TrackPoint>, val bounds: TrackBounds?) : TrackDetailState
+    data class Ready(val summary: TrackSummary, val points: List<TrackPoint>, val bounds: TrackBounds?, val waypoints: List<Waypoint> = emptyList()) : TrackDetailState
 }
 
 @HiltViewModel
@@ -127,7 +128,7 @@ class TrackDetailViewModel @Inject constructor(
             }
             val all = repository.points(id)
             val (bounds, drawn) = withContext(Dispatchers.Default) { trackStats(all).bounds to simplifyTrack(all, TRACK_DRAW_POINTS) }
-            _state.value = TrackDetailState.Ready(summary, drawn, bounds)
+            _state.value = TrackDetailState.Ready(summary, drawn, bounds, repository.waypoints(id))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             _state.value = TrackDetailState.Failed

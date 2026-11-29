@@ -57,6 +57,6 @@ class TrackImporter @Inject constructor(
         val fresh = plan.toInsert
         if (fresh.isEmpty()) return 0
         // Die Namen sind schon endgueltig; die Ersatznamen des Repositorys greifen nie.
-        return repository.importTracks(fresh.map { GpxTrack(it.name, it.points) }) { "Track $it" }.size
+        return repository.importTracks(fresh.map { GpxTrack(it.name, it.points, it.waypoints) }) { "Track $it" }.size
     }
 }

@@ -222,6 +222,33 @@ class TransferImporterDeviceTest {
     }
 
     @Test
+    fun theWaypointsInTheMapAreaOfATrackAreReadWithTheSystemParserAndWritten() = runBlocking {
+        val gpx = """<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="10.001" lon="20.001"><ele>321.5</ele><name>Near hut</name></wpt>
+<wpt lat="55.0" lon="55.0"><name>Far away</name></wpt>
+<trk><name>Ridden</name><trkseg>
+<trkpt lat="10.000" lon="20.000"></trkpt>
+<trkpt lat="10.002" lon="20.000"></trkpt>
+</trkseg></trk>
+</gpx>"""
+        val preview = importer.inspect(file("transfer_waypoints.gpx", gpx), now, today)
+        val plan = (preview.parts.getValue(DataPart.TRACKS) as PartPlan.Tracks).plan
+
+        assertEquals(listOf("Near hut"), plan.items.single().waypoints.map { it.name })
+        assertEquals(1, plan.ignoredWaypoints)
+        assertEquals(1, plan.takenWaypoints)
+
+        importer.apply(preview, setOf(DataPart.TRACKS))
+
+        val id = trackRepo.tracks.first().single().id
+        val written = trackRepo.waypoints(id)
+        assertEquals(listOf("Near hut"), written.map { it.name })
+        assertEquals(321.5f, written.single().ele)
+        assertEquals(10.001, written.single().lat, 1e-9)
+    }
+
+    @Test
     fun theTracksOfAGpxFileAreWrittenAndFoundAgainAsDuplicates() = runBlocking {
         val uri = file("transfer_again.gpx", gpxTwoTracks)
         val first = importer.inspect(uri, now, today)

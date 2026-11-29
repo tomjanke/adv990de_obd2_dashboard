@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import de.adv990de.obd2.data.db.entity.TrackEntity
 import de.adv990de.obd2.data.db.entity.TrackPointEntity
+import de.adv990de.obd2.data.db.entity.TrackWaypointEntity
 import kotlinx.coroutines.flow.Flow
 
 /** Tracks und ihre Punkte. Ein `@Insert` mit einer Liste ist eine Transaktion; Ids beim Loeschen hoechstens in Bloecken zu 50 (SQLite erlaubt auf API 26 nur 999 Variablen). */
@@ -13,6 +14,12 @@ interface TrackDao {
     @Insert suspend fun insert(track: TrackEntity): Long
 
     @Insert suspend fun insertPoints(points: List<TrackPointEntity>)
+
+    @Insert suspend fun insertWaypoints(waypoints: List<TrackWaypointEntity>)
+
+    /** Die Wegpunkte dieses Tracks in Reihenfolge. */
+    @Query("SELECT * FROM track_waypoints WHERE trackId = :trackId ORDER BY seq")
+    suspend fun waypoints(trackId: Long): List<TrackWaypointEntity>
 
     /** Neueste zuerst (Beginn, ohne Zeit die Anlage; dann die Id). */
     @Query("SELECT * FROM tracks ORDER BY COALESCE(startMs, createdMs) DESC, id DESC")

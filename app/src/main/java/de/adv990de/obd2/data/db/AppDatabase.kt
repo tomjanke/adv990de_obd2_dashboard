@@ -12,6 +12,7 @@ import de.adv990de.obd2.data.db.entity.SensorReadingEntity
 import de.adv990de.obd2.data.db.entity.SessionEntity
 import de.adv990de.obd2.data.db.entity.TrackEntity
 import de.adv990de.obd2.data.db.entity.TrackPointEntity
+import de.adv990de.obd2.data.db.entity.TrackWaypointEntity
 import de.adv990de.obd2.data.db.entity.VehicleLogEntity
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -91,10 +92,24 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
 }
 
 /**
+ * Die Wegpunkte der Tracks (`track_waypoints`, s. [TrackWaypointEntity]). Eine neue Tabelle, nichts Bestehendes wird angefasst; die Wegpunkte folgen ihrem Track (`CASCADE`). Von Hand
+ * geschrieben wie [MIGRATION_1_2]; `AppDatabaseMigrationTest` validiert sie gegen das exportierte 8.json und prueft, dass Altdaten bleiben.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE track_waypoints (trackId INTEGER NOT NULL, seq INTEGER NOT NULL, name TEXT, lat REAL NOT NULL, lon REAL NOT NULL, " +
+            "ele REAL, PRIMARY KEY(trackId, seq), " +
+            "FOREIGN KEY(trackId) REFERENCES tracks(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+        )
+    }
+}
+
+/**
  * Die Version der Datenbank — die EINE Stelle (`@Database(version = …)` unten und die Pruefung in
  * `AppDatabaseMigrationsTest`, dass [ALL_MIGRATIONS] bis hierher reicht, lesen sie).
  */
-const val APP_DATABASE_VERSION = 7
+const val APP_DATABASE_VERSION = 8
 
 /**
  * Alle Migrationen, in der Reihenfolge ihrer Versionen. Produktion ([appDatabaseBuilder]) und Tests benutzen
@@ -102,7 +117,7 @@ const val APP_DATABASE_VERSION = 7
  * oder fehlt sie fuer eine neue Version, schlaegt `AppDatabaseMigrationsTest` auf dem JVM fehl, statt dass ein
  * Update-Nutzer beim ersten Start abstuerzt.
  */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
 /**
  * Der Produktions-Builder der Datenbank: Name und Migrationen. Kein destruktiver Fallback — ein Schema-Fehler
@@ -117,7 +132,7 @@ fun appDatabaseBuilder(context: Context, name: String?): RoomDatabase.Builder<Ap
     Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS)
 
 @Database(
-    entities = [SessionEntity::class, SensorReadingEntity::class, AppLogEntity::class, DtcHistoryEntity::class, VehicleLogEntity::class, TrackEntity::class, TrackPointEntity::class],
+    entities = [SessionEntity::class, SensorReadingEntity::class, AppLogEntity::class, DtcHistoryEntity::class, VehicleLogEntity::class, TrackEntity::class, TrackPointEntity::class, TrackWaypointEntity::class],
     version = APP_DATABASE_VERSION,
     exportSchema = true
 )

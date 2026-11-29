@@ -8,7 +8,9 @@ import de.adv990de.obd2.fuel.FuelRepository
 import de.adv990de.obd2.logbook.logbookFileName
 import de.adv990de.obd2.track.writeGpxFooter
 import de.adv990de.obd2.track.writeGpxHeader
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.track.writeGpxTrack
+import de.adv990de.obd2.track.writeGpxWaypoints
 import de.adv990de.obd2.track.TrackSummary
 import de.adv990de.obd2.transfer.DataPart
 import de.adv990de.obd2.transfer.ExportFormat
@@ -166,7 +168,11 @@ class TransferExporter @Inject constructor(
                 written[DataPart.TRACKS] = list.size
                 body += PackageEntry(DataPart.TRACKS.packageEntry) { out ->
                     // Eine Spur nach der anderen: nie die Punkte aller Tracks zugleich im Speicher. Ein Track, der inzwischen weg ist, entfaellt (die Zahl im Manifest zaehlt ihn dann mit).
+                    // Die Wegpunkte stehen **vor** allen Spuren (GPX 1.1) und jeder nur einmal, auch wenn er zu mehreren Tracks gehoert; beim Einlesen ordnet der Kartenbereich sie wieder zu.
                     writeGpxHeader(out)
+                    val waypoints = LinkedHashSet<Waypoint>()
+                    for (track in list) waypoints += tracks.waypoints(track.id)
+                    writeGpxWaypoints(out, waypoints.toList())
                     for (track in list) {
                         val points = tracks.points(track.id)
                         if (points.isNotEmpty()) writeGpxTrack(out, track.name, points)

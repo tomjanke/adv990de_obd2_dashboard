@@ -4,13 +4,16 @@ import androidx.room.withTransaction
 import de.adv990de.obd2.data.db.AppDatabase
 import de.adv990de.obd2.data.db.entity.TrackEntity
 import de.adv990de.obd2.data.db.entity.TrackPointEntity
+import de.adv990de.obd2.data.db.entity.TrackWaypointEntity
 import de.adv990de.obd2.track.GpxTrack
 import de.adv990de.obd2.track.TrackFingerprint
 import de.adv990de.obd2.track.TrackPoint
 import de.adv990de.obd2.track.TrackSource
 import de.adv990de.obd2.track.TrackStats
 import de.adv990de.obd2.track.TrackSummary
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.track.normalizeTrackName
+import de.adv990de.obd2.track.normalizeWaypointName
 import de.adv990de.obd2.track.trackStats
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -109,6 +112,9 @@ class TrackRepository @Inject constructor(private val db: AppDatabase) {
     /** Alle Punkte des Tracks in Reihenfolge, seitenweise gelesen. */
     suspend fun points(trackId: Long): List<TrackPoint> = withContext(Dispatchers.IO) { readAll(trackId) }
 
+    /** Die Wegpunkte des Tracks in Reihenfolge (leer, wenn es keine gibt). **Positionen sind sensibel:** nie in ein Log. */
+    suspend fun waypoints(trackId: Long): List<Waypoint> = withContext(Dispatchers.IO) { dao.waypoints(trackId).map { it.toWaypoint() } }
+
     suspend fun rename(id: Long, name: String) = withContext(Dispatchers.IO) {
         dao.rename(id, requireNotNull(normalizeTrackName(name)) { "A track needs a name" })
     }
@@ -142,7 +148,7 @@ class TrackRepository @Inject constructor(private val db: AppDatabase) {
     }
 
     /**
-     * Schreibt Tracks einer Datei als **neue** Tracks, **alles oder nichts** (eine Transaktion um alle Tracks und Punkte). Beginn und Ende sind die erste und die letzte Zeit der Punkte — hat
+     * Schreibt Tracks einer Datei als **neue** Tracks samt ihren Wegpunkten ([GpxTrack.waypoints]), **alles oder nichts** (eine Transaktion um alle Tracks, Punkte und Wegpunkte). Beginn und Ende sind die erste und die letzte Zeit der Punkte — hat
      * die Datei keine, bleiben sie `null`. Ein Track ohne Namen heisst [fallbackName] (Nummer des Tracks in der Datei, ab 1, leere Tracks nicht mitgezaehlt); ein Track ohne Punkte wird
      * uebersprungen. Liefert die Ids in Dateireihenfolge. **Preis der einen Transaktion:** die Datenbank ist waehrend des Schreibens fuer andere Schreiber gesperrt.
      */
@@ -169,6 +175,11 @@ class TrackRepository @Inject constructor(private val db: AppDatabase) {
                     for (chunk in track.points.chunked(POINT_CHUNK)) {
                         currentCoroutineContext().ensureActive()
                         dao.insertPoints(chunk.map { it.toEntity(id, seq++) })
+                    }
+                    var waypointSeq = 0
+                    for (chunk in track.waypoints.chunked(POINT_CHUNK)) {
+                        currentCoroutineContext().ensureActive()
+                        dao.insertWaypoints(chunk.map { it.toEntity(id, waypointSeq++) })
                     }
                     ids += id
                 }
@@ -217,5 +228,9 @@ private fun TrackEntity.toSummary(running: Long?): TrackSummary? {
 
 private fun TrackPoint.toEntity(trackId: Long, seq: Int) =
     TrackPointEntity(trackId, seq, timeMs, lat, lon, ele, accuracyM, speedKmh)
+
+private fun Waypoint.toEntity(trackId: Long, seq: Int) = TrackWaypointEntity(trackId, seq, normalizeWaypointName(name), lat, lon, ele)
+
+private fun TrackWaypointEntity.toWaypoint() = Waypoint(name, lat, lon, ele)
 
 private fun TrackPointEntity.toPoint() = TrackPoint(timeMs, lat, lon, ele, accuracyM, speedKmh)

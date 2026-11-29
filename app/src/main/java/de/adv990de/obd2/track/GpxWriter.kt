@@ -11,19 +11,35 @@ import java.util.Locale
  *
  * **Die Datei enthaelt die Wege des Nutzers** — wer sie teilt, gibt sie weiter; die Oberflaeche sagt es.
  */
-fun writeGpx(out: Appendable, name: String, points: List<TrackPoint>) {
+fun writeGpx(out: Appendable, name: String, points: List<TrackPoint>, waypoints: List<Waypoint> = emptyList()) {
     writeGpxHeader(out)
+    writeGpxWaypoints(out, waypoints)
     writeGpxTrack(out, name, points)
     writeGpxFooter(out)
 }
 
 /**
- * Dieselbe Datei in Teilen, damit mehrere Spuren in **einer** GPX-Datei stehen koennen (das Sicherungspaket): erst [writeGpxHeader], dann je Spur [writeGpxTrack], zuletzt [writeGpxFooter].
+ * Dieselbe Datei in Teilen, damit mehrere Spuren in **einer** GPX-Datei stehen koennen (das Sicherungspaket): erst [writeGpxHeader], dann [writeGpxWaypoints] (GPX 1.1 verlangt die `wpt`
+ * vor den Spuren), dann je Spur [writeGpxTrack], zuletzt [writeGpxFooter].
  * Wer eine Spur nach der anderen schreibt, haelt nie mehr als die Punkte einer Spur im Speicher. [writeGpx] ist genau diese Folge mit einer Spur.
  */
 fun writeGpxHeader(out: Appendable) {
     out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
     out.append("<gpx version=\"1.1\" creator=\"OBD Dashboard\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+}
+
+/**
+ * Je Wegpunkt eine `wpt` (`ele` vor `name`, wie GPX 1.1 es ordnet); ohne Namen oder Hoehe entfaellt das Element. Zahlen mit Punkt, der Name wie bei der Spur maskiert. Nichts bei einer leeren Liste.
+ */
+fun writeGpxWaypoints(out: Appendable, waypoints: List<Waypoint>) {
+    for (w in waypoints) {
+        out.append("<wpt lat=\"").append(coordinate(w.lat)).append("\" lon=\"").append(coordinate(w.lon)).append("\">")
+        val ele = w.ele
+        if (ele != null && ele.isFinite()) out.append("<ele>").append(String.format(Locale.ROOT, "%.1f", ele)).append("</ele>")
+        val name = normalizeWaypointName(w.name)
+        if (name != null) out.append("<name>").append(xmlText(name)).append("</name>")
+        out.append("</wpt>\n")
+    }
 }
 
 /** Eine `trk` mit einer `trkseg` (Namen, Zahlen, Zeiten und Hoehen wie bei [writeGpx]). */

@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 private const val TEST_DB = "migration-test"
 
 /**
- * Covers [MIGRATION_1_2], [MIGRATION_2_3], [MIGRATION_3_4], [MIGRATION_4_5], [MIGRATION_5_6] and [MIGRATION_6_7], which hand-write their SQL statements
+ * Covers [MIGRATION_1_2], [MIGRATION_2_3], [MIGRATION_3_4], [MIGRATION_4_5], [MIGRATION_5_6], [MIGRATION_6_7] and [MIGRATION_7_8], which hand-write their SQL statements
  * instead of relying on Room's generated migrations — a hand-written migration has no compile-time
  * guarantee of matching the exported schema, so this asserts the resulting table shape (Room validates
  * it against the exported JSON), that rows written before the migration survive it, and that the DAO
@@ -394,10 +394,10 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun migrate1To7_theWholeChainWorks() {
+    fun migrate1To8_theWholeChainWorks() {
         helper.createDatabase(TEST_DB, 1).close()
 
-        helper.runMigrationsAndValidate(TEST_DB, 7, true, *ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(TEST_DB, 8, true, *ALL_MIGRATIONS).close()
     }
 
     @Test
@@ -419,6 +419,75 @@ class AppDatabaseMigrationTest {
 
             assertEquals("Tour", db.trackDao().getById(id)!!.name)
             assertEquals(1, db.trackDao().pointsAfter(id, -1, 10).size)
+        }
+    }
+
+    // ── 7 -> 8: the waypoints of the tracks ───────────────────────────────────
+
+    @Test
+    fun migrate7To8_createsTheWaypointTableWithTheExpectedColumns() {
+        helper.createDatabase(TEST_DB, 7).close()
+
+        val migratedDb = helper.runMigrationsAndValidate(TEST_DB, 8, true, MIGRATION_7_8)
+
+        val columns = migratedDb.query("PRAGMA table_info(track_waypoints)").use { cursor ->
+            val name = cursor.getColumnIndexOrThrow("name")
+            val notNull = cursor.getColumnIndexOrThrow("notnull")
+            generateSequence { if (cursor.moveToNext()) cursor.getString(name) to cursor.getInt(notNull) else null }.toMap()
+        }
+        assertEquals(setOf("trackId", "seq", "name", "lat", "lon", "ele"), columns.keys)
+        assertEquals("Track, Nummer und Lage sind Pflicht, Name und Hoehe nicht", listOf(1, 1, 1, 1, 0, 0), listOf("trackId", "seq", "lat", "lon", "name", "ele").map { columns.getValue(it) })
+        migratedDb.close()
+    }
+
+    @Test
+    fun migrate7To8_keepsTheTracksAndTheirPoints() {
+        helper.createDatabase(TEST_DB, 7).apply {
+            execSQL("INSERT INTO tracks (id, name, source, distanceM, pointCount, createdMs) VALUES (1, 'Tour', 'IMPORTED', 1200, 2, 5000)")
+            execSQL("INSERT INTO track_points (trackId, seq, lat, lon) VALUES (1, 0, 50.0, 8.0)")
+            execSQL("INSERT INTO track_points (trackId, seq, lat, lon) VALUES (1, 1, 50.1, 8.1)")
+            execSQL("INSERT INTO vehicle_log (id, type, epochDay, odometerKm) VALUES (1, 'FUEL', 20000, 41000)")
+            close()
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(TEST_DB, 8, true, MIGRATION_7_8)
+
+        migratedDb.query("SELECT name, pointCount FROM tracks WHERE id = 1").use { it.moveToFirst(); assertEquals("Tour", it.getString(0)); assertEquals(2, it.getInt(1)) }
+        migratedDb.query("SELECT COUNT(*) FROM track_points WHERE trackId = 1").use { it.moveToFirst(); assertEquals(2, it.getInt(0)) }
+        migratedDb.query("SELECT odometerKm FROM vehicle_log").use { it.moveToFirst(); assertEquals(41_000, it.getInt(0)) }
+        migratedDb.query("SELECT COUNT(*) FROM track_waypoints").use { it.moveToFirst(); assertEquals("die Wegpunkte beginnen leer", 0, it.getInt(0)) }
+        migratedDb.close()
+    }
+
+    @Test
+    fun migrate7To8_theWaypointsAreUsableThroughTheDao_andFollowTheirTrack() {
+        helper.createDatabase(TEST_DB, 7).close()
+        helper.runMigrationsAndValidate(TEST_DB, 8, true, MIGRATION_7_8).close()
+
+        val db = appDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, TEST_DB).build()
+        helper.closeWhenFinished(db)
+
+        runBlocking {
+            val id = db.trackDao().insert(
+                de.adv990de.obd2.data.db.entity.TrackEntity(
+                    name = "Tour", source = "IMPORTED", startMs = null, endMs = null, sessionId = null,
+                    distanceM = 0, ascentM = null, descentM = null, pointCount = 0, createdMs = 2,
+                ),
+            )
+            db.trackDao().insertWaypoints(
+                listOf(
+                    de.adv990de.obd2.data.db.entity.TrackWaypointEntity(id, 1, null, 50.2, 8.2, null),
+                    de.adv990de.obd2.data.db.entity.TrackWaypointEntity(id, 0, "Huette", 50.1, 8.1, 1200f),
+                ),
+            )
+
+            val read = db.trackDao().waypoints(id)
+            assertEquals("in der Reihenfolge der Nummern", listOf(0, 1), read.map { it.seq })
+            assertEquals("Huette", read[0].name)
+            assertEquals(1200f, read[0].ele)
+
+            db.trackDao().deleteByIds(listOf(id))
+            assertEquals("mit dem Track gehen seine Wegpunkte", 0, db.trackDao().waypoints(id).size)
         }
     }
 }

@@ -180,6 +180,7 @@ internal fun TracksPreviewBody(
         }
         if (plan.duplicateTracks > 0) Text(pluralStringResource(R.plurals.track_import_duplicates, plan.duplicateTracks, plan.duplicateTracks))
         if (chosenPlan.withoutTime > 0) Text(pluralStringResource(R.plurals.track_import_no_time, chosenPlan.withoutTime, chosenPlan.withoutTime), color = StatusColors.warningOn(MaterialTheme.colorScheme.surface))
+        if (chosenPlan.takenWaypoints > 0) Text(pluralStringResource(R.plurals.track_import_waypoints_taken, chosenPlan.takenWaypoints, chosenPlan.takenWaypoints))
         if (plan.ignoredWaypoints > 0) Text(pluralStringResource(R.plurals.track_import_waypoints, plan.ignoredWaypoints, plan.ignoredWaypoints))
         if (plan.rejectedPoints > 0) Text(pluralStringResource(R.plurals.track_import_rejected_points, plan.rejectedPoints, plan.rejectedPoints), color = MaterialTheme.colorScheme.error)
     }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -52,6 +53,7 @@ class TrackExporterTest {
     private fun exporter(tracks: List<TrackSummary>, pointsOf: suspend (Long) -> List<TrackPoint> = { points }): TrackExporter {
         every { repository.tracks } returns MutableStateFlow(tracks)
         coEvery { repository.points(any()) } coAnswers { pointsOf(firstArg()) }
+        coEvery { repository.waypoints(any()) } returns emptyList()
         return TrackExporter(context, repository)
     }
 
@@ -206,5 +208,65 @@ class TrackExporterTest {
     fun `the name suggested for the file dialog is the same pattern as the cache file`() {
         val name = trackFileName("Morgenrunde", 1_800_000_000_123L)
         assertEquals("track_Morgenrunde_20270115T080000123Z.gpx", name)
+    }
+
+    // --- Wegpunkte ---
+
+    private val waypoints = listOf(
+        de.adv990de.obd2.track.Waypoint("Huette", 50.001, 10.001, 1200.5f),
+        de.adv990de.obd2.track.Waypoint(null, 50.002, 10.002, null),
+    )
+
+    @Test
+    fun `the waypoints of the track stand before the track and read back unchanged`() = runTest {
+        stubEnvironment()
+        val e = exporter(listOf(summary(7, "Runde")))
+        coEvery { repository.waypoints(7) } returns waypoints
+
+        e.exportToGpx(7)
+
+        val text = exportedFiles().single().readText()
+        assertEquals(2, Regex("<wpt ").findAll(text).count())
+        assertTrue(text.indexOf("<wpt") < text.indexOf("<trk>"))
+        val read = de.adv990de.obd2.track.readGpx(exportedFiles().single().inputStream(), newParser = { org.kxml2.io.KXmlParser() })
+        assertEquals(waypoints, read.waypoints)
+        assertEquals(2, read.tracks.single().points.size)
+    }
+
+    @Test
+    fun `the waypoints of the asked track are read, not another one`() = runTest {
+        stubEnvironment()
+        val e = exporter(listOf(summary(1, "eins"), summary(2, "zwei")))
+        val asked = mutableListOf<Long>()
+        coEvery { repository.waypoints(any()) } coAnswers { asked += firstArg<Long>(); waypoints }
+
+        e.exportToGpx(2)
+
+        assertEquals(listOf(2L), asked)
+    }
+
+    @Test
+    fun `a track without waypoints gives a file without wpt`() = runTest {
+        stubEnvironment()
+
+        exporter(listOf(summary(7, "Runde"))).exportToGpx(7)
+
+        assertFalse(exportedFiles().single().readText().contains("<wpt"))
+    }
+
+    @Test
+    fun `saveGpx writes the waypoints into the chosen file too`() = runTest {
+        stubEnvironment()
+        val target = File(tempFolder.root, "chosen.gpx")
+        val uri = mockk<Uri>()
+        val resolver = mockk<android.content.ContentResolver>()
+        every { context.contentResolver } returns resolver
+        every { resolver.openOutputStream(uri, any()) } answers { target.outputStream() }
+        val e = exporter(listOf(summary(7, "Runde")))
+        coEvery { repository.waypoints(7) } returns waypoints
+
+        e.saveGpx(uri, 7)
+
+        assertEquals(2, Regex("<wpt ").findAll(target.readText()).count())
     }
 }

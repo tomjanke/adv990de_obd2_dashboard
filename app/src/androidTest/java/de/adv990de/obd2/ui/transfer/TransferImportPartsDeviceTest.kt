@@ -29,6 +29,7 @@ import de.adv990de.obd2.logbook.RowError
 import de.adv990de.obd2.track.TrackImportItem
 import de.adv990de.obd2.track.TrackImportPlan
 import de.adv990de.obd2.track.TrackPoint
+import de.adv990de.obd2.track.Waypoint
 import de.adv990de.obd2.transfer.DataPart
 import de.adv990de.obd2.transfer.PartOutcome
 import de.adv990de.obd2.transfer.TripMeta
@@ -291,13 +292,14 @@ class TransferImportPartsDeviceTest {
 
     // --- Tracks (GPX) ---
 
-    private fun item(name: String, points: Int = 10, distanceM: Long = 1_234, startMs: Long? = start, duplicate: Boolean = false) = TrackImportItem(
+    private fun item(name: String, points: Int = 10, distanceM: Long = 1_234, startMs: Long? = start, duplicate: Boolean = false, waypoints: List<Waypoint> = emptyList()) = TrackImportItem(
         name = name,
         points = List(points) { TrackPoint(startMs?.plus(it * 1_000L), 10.0 + it * 0.0001, 20.0, null, null, null) },
         distanceM = distanceM,
         startMs = startMs,
         endMs = startMs?.plus((points - 1) * 1_000L),
         duplicate = duplicate,
+        waypoints = waypoints,
     )
 
     private fun showTracks(plan: TrackImportPlan, excluded: Set<Int> = emptySet(), onToggle: (Int) -> Unit = {}, onAll: (Boolean) -> Unit = {}) {
@@ -355,6 +357,40 @@ class TransferImportPartsDeviceTest {
 
         composeRule.onNodeWithText(plural(R.plurals.track_import_rejected_points, 3)).assertIsDisplayed()
         composeRule.onNodeWithText(plural(R.plurals.track_import_waypoints, 2)).assertIsDisplayed()
+    }
+
+    @Test
+    fun waypointsThatComeWithTheTracksAreNamedByTheirNumber() {
+        val a = Waypoint("a", 10.0, 20.0, null)
+        val b = Waypoint("b", 10.0, 20.0, null)
+        showTracks(TrackImportPlan(listOf(item("A", waypoints = listOf(a, b)), item("B", waypoints = listOf(a))), 0, ignoredWaypoints = 0))
+
+        composeRule.onNodeWithText(plural(R.plurals.track_import_waypoints_taken, 2)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(plural(R.plurals.track_import_waypoints, 1)).assertCountEquals(0)
+    }
+
+    @Test
+    fun theTakenAndTheIgnoredWaypointsAreNamedSeparately() {
+        showTracks(TrackImportPlan(listOf(item("A", waypoints = listOf(Waypoint("a", 10.0, 20.0, null)))), 0, ignoredWaypoints = 3))
+
+        composeRule.onNodeWithText(plural(R.plurals.track_import_waypoints_taken, 1)).assertIsDisplayed()
+        composeRule.onNodeWithText(plural(R.plurals.track_import_waypoints, 3)).assertIsDisplayed()
+    }
+
+    @Test
+    fun choosingATrackAwayTakesItsWaypointsOutOfTheCount() {
+        val a = Waypoint("a", 10.0, 20.0, null)
+        val b = Waypoint("b", 10.0, 20.0, null)
+        showTracks(TrackImportPlan(listOf(item("A", waypoints = listOf(a)), item("B", waypoints = listOf(b))), 0, 0), excluded = setOf(1))
+
+        composeRule.onNodeWithText(plural(R.plurals.track_import_waypoints_taken, 1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun noWaypointsInTheTracksMeansNoLineForTakenOnes() {
+        showTracks(TrackImportPlan(listOf(item("A")), 0, ignoredWaypoints = 2))
+
+        composeRule.onAllNodesWithText(plural(R.plurals.track_import_waypoints_taken, 1)).assertCountEquals(0)
     }
 
     @Test

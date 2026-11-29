@@ -196,4 +196,79 @@ class TrackImportPlanTest {
     fun `an empty track has no fingerprint`() {
         assertNull(trackFingerprint("x", emptyList()))
     }
+
+    // --- Wegpunkte ---
+
+    private fun wpt(lat: Double, lon: Double, name: String? = null) = Waypoint(name, lat, lon, null)
+
+    private fun fileWith(tracks: List<GpxTrack>, waypoints: List<Waypoint>) = GpxFile(tracks, waypoints, 0)
+
+    @Test
+    fun `a waypoint in the map area of a track goes with that track`() {
+        val near = wpt(10.001, 20.0, "near")
+        val far = wpt(50.0, 50.0, "far")
+        val plan = planTrackImport(fileWith(listOf(GpxTrack("A", line(4))), listOf(near, far)), emptyList(), fallback)
+        assertEquals(listOf(near), plan.items.single().waypoints)
+        assertEquals(1, plan.ignoredWaypoints)
+        assertEquals(1, plan.takenWaypoints)
+    }
+
+    @Test
+    fun `each track gets only the waypoints of its own area`() {
+        val a = wpt(10.001, 20.0, "a")
+        val b = wpt(40.001, 20.0, "b")
+        val plan = planTrackImport(fileWith(listOf(GpxTrack("A", line(4)), GpxTrack("B", line(4, 40.0))), listOf(a, b)), emptyList(), fallback)
+        assertEquals(listOf(a), plan.items[0].waypoints)
+        assertEquals(listOf(b), plan.items[1].waypoints)
+        assertEquals(0, plan.ignoredWaypoints)
+        assertEquals(2, plan.takenWaypoints)
+    }
+
+    @Test
+    fun `a waypoint in the area of two tracks goes with both and counts once`() {
+        val shared = wpt(10.002, 20.0, "shared")
+        val plan = planTrackImport(fileWith(listOf(GpxTrack("A", line(4)), GpxTrack("B", line(4, 10.001))), listOf(shared)), emptyList(), fallback)
+        assertEquals(listOf(shared), plan.items[0].waypoints)
+        assertEquals(listOf(shared), plan.items[1].waypoints)
+        assertEquals(0, plan.ignoredWaypoints)
+        assertEquals(1, plan.takenWaypoints)
+    }
+
+    @Test
+    fun `two equal waypoints of the file are two`() {
+        val one = wpt(10.001, 20.0, "twin")
+        val two = wpt(10.001, 20.0, "twin")
+        val plan = planTrackImport(fileWith(listOf(GpxTrack("A", line(4))), listOf(one, two)), emptyList(), fallback)
+        assertEquals(2, plan.takenWaypoints)
+    }
+
+    @Test
+    fun `a file without tracks takes no waypoints and ignores all of them`() {
+        val plan = planTrackImport(fileWith(emptyList(), listOf(wpt(1.0, 2.0), wpt(3.0, 4.0))), emptyList(), fallback)
+        assertEquals(2, plan.ignoredWaypoints)
+        assertEquals(0, plan.takenWaypoints)
+    }
+
+    @Test
+    fun `the waypoints of a duplicate track are not taken but are not ignored either`() {
+        val near = wpt(10.001, 20.0, "near")
+        val points = line(4)
+        val existing = listOf(trackFingerprint("A", points)!!)
+        val plan = planTrackImport(fileWith(listOf(GpxTrack("A", points)), listOf(near)), existing, fallback)
+        assertTrue(plan.items.single().duplicate)
+        assertEquals(0, plan.takenWaypoints)
+        assertEquals(0, plan.ignoredWaypoints)
+    }
+
+    @Test
+    fun `choosing a track away takes its waypoints away but keeps the number of ignored ones`() {
+        val a = wpt(10.001, 20.0, "a")
+        val b = wpt(40.001, 20.0, "b")
+        val lost = wpt(70.0, 70.0, "lost")
+        val plan = planTrackImport(fileWith(listOf(GpxTrack("A", line(4)), GpxTrack("B", line(4, 40.0))), listOf(a, b, lost)), emptyList(), fallback)
+        val reduced = plan.without(setOf(1))
+        assertEquals(1, reduced.takenWaypoints)
+        assertEquals(1, reduced.ignoredWaypoints)
+        assertEquals(listOf(a), reduced.items.single().waypoints)
+    }
 }

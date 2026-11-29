@@ -35,7 +35,10 @@ fun sameTrack(a: TrackFingerprint, b: TrackFingerprint): Boolean =
     a.name == b.name && a.pointCount == b.pointCount &&
         close(a.firstLat, b.firstLat) && close(a.firstLon, b.firstLon) && close(a.lastLat, b.lastLat) && close(a.lastLon, b.lastLon)
 
-/** Eine Spur der Datei, wie der Import sie schreiben wuerde: [name] ist der endgueltige Name (nie leer), [duplicate] = es gibt sie schon (oder eine gleiche weiter oben in der Datei). */
+/**
+ * Eine Spur der Datei, wie der Import sie schreiben wuerde: [name] ist der endgueltige Name (nie leer), [duplicate] = es gibt sie schon (oder eine gleiche weiter oben in der Datei).
+ * [waypoints] sind die Wegpunkte der Datei im Kartenbereich dieser Spur ([assignWaypoints]).
+ */
 data class TrackImportItem(
     val name: String,
     val points: List<TrackPoint>,
@@ -43,19 +46,32 @@ data class TrackImportItem(
     val startMs: Long?,
     val endMs: Long?,
     val duplicate: Boolean,
+    val waypoints: List<Waypoint> = emptyList(),
 ) {
     val pointCount: Int get() = points.size
 }
 
 /**
  * Was der Import einer GPX-Datei tun wuerde (die Vorschau). Nichts davon ist geschrieben. [items] sind die Spuren mit Punkten in Dateireihenfolge (der Leser liefert nie eine Spur ohne
- * Punkt), [rejectedPoints] Punkte mit unmoeglicher Koordinate, [ignoredWaypoints] Wegpunkte (in dieser Version nur gelesen, nie gezeigt).
+ * Punkt), [rejectedPoints] Punkte mit unmoeglicher Koordinate, [ignoredWaypoints] Wegpunkte der Datei, die im Kartenbereich **keiner** Spur liegen (sie werden nicht uebernommen; die Zahl
+ * gilt fuer die ganze Datei und aendert sich nicht, wenn man Spuren abwaehlt).
  */
 data class TrackImportPlan(
     val items: List<TrackImportItem>,
     val rejectedPoints: Int,
     val ignoredWaypoints: Int,
 ) {
+    /**
+     * Die Wegpunkte, die der Import schreibt: die der neuen Spuren, **jeder nur einmal gezaehlt**, auch wenn er zu mehreren Spuren gehoert (geschrieben wird er allerdings je Spur). Zwei
+     * gleiche Wegpunkte der Datei sind zwei (verglichen wird die Identitaet, nicht der Inhalt).
+     */
+    val takenWaypoints: Int
+        get() {
+            val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Waypoint, Boolean>())
+            toInsert.forEach { seen.addAll(it.waypoints) }
+            return seen.size
+        }
+
     /** Was geschrieben wird: alles ausser den Doppelten. */
     val toInsert: List<TrackImportItem> get() = items.filterNot { it.duplicate }
     val duplicateTracks: Int get() = items.count { it.duplicate }
@@ -105,11 +121,15 @@ fun planTrackImport(file: GpxFile, existing: Collection<TrackFingerprint>, fallb
             startMs = track.points.firstOrNull { it.timeMs != null }?.timeMs,
             endMs = track.points.lastOrNull { it.timeMs != null }?.timeMs,
             duplicate = duplicate,
+            waypoints = stats.bounds?.let { assignWaypoints(file.waypoints, it) }.orEmpty(),
         )
     }
+    // Ein Wegpunkt ohne Spur in der Naehe wird nicht uebernommen. Verglichen wird die Identitaet: ein Vergleich je Wegpunkt gegen jede Liste waere bei zehntausenden zu langsam.
+    val used = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Waypoint, Boolean>())
+    items.forEach { used.addAll(it.waypoints) }
     return TrackImportPlan(
         items = items,
         rejectedPoints = file.rejectedPoints,
-        ignoredWaypoints = file.waypoints.size,
+        ignoredWaypoints = file.waypoints.count { it !in used },
     )
 }

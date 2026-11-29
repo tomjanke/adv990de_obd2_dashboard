@@ -19,8 +19,11 @@ data class GpxLimits(
 
 data class Waypoint(val name: String?, val lat: Double, val lon: Double, val ele: Float?)
 
-/** Eine Spur der Datei; die Segmente einer `trk` sind zu einer Punktliste verbunden. */
-data class GpxTrack(val name: String?, val points: List<TrackPoint>)
+/**
+ * Eine Spur der Datei; die Segmente einer `trk` sind zu einer Punktliste verbunden. [waypoints] sind die Wegpunkte, die zu dieser Spur gehoeren (s. [assignWaypoints]); der Leser selbst
+ * liefert sie leer, die Wegpunkte der Datei stehen in [GpxFile.waypoints].
+ */
+data class GpxTrack(val name: String?, val points: List<TrackPoint>, val waypoints: List<Waypoint> = emptyList())
 
 /** [rejectedPoints] zaehlt Punkte (Spur, Route, Wegpunkt) mit fehlender oder unmoeglicher Koordinate. */
 data class GpxFile(val tracks: List<GpxTrack>, val waypoints: List<Waypoint>, val rejectedPoints: Int)

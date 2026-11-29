@@ -822,6 +822,7 @@
     <string name="tracks_source_imported">Imported</string>
     <string name="tracks_cd_import">Import GPX file</string>
     <string name="tracks_cd_rename">Rename</string>
+    <string name="tracks_cd_export">Export track</string>
     <string name="tracks_rename_title">Rename track</string>
     <string name="tracks_rename_label">Name</string>
     <string name="tracks_save">Save</string>
@@ -953,8 +954,12 @@
         <item quantity="other">%1$d points with an impossible position are skipped</item>
     </plurals>
     <plurals name="track_import_waypoints">
-        <item quantity="one">%1$d waypoint is not imported (waypoints are not shown yet)</item>
-        <item quantity="other">%1$d waypoints are not imported (waypoints are not shown yet)</item>
+        <item quantity="one">%1$d waypoint lies in the map area of no track and is not imported</item>
+        <item quantity="other">%1$d waypoints lie in the map area of no track and are not imported</item>
+    </plurals>
+    <plurals name="track_import_waypoints_taken">
+        <item quantity="one">%1$d waypoint in the map area of the tracks is imported</item>
+        <item quantity="other">%1$d waypoints in the map area of the tracks are imported</item>
     </plurals>
     <string name="track_import_selected" tools:ignore="PluralsCandidate">%1$d of %2$d selected</string>
     <string name="track_import_select_all">Select all</string>

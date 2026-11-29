@@ -224,7 +224,7 @@ private fun ReadyContent(state: TrackDetailState.Ready, tiles: MapTiles?) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     if (landscape) {
         Row(Modifier.fillMaxSize()) {
-            TrackMapView(state.points, bounds, Modifier.weight(1f).fillMaxSize(), tiles = tiles)
+            TrackMapView(state.points, bounds, Modifier.weight(1f).fillMaxSize(), tiles = tiles, waypoints = state.waypoints)
             Column(Modifier.width(240.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TrackStatsPanel(state.summary, Modifier.fillMaxWidth())
                 ExportNote()
@@ -232,7 +232,7 @@ private fun ReadyContent(state: TrackDetailState.Ready, tiles: MapTiles?) {
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            TrackMapView(state.points, bounds, Modifier.weight(1f).fillMaxWidth(), tiles = tiles)
+            TrackMapView(state.points, bounds, Modifier.weight(1f).fillMaxWidth(), tiles = tiles, waypoints = state.waypoints)
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TrackStatsPanel(state.summary, Modifier.fillMaxWidth())
                 ExportNote()

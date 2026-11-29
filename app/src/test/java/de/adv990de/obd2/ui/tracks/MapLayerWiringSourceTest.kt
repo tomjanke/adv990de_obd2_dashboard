@@ -24,7 +24,7 @@ class MapLayerWiringSourceTest {
     @Test
     fun `the detail content hands the map to the map view in both orientations`() {
         val s = source("TrackDetailScreen.kt")
-        assertEquals(2, Regex("""TrackMapView\([^\n]*tiles = tiles\)""").findAll(s).count())
+        assertEquals(2, Regex("""TrackMapView\([^\n]*tiles = tiles[,)]""").findAll(s).count())
         assertTrue(s.contains("is TrackDetailState.Ready -> ReadyContent(state, tiles)"))
     }
 
@@ -35,15 +35,27 @@ class MapLayerWiringSourceTest {
         val call = s.substringAfter("    TrackFollowContent(\n").substringBefore("\n    )\n")
         assertTrue("TrackFollowContent bekommt die Karte nicht: $call", Regex("""\btiles\s*=\s*tiles\b""").containsMatchIn(call))
         assertTrue(s.contains("ReadyContent(ready, direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, tiles)"))
-        assertTrue(Regex("""TrackMapView\([^\n]*tiles = tiles\)""").containsMatchIn(s))
+        assertTrue(Regex("""TrackMapView\([^\n]*tiles = tiles[,)]""").containsMatchIn(s))
     }
 
     @Test
     fun `the map view hands the map to the canvas and the canvas draws the layer`() {
         val s = source("TrackCanvas.kt")
-        assertTrue(s.contains("tiles = tiles,\n            modifier = Modifier"))
+        assertTrue(s.contains("tiles = tiles,\n            waypoints = waypoints,\n            modifier = Modifier"))
         assertTrue(s.contains("drawMapTiles(layer, visible, view, bounds.minLon)"))
         assertTrue(s.contains("layer.RequestTiles(visible)"))
+    }
+
+    @Test
+    fun `both map views get the waypoints of their track and the canvas draws them under the markers`() {
+        val detail = source("TrackDetailScreen.kt")
+        assertEquals(2, Regex("""TrackMapView\([^\n]*waypoints = state\.waypoints\)""").findAll(detail).count())
+        assertTrue(Regex("""TrackMapView\([^\n]*waypoints = track\.waypoints\)""").containsMatchIn(source("TrackFollowScreen.kt")))
+        val canvas = source("TrackCanvas.kt")
+        assertTrue(canvas.contains("waypoints = waypoints,\n            modifier = Modifier"))
+        val draw = canvas.indexOf("drawWaypoints(waypoints, view, bounds, w, h")
+        val start = canvas.indexOf("drawCircle(startColor, r, at(0))")
+        assertTrue("die Wegpunkte muessen vor dem Start gezeichnet werden", draw in 0 until start)
     }
 
     private fun dashboardSource() = File(projectRoot, "app/src/main/java/de/adv990de/obd2/ui/dashboard/DashboardScreen.kt").readText()

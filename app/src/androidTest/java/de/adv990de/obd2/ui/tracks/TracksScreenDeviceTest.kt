@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -89,12 +91,16 @@ class TracksScreenDeviceTest {
         onOpen: (Long) -> Unit = {},
         onRename: (Long) -> Unit = {},
         onDelete: (Long) -> Unit = {},
+        onSave: (Long) -> Unit = {},
+        onShare: (Long) -> Unit = {},
+        exporting: Boolean = false,
     ) {
         composeRule.setContent {
             PreviewTheme(dark = false) {
                 TracksContent(
                     state = TracksUiState(tracks, state), permissionMissing = permissionMissing, onStart = onStart, onStopRequest = onStop,
                     onOpen = onOpen, onRename = onRename, onDelete = onDelete, onOpenSettings = {},
+                    onSave = onSave, onShare = onShare, exporting = exporting,
                 )
             }
         }
@@ -408,5 +414,96 @@ class TracksScreenDeviceTest {
         composeRule.setContent { PreviewTheme(dark = false) { TrackDetailContent(TrackDetailState.Ready(track(1), points, bounds), onBack = {}) } }
 
         composeRule.onNodeWithTag(TRACK_EXPORT_NOTE_TEST_TAG).assertIsDisplayed()
+    }
+
+    // ── Export eines einzelnen Tracks aus der Liste ───────────────────────────
+
+    @Test
+    fun everyRowHasAnExportSymbol_thatIsBigEnoughAndNamed() {
+        showList(tracks = listOf(track(2), track(1)))
+
+        for (id in listOf(2L, 1L)) {
+            composeRule.onNodeWithTag(tracksExportTestTag(id)).assertIsDisplayed().assertIsEnabled().assertTouchTargetAtLeast56(composeRule.density)
+        }
+        composeRule.onAllNodesWithContentDescription(string(R.string.tracks_cd_export)).assertCountEquals(2)
+    }
+
+    @Test
+    fun theMenuOffersSaveAndShare_andNothingBeforeTheTap() {
+        showList(tracks = listOf(track(1)))
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SAVE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SHARE_TEST_TAG).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(tracksExportTestTag(1)).performClick()
+
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SAVE_TEST_TAG).assertIsDisplayed().assertTouchTargetAtLeast56(composeRule.density)
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SHARE_TEST_TAG).assertIsDisplayed().assertTouchTargetAtLeast56(composeRule.density)
+        composeRule.onNodeWithText(string(R.string.track_cd_export_save)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.track_cd_export_share)).assertIsDisplayed()
+    }
+
+    @Test
+    fun saveAsksForTheTrackOfThatRowOnly_andClosesTheMenu() {
+        val saved = mutableListOf<Long>()
+        val shared = mutableListOf<Long>()
+        showList(tracks = listOf(track(2), track(1)), onSave = { saved += it }, onShare = { shared += it })
+
+        composeRule.onNodeWithTag(tracksExportTestTag(1)).performClick()
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SAVE_TEST_TAG).performClick()
+
+        assertEquals(listOf(1L), saved)
+        assertEquals(emptyList<Long>(), shared)
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SAVE_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun shareAsksForTheTrackOfThatRowOnly_andClosesTheMenu() {
+        val saved = mutableListOf<Long>()
+        val shared = mutableListOf<Long>()
+        showList(tracks = listOf(track(2), track(1)), onSave = { saved += it }, onShare = { shared += it })
+
+        composeRule.onNodeWithTag(tracksExportTestTag(2)).performClick()
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SHARE_TEST_TAG).performClick()
+
+        assertEquals(listOf(2L), shared)
+        assertEquals(emptyList<Long>(), saved)
+        composeRule.onNodeWithTag(TRACKS_EXPORT_SHARE_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun theExportSymbolIsLockedWhileAnExportRuns() {
+        showList(tracks = listOf(track(1)), exporting = true)
+
+        composeRule.onNodeWithTag(tracksExportTestTag(1)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aTrackWithoutPointsCannotBeExported() {
+        showList(tracks = listOf(track(1).copy(pointCount = 0), track(2)))
+
+        composeRule.onNodeWithTag(tracksExportTestTag(1)).assertIsNotEnabled()
+        composeRule.onNodeWithTag(tracksExportTestTag(2)).assertIsEnabled()
+    }
+
+    @Test
+    fun theExportSymbolDoesNotOpenTheTrackNorRenameNorDelete() {
+        var opened = 0
+        var renamed = 0
+        var deleted = 0
+        showList(tracks = listOf(track(1)), onOpen = { opened++ }, onRename = { renamed++ }, onDelete = { deleted++ })
+
+        composeRule.onNodeWithTag(tracksExportTestTag(1)).performClick()
+
+        assertEquals(listOf(0, 0, 0), listOf(opened, renamed, deleted))
+    }
+
+    @Test
+    fun withThreeButtonsTheLongNameStillShowsAndAllButtonsKeepTheirSize() {
+        showList(tracks = listOf(track(1, name = "2026-11-19 19:52 work2home")))
+
+        composeRule.onNodeWithText("2026-11-19 19:52 work2home").assertIsDisplayed()
+        for (tag in listOf(tracksRenameTestTag(1), tracksExportTestTag(1), tracksDeleteTestTag(1))) {
+            composeRule.onNodeWithTag(tag).assertIsDisplayed().assertTouchTargetAtLeast56(composeRule.density)
+        }
     }
 }

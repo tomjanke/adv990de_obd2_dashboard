@@ -172,6 +172,7 @@ class TransferExporterTest {
     private fun stubTracks(list: List<TrackSummary>, pointsOf: (Long) -> List<TrackPoint> = { trackPoints(2) }) {
         every { tracks.tracks } returns flowOf(list)
         coEvery { tracks.points(any()) } answers { pointsOf(firstArg()) }
+        coEvery { tracks.waypoints(any()) } returns emptyList()
     }
 
     private fun gpxOf(file: File): GpxFile = readGpx(zipBytes(file, "tracks.gpx").inputStream(), newParser = { KXmlParser() })
@@ -809,5 +810,53 @@ class TransferExporterTest {
             assertEquals("disk", e.message)
         }
         assertTrue(exportedFiles().isEmpty())
+    }
+
+    // --- Wegpunkte im Paket ---
+
+    private fun wp(name: String?, lat: Double, lon: Double = 10.0) = de.adv990de.obd2.track.Waypoint(name, lat, lon, null)
+
+    @Test
+    fun `the waypoints of all tracks stand once before all tracks in the package file`() = runTest {
+        stubData()
+        stubTracks(listOf(summary(2, "Second"), summary(1, "First")))
+        val shared = wp("Shared", 50.0005)
+        coEvery { tracks.waypoints(1) } returns listOf(wp("Only first", 50.0001), shared)
+        coEvery { tracks.waypoints(2) } returns listOf(shared, wp("Only second", 50.0009))
+        val file = slot<File>()
+        stubEnvironment(captured = file)
+        exporter.share(request(DataPart.TRACKS))
+
+        val text = String(zipBytes(file.captured, "tracks.gpx"), Charsets.UTF_8)
+        assertEquals("a waypoint that belongs to two tracks is written once", 3, Regex("<wpt ").findAll(text).count())
+        assertTrue("every wpt stands before the first trk", text.lastIndexOf("<wpt") < text.indexOf("<trk>"))
+        val back = gpxOf(file.captured)
+        assertEquals(setOf("Only first", "Shared", "Only second"), back.waypoints.map { it.name }.toSet())
+        assertEquals(listOf("First", "Second"), back.tracks.map { it.name })
+    }
+
+    @Test
+    fun `waypoints of a track that is not written are not written either`() = runTest {
+        stubData()
+        stubTracks(listOf(summary(3, "Running", running = true), summary(2, "Empty", pointCount = 0), summary(1, "Done")))
+        coEvery { tracks.waypoints(1) } returns listOf(wp("Mine", 50.0001))
+        val file = slot<File>()
+        stubEnvironment(captured = file)
+        exporter.share(request(DataPart.TRACKS))
+
+        assertEquals(listOf("Mine"), gpxOf(file.captured).waypoints.map { it.name })
+        coVerify(exactly = 0) { tracks.waypoints(3L) }
+        coVerify(exactly = 0) { tracks.waypoints(2L) }
+    }
+
+    @Test
+    fun `tracks without waypoints give a package file without wpt`() = runTest {
+        stubData()
+        stubTracks(listOf(summary(1, "Done")))
+        val file = slot<File>()
+        stubEnvironment(captured = file)
+        exporter.share(request(DataPart.TRACKS))
+
+        assertFalse(String(zipBytes(file.captured, "tracks.gpx"), Charsets.UTF_8).contains("<wpt"))
     }
 }

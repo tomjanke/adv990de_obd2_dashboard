@@ -56,10 +56,10 @@ sealed interface FollowTrackState {
     data class TooShort(val name: String) : FollowTrackState
 
     /**
-     * [points] sind **alle** Punkte (die Linie, der gefolgt wird), [drawn] die ausgeduennten der Zeichnung (hoechstens [TRACK_DRAW_POINTS]), [bounds] das Rechteck aller Punkte.
-     * Ein Schnappschuss: eine laufende Aufzeichnung waechst danach weiter, das Nachfahren nicht.
+     * [points] sind **alle** Punkte (die Linie, der gefolgt wird), [drawn] die ausgeduennten der Zeichnung (hoechstens [TRACK_DRAW_POINTS]), [bounds] das Rechteck aller Punkte,
+     * [waypoints] die Wegpunkte des Tracks (nur gezeichnet, nie Teil der Verfolgung). Ein Schnappschuss: eine laufende Aufzeichnung waechst danach weiter, das Nachfahren nicht.
      */
-    data class Ready(val name: String, val points: List<TrackPoint>, val drawn: List<TrackPoint>, val bounds: TrackBounds) : FollowTrackState
+    data class Ready(val name: String, val points: List<TrackPoint>, val drawn: List<TrackPoint>, val bounds: TrackBounds, val waypoints: List<Waypoint> = emptyList()) : FollowTrackState
 }
 
 /** Was die Oberflaeche ueber die eigene Position weiss. */
@@ -255,7 +255,7 @@ class FollowSession @Inject constructor(
                 return
             }
             val (bounds, drawn) = withContext(computeDispatcher) { trackStats(all).bounds to simplifyTrack(all, TRACK_DRAW_POINTS) }
-            _track.value = FollowTrackState.Ready(currentName ?: summary.name, all, drawn, bounds!!)
+            _track.value = FollowTrackState.Ready(currentName ?: summary.name, all, drawn, bounds!!, repository.waypoints(id))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             _track.value = FollowTrackState.Failed
@@ -265,7 +265,7 @@ class FollowSession @Inject constructor(
 
 /** Zwei Staende desselben Tracks, die sich nur im Namen unterscheiden, gelten als gleich: ein Umbenennen darf die Positionsverfolgung nicht neu beginnen lassen. */
 private fun sameTrackIgnoringName(a: FollowTrackState?, b: FollowTrackState?): Boolean = when {
-    a is FollowTrackState.Ready && b is FollowTrackState.Ready -> a.points === b.points && a.drawn === b.drawn && a.bounds == b.bounds
+    a is FollowTrackState.Ready && b is FollowTrackState.Ready -> a.points === b.points && a.drawn === b.drawn && a.bounds == b.bounds && a.waypoints === b.waypoints
     a is FollowTrackState.TooShort && b is FollowTrackState.TooShort -> true
     else -> a == b
 }

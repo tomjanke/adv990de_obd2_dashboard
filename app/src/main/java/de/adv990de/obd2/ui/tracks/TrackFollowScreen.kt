@@ -236,7 +236,7 @@ private fun ReadyContent(
     // Die Karte mit dem kompakten HUD obenauf (mittig, ohne den Bedienblock unten rechts zu beruehren).
     val map: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
-            TrackMapView(drawn, track.bounds, Modifier.fillMaxSize(), marker, orientable = true, autoSpanM = following?.autoSpanM, tiles = tiles)
+            TrackMapView(drawn, track.bounds, Modifier.fillMaxSize(), marker, orientable = true, autoSpanM = following?.autoSpanM, tiles = tiles, waypoints = track.waypoints)
             FadingRoadbookHud(following?.hud, compact = true, modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 8.dp, end = 72.dp))
         }
     }

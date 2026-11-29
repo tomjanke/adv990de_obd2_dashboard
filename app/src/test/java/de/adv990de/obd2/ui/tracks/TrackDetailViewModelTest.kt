@@ -50,10 +50,16 @@ class TrackDetailViewModelTest {
 
     private val exporter = mockk<TrackExporter>()
 
-    private fun vm(id: String?, tracks: List<TrackSummary>, points: suspend () -> List<TrackPoint>): TrackDetailViewModel {
+    private fun vm(
+        id: String?,
+        tracks: List<TrackSummary>,
+        waypoints: suspend () -> List<de.adv990de.obd2.track.Waypoint> = { emptyList() },
+        points: suspend () -> List<TrackPoint>,
+    ): TrackDetailViewModel {
         val repo = mockk<TrackRepository> {
             every { this@mockk.tracks } returns MutableStateFlow(tracks)
             coEvery { points(any()) } coAnswers { points() }
+            coEvery { waypoints(any()) } coAnswers { waypoints() }
         }
         val handle = SavedStateHandle(if (id == null) emptyMap() else mapOf(TRACK_ID_ARG to id.toLong()))
         return TrackDetailViewModel(repo, exporter, handle)
@@ -74,6 +80,46 @@ class TrackDetailViewModelTest {
         assertEquals(3, state.points.size)
         assertEquals(50.0, state.bounds!!.minLat, 1e-9)
         assertEquals(50.0002, state.bounds!!.maxLat, 1e-9)
+    }
+
+    @Test
+    fun `the waypoints of the track come with the ready state`() = runTest {
+        val huette = de.adv990de.obd2.track.Waypoint("Huette", 50.0001, 10.0001, 1200f)
+        val v = vm("5", listOf(summary(5)), waypoints = { listOf(huette) }) { List(3) { point(it) } }
+        runCurrent()
+
+        assertEquals(listOf(huette), (v.loaded() as TrackDetailState.Ready).waypoints)
+    }
+
+    @Test
+    fun `a track without waypoints is ready with none`() = runTest {
+        val v = vm("5", listOf(summary(5))) { List(3) { point(it) } }
+        runCurrent()
+
+        assertEquals(emptyList<de.adv990de.obd2.track.Waypoint>(), (v.loaded() as TrackDetailState.Ready).waypoints)
+    }
+
+    @Test
+    fun `waypoints that cannot be read are an error like points that cannot be read`() = runTest {
+        val v = vm("5", listOf(summary(5)), waypoints = { throw java.io.IOException("disk") }) { List(3) { point(it) } }
+        runCurrent()
+
+        assertEquals(TrackDetailState.Failed, v.loaded())
+    }
+
+    @Test
+    fun `the waypoints of the asked track are read`() = runTest {
+        val asked = mutableListOf<Long>()
+        val repo = mockk<TrackRepository> {
+            every { this@mockk.tracks } returns MutableStateFlow(listOf(summary(4), summary(5)))
+            coEvery { points(any()) } returns List(3) { point(it) }
+            coEvery { waypoints(any()) } coAnswers { asked += firstArg<Long>(); emptyList() }
+        }
+        val v = TrackDetailViewModel(repo, exporter, SavedStateHandle(mapOf(TRACK_ID_ARG to 5L)))
+        runCurrent()
+        v.loaded()
+
+        assertEquals(listOf(5L), asked)
     }
 
     @Test

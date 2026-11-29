@@ -822,6 +822,7 @@
     <string name="tracks_source_imported">Importiert</string>
     <string name="tracks_cd_import">GPX-Datei importieren</string>
     <string name="tracks_cd_rename">Umbenennen</string>
+    <string name="tracks_cd_export">Track exportieren</string>
     <string name="tracks_rename_title">Track umbenennen</string>
     <string name="tracks_rename_label">Name</string>
     <string name="tracks_save">Speichern</string>
@@ -953,8 +954,12 @@
         <item quantity="other">%1$d Punkte mit unmöglicher Position werden übersprungen</item>
     </plurals>
     <plurals name="track_import_waypoints">
-        <item quantity="one">%1$d Wegpunkt wird nicht übernommen (Wegpunkte werden noch nicht angezeigt)</item>
-        <item quantity="other">%1$d Wegpunkte werden nicht übernommen (Wegpunkte werden noch nicht angezeigt)</item>
+        <item quantity="one">%1$d Wegpunkt liegt im Kartenbereich keines Tracks und wird nicht übernommen</item>
+        <item quantity="other">%1$d Wegpunkte liegen im Kartenbereich keines Tracks und werden nicht übernommen</item>
+    </plurals>
+    <plurals name="track_import_waypoints_taken">
+        <item quantity="one">%1$d Wegpunkt im Kartenbereich der Tracks wird übernommen</item>
+        <item quantity="other">%1$d Wegpunkte im Kartenbereich der Tracks werden übernommen</item>
     </plurals>
     <string name="track_import_selected">%1$d von %2$d ausgewählt</string>
     <string name="track_import_select_all">Alle auswählen</string>

@@ -1,6 +1,8 @@
 package de.adv990de.obd2.ui.tracks
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
+import de.adv990de.obd2.data.TrackExporter
 import de.adv990de.obd2.data.TrackRepository
 import de.adv990de.obd2.track.FollowInfo
 import de.adv990de.obd2.track.FollowSession
@@ -59,6 +61,7 @@ class TracksViewModelTest {
         val recorder: TrackRecorder,
         val vm: TracksViewModel,
         val followInfo: MutableStateFlow<FollowInfo?>,
+        val exporter: TrackExporter,
     )
 
     private fun fixture(vararg initial: TrackSummary, activeId: Long? = null): Fixture {
@@ -80,8 +83,9 @@ class TracksViewModelTest {
             coEvery { stop() } returns Unit
         }
         val follow = mockk<FollowSession> { every { info } returns followInfo }
-        val vm = TracksViewModel(repo, recorder, follow, CoroutineScope(testDispatcher + Job()))
-        return Fixture(tracks, recording, repo, recorder, vm, followInfo)
+        val exporter = mockk<TrackExporter>()
+        val vm = TracksViewModel(repo, recorder, follow, exporter, CoroutineScope(testDispatcher + Job()))
+        return Fixture(tracks, recording, repo, recorder, vm, followInfo, exporter)
     }
 
     private fun TestScope.collect(vm: TracksViewModel) {
@@ -105,7 +109,7 @@ class TracksViewModelTest {
             every { activeTrackId } returns null
         }
         val recorder = mockk<TrackRecorder> { every { state } returns MutableStateFlow(RecordingState.Idle) }
-        val vm = TracksViewModel(repo, recorder, mockk<FollowSession> { every { info } returns MutableStateFlow(null) }, CoroutineScope(testDispatcher + Job()))
+        val vm = TracksViewModel(repo, recorder, mockk<FollowSession> { every { info } returns MutableStateFlow(null) }, mockk(), CoroutineScope(testDispatcher + Job()))
         collect(vm)
         runCurrent()
 
@@ -372,5 +376,108 @@ class TracksViewModelTest {
         f.vm.consumeMessage()
 
         assertNull(f.vm.message.value)
+    }
+
+    // ── GPX-Export eines einzelnen Tracks ─────────────────────────────────────
+
+    @Test
+    fun `share exports exactly the chosen track and hands its uri to the feedback`() = runTest {
+        val f = fixture(summary(2), summary(1))
+        val uri = mockk<Uri>()
+        coEvery { f.exporter.exportToGpx(1) } returns uri
+        collect(f.vm)
+        runCurrent()
+
+        f.vm.share(1)
+        runCurrent()
+
+        assertEquals(uri, f.vm.exportFeedback.shareUri.value)
+        coVerify(exactly = 1) { f.exporter.exportToGpx(1) }
+        coVerify(exactly = 0) { f.exporter.exportToGpx(2) }
+    }
+
+    @Test
+    fun `saveTo writes the chosen track into the chosen file and reports saved only afterwards`() = runTest {
+        val f = fixture(summary(2), summary(1))
+        val target = mockk<Uri>()
+        coEvery { f.exporter.saveGpx(target, 2) } returns Unit
+        collect(f.vm)
+        runCurrent()
+        assertEquals(false, f.vm.saved.value)
+
+        f.vm.saveTo(2, target)
+        runCurrent()
+
+        coVerify(exactly = 1) { f.exporter.saveGpx(target, 2) }
+        assertEquals(true, f.vm.saved.value)
+        f.vm.consumeSaved()
+        assertEquals(false, f.vm.saved.value)
+    }
+
+    @Test
+    fun `a track without points says nothing to export and writes no file`() = runTest {
+        val f = fixture(summary(1).copy(pointCount = 0))
+        collect(f.vm)
+        runCurrent()
+
+        f.vm.share(1)
+        runCurrent()
+        f.vm.saveTo(1, mockk())
+        runCurrent()
+
+        assertTrue(f.vm.exportFeedback.nothingToExport.value)
+        coVerify(exactly = 0) { f.exporter.exportToGpx(any()) }
+        coVerify(exactly = 0) { f.exporter.saveGpx(any(), any()) }
+    }
+
+    @Test
+    fun `a track that is not in the list is never exported`() = runTest {
+        val f = fixture(summary(1), summary(2, running = true))
+        collect(f.vm)
+        runCurrent()
+
+        f.vm.share(2)
+        f.vm.share(99)
+        runCurrent()
+
+        coVerify(exactly = 0) { f.exporter.exportToGpx(any()) }
+        assertEquals(false, f.vm.exportFeedback.nothingToExport.value)
+    }
+
+    @Test
+    fun `a second export while one runs does nothing`() = runTest {
+        val f = fixture(summary(1))
+        val gate = kotlinx.coroutines.CompletableDeferred<Uri>()
+        coEvery { f.exporter.exportToGpx(1) } coAnswers { gate.await() }
+        collect(f.vm)
+        runCurrent()
+
+        f.vm.share(1)
+        runCurrent()
+        assertEquals(true, f.vm.exporting.value)
+        f.vm.share(1)
+        f.vm.saveTo(1, mockk())
+        runCurrent()
+        gate.complete(mockk())
+        runCurrent()
+
+        coVerify(exactly = 1) { f.exporter.exportToGpx(1) }
+        coVerify(exactly = 0) { f.exporter.saveGpx(any(), any()) }
+        assertEquals(false, f.vm.exporting.value)
+    }
+
+    @Test
+    fun `a failing save shows the error and does not report saved`() = runTest {
+        val f = fixture(summary(1))
+        coEvery { f.exporter.saveGpx(any(), any()) } throws java.io.IOException("The chosen file could not be opened for writing")
+        collect(f.vm)
+        runCurrent()
+
+        f.vm.saveTo(1, mockk())
+        runCurrent()
+
+        assertEquals("The chosen file could not be opened for writing", f.vm.exportFeedback.error.value)
+        assertEquals(false, f.vm.saved.value)
+        assertEquals(false, f.vm.exporting.value)
     }
 }

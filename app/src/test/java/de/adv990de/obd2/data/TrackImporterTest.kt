@@ -139,4 +139,51 @@ class TrackImporterTest {
 
         coVerify(exactly = 0) { repository.importTracks(any(), any(), any()) }
     }
+
+    // --- Wegpunkte ---
+
+    @Test
+    fun `the plan hands the waypoints in the area of a track to that track and counts the rest as ignored`() = runTest {
+        coEvery { repository.fingerprints(any()) } returns emptyList()
+        val text = gpx("A" to 4).replace(
+            "</gpx>",
+            "<wpt lat=\"10.001\" lon=\"20.0\"><name>near</name></wpt><wpt lat=\"60.0\" lon=\"60.0\"><name>far</name></wpt></gpx>",
+        )
+
+        val plan = importer.plan(stream(text))
+
+        assertEquals(listOf("near"), plan.items.single().waypoints.map { it.name })
+        assertEquals(1, plan.ignoredWaypoints)
+    }
+
+    @Test
+    fun `apply writes the waypoints with their track`() = runTest {
+        val written = slot<List<GpxTrack>>()
+        coEvery { repository.importTracks(capture(written), any(), any()) } returns listOf(5L)
+        val waypoint = de.adv990de.obd2.track.Waypoint("Huette", 10.001, 20.0, 1200f)
+        val plan = TrackImportPlan(
+            items = listOf(
+                TrackImportItem("A", listOf(TrackPoint(null, 10.0, 20.0, null, null, null)), 0, null, null, duplicate = false, waypoints = listOf(waypoint)),
+            ),
+            rejectedPoints = 0,
+            ignoredWaypoints = 0,
+        )
+
+        importer.apply(plan)
+
+        assertEquals(listOf(waypoint), written.captured.single().waypoints)
+    }
+
+    @Test
+    fun `apply writes no waypoints of a duplicate track`() = runTest {
+        val plan = TrackImportPlan(
+            items = listOf(TrackImportItem("A", listOf(TrackPoint(null, 10.0, 20.0, null, null, null)), 0, null, null, duplicate = true, waypoints = listOf(de.adv990de.obd2.track.Waypoint("W", 10.0, 20.0, null)))),
+            rejectedPoints = 0,
+            ignoredWaypoints = 0,
+        )
+
+        assertEquals(0, importer.apply(plan))
+
+        coVerify(exactly = 0) { repository.importTracks(any(), any(), any()) }
+    }
 }

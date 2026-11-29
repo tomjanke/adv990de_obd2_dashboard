@@ -1,8 +1,10 @@
 package de.adv990de.obd2.ui.tracks
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.adv990de.obd2.data.TrackExporter
 import de.adv990de.obd2.data.TrackRepository
 import de.adv990de.obd2.di.ApplicationScope
 import de.adv990de.obd2.track.FollowSession
@@ -11,6 +13,7 @@ import de.adv990de.obd2.track.StartResult
 import de.adv990de.obd2.track.TrackRecorder
 import de.adv990de.obd2.track.TrackSummary
 import de.adv990de.obd2.track.normalizeTrackName
+import de.adv990de.obd2.ui.components.ExportFeedback
 import de.adv990de.obd2.ui.components.UndoableDeletion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +40,7 @@ class TracksViewModel @Inject constructor(
     private val repository: TrackRepository,
     private val recorder: TrackRecorder,
     private val follow: FollowSession,
+    private val exporter: TrackExporter,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -112,6 +116,54 @@ class TracksViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _message.value = TracksMessage.StopFailed
+            }
+        }
+    }
+
+    // ── GPX-Export eines einzelnen Tracks aus der Liste ────────────────────────
+
+    /** Die Rueckmeldung des Exports (Teilen-Menue, Fehler, „nichts zu exportieren“); die Seite zeigt sie ueber `ExportFeedbackEffects`. */
+    val exportFeedback = ExportFeedback()
+
+    private val _saved = MutableStateFlow(false)
+
+    /** Wahr, nachdem „Speichern“ die Datei geschrieben hat; die Seite zeigt es einmal und ruft [consumeSaved]. */
+    val saved: StateFlow<Boolean> = _saved.asStateFlow()
+
+    private val _exporting = MutableStateFlow(false)
+
+    /** Wahr, solange ein Export laeuft: die Knoepfe sind dann aus, ein zweiter Tipp tut nichts (er schriebe dieselbe Datei noch einmal). */
+    val exporting: StateFlow<Boolean> = _exporting.asStateFlow()
+
+    fun consumeSaved() {
+        _saved.value = false
+    }
+
+    /** „Teilen“: schreibt die GPX-Datei des Tracks [id] und gibt sie ueber [exportFeedback] dem Teilen-Menue. */
+    fun share(id: Long) = exportOnce(id) { exportFeedback.launchShare(viewModelScope) { exporter.exportToGpx(id) }.join() }
+
+    /** „Speichern“ des Tracks [id] in die Datei [target], die der Nutzer mit dem Dateidialog gewaehlt hat. */
+    fun saveTo(id: Long, target: Uri) = exportOnce(id) {
+        exportFeedback.launchSave(viewModelScope, onSaved = { _saved.value = true }) { exporter.saveGpx(target, id) }.join()
+    }
+
+    /**
+     * Fuehrt einen Export hoechstens einmal zugleich aus, und nur fuer einen Track der Liste mit Punkten (ein Track ohne Punkt meldet „nichts zu exportieren“, statt eine leere Datei zu
+     * schreiben). Die laufende Aufzeichnung steht nicht in der Liste und wird hier nie exportiert.
+     */
+    private fun exportOnce(id: Long, block: suspend () -> Unit) {
+        val track = uiState.value.tracks?.firstOrNull { it.id == id } ?: return
+        if (_exporting.value) return
+        if (track.pointCount == 0) {
+            exportFeedback.reportNothingToExport()
+            return
+        }
+        _exporting.value = true
+        viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                _exporting.value = false
             }
         }
     }

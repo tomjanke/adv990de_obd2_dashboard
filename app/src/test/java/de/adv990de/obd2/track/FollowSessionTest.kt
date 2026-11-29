@@ -102,10 +102,12 @@ class FollowSessionTest {
         roadbookSensitivity: Int = 2,
         loadPoints: suspend () -> List<TrackPoint> = { points },
         tracksFlow: MutableStateFlow<List<TrackSummary>> = MutableStateFlow(tracks),
+        waypoints: List<Waypoint> = emptyList(),
     ): FollowSession {
         val repo = mockk<TrackRepository> {
             every { this@mockk.tracks } returns tracksFlow
             coEvery { points(any()) } coAnswers { loadPoints() }
+            coEvery { waypoints(any()) } returns waypoints
         }
         return FollowSession(repo, location, fakeAppPreferences(roadbookEnabled = roadbookEnabled, roadbookSensitivity = roadbookSensitivity), scope)
             .also { s ->
@@ -127,6 +129,24 @@ class FollowSessionTest {
         assertEquals("the line follows every point", 3_000, state.points.size)
         assertTrue("drawing is thinned", state.drawn.size <= TRACK_DRAW_POINTS)
         assertEquals(50.0, state.bounds.minLat, 1e-9)
+    }
+
+    @Test
+    fun `the waypoints of the track come with the ready state`() = runTest {
+        val huette = Waypoint("Huette", 50.0, 10.0, 1200f)
+        val v = vm(waypoints = listOf(huette))
+        runCurrent()
+
+        assertEquals(listOf(huette), (v.loaded() as FollowTrackState.Ready).waypoints)
+    }
+
+    @Test
+    fun `waypoints are only drawn - they do not change the line that is followed`() = runTest {
+        val plain = (vm().also { runCurrent() }.loaded() as FollowTrackState.Ready)
+        val withWaypoints = (vm(waypoints = listOf(Waypoint("W", 50.0, 10.0, null))).also { runCurrent() }.loaded() as FollowTrackState.Ready)
+
+        assertEquals(plain.points, withWaypoints.points)
+        assertEquals(plain.bounds, withWaypoints.bounds)
     }
 
     @Test

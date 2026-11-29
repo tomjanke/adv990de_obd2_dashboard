@@ -147,4 +147,76 @@ class GpxWriterTest {
         val file = readGpx(xml.byteInputStream(), newParser = { KXmlParser() })
         assertTrue(file.tracks.isEmpty())
     }
+
+    // --- Wegpunkte ---
+
+    private fun wp(lat: Double, lon: Double, name: String? = null, ele: Float? = null) = Waypoint(name, lat, lon, ele)
+
+    private fun writeWithWaypoints(name: String, points: List<TrackPoint>, waypoints: List<Waypoint>): String =
+        StringWriter().also { writeGpx(it, name, points, waypoints) }.toString()
+
+    @Test
+    fun `without waypoints the file is the same as before`() {
+        val points = listOf(p(1.0, 2.0, ele = 5f), p(1.5, 2.5))
+        assertEquals(write("T", points), writeWithWaypoints("T", points, emptyList()))
+        assertFalse(write("T", points).contains("<wpt"))
+    }
+
+    @Test
+    fun `waypoints stand before the track as wpt with the element order of gpx 1_1`() {
+        val xml = writeWithWaypoints("T", listOf(p(1.0, 2.0)), listOf(wp(48.1234567, 11.7654321, "Huette", 1203.46f)))
+        assertTrue(xml, xml.contains("<wpt lat=\"48.1234567\" lon=\"11.7654321\"><ele>1203.5</ele><name>Huette</name></wpt>"))
+        assertTrue(xml.indexOf("<wpt") < xml.indexOf("<trk>"))
+    }
+
+    @Test
+    fun `a waypoint without name or elevation writes neither element and numbers keep their dot`() {
+        val xml = writeWithWaypoints("T", listOf(p(1.0, 2.0)), listOf(wp(-33.5, 70.25)))
+        assertTrue(xml, xml.contains("<wpt lat=\"-33.5000000\" lon=\"70.2500000\"></wpt>"))
+        assertEquals("de", Locale.getDefault().language)
+    }
+
+    @Test
+    fun `a blank or non finite name and elevation are left out`() {
+        val xml = writeWithWaypoints("T", listOf(p(1.0, 2.0)), listOf(wp(1.0, 2.0, "   ", Float.NaN)))
+        assertTrue(xml, xml.contains("<wpt lat=\"1.0000000\" lon=\"2.0000000\"></wpt>"))
+    }
+
+    @Test
+    fun `a waypoint name is escaped and its illegal characters are dropped`() {
+        val xml = writeWithWaypoints("T", listOf(p(1.0, 2.0)), listOf(wp(1.0, 2.0, "A <b> & \"c\"\u0001")))
+        assertTrue(xml, xml.contains("<name>A &lt;b&gt; &amp; &quot;c&quot;</name>"))
+    }
+
+    @Test
+    fun `a long waypoint name is cut`() {
+        val xml = writeWithWaypoints("T", listOf(p(1.0, 2.0)), listOf(wp(1.0, 2.0, "n".repeat(WAYPOINT_NAME_MAX + 50))))
+        assertTrue(xml, xml.contains("<name>" + "n".repeat(WAYPOINT_NAME_MAX) + "</name>"))
+    }
+
+    @Test
+    fun `the reader gets the waypoints back with name and elevation`() {
+        val sent = listOf(wp(48.5, 11.25, "Pass <1>", 2100.5f), wp(48.75, 11.5), wp(-10.0, -20.0, "Sued"))
+        val xml = writeWithWaypoints("Runde", listOf(p(48.5, 11.25), p(48.6, 11.3)), sent)
+        val file = readGpx(xml.byteInputStream(), newParser = { KXmlParser() })
+        assertEquals(sent, file.waypoints)
+        assertEquals(listOf("Runde"), file.tracks.map { it.name })
+        assertEquals(0, file.rejectedPoints)
+    }
+
+    @Test
+    fun `waypoints for a file of several tracks stand once before all tracks`() {
+        val out = StringWriter()
+        writeGpxHeader(out)
+        writeGpxWaypoints(out, listOf(wp(1.0, 2.0, "W")))
+        writeGpxTrack(out, "Erste", listOf(p(1.0, 2.0)))
+        writeGpxTrack(out, "Zweite", listOf(p(3.0, 4.0)))
+        writeGpxFooter(out)
+        val xml = out.toString()
+        assertEquals(1, Regex("<wpt ").findAll(xml).count())
+        assertTrue(xml.indexOf("<wpt") < xml.indexOf("Erste"))
+        val file = readGpx(xml.byteInputStream(), newParser = { KXmlParser() })
+        assertEquals(1, file.waypoints.size)
+        assertEquals(listOf("Erste", "Zweite"), file.tracks.map { it.name })
+    }
 }

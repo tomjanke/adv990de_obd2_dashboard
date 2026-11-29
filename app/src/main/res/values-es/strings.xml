@@ -861,6 +861,7 @@
     <string name="tracks_source_imported">Importada</string>
     <string name="tracks_cd_import">Importar archivo GPX</string>
     <string name="tracks_cd_rename">Renombrar</string>
+    <string name="tracks_cd_export">Exportar track</string>
     <string name="tracks_rename_title">Renombrar ruta</string>
     <string name="tracks_rename_label">Nombre</string>
     <string name="tracks_save">Guardar</string>
@@ -999,9 +1000,14 @@
         <item quantity="other">Se omiten %1$d puntos con una posición imposible</item>
     </plurals>
     <plurals name="track_import_waypoints">
-        <item quantity="one">%1$d punto de interés no se importa (aún no se muestran)</item>
-        <item quantity="many">%1$d puntos de interés no se importan (aún no se muestran)</item>
-        <item quantity="other">%1$d puntos de interés no se importan (aún no se muestran)</item>
+        <item quantity="one">%1$d punto de interés está fuera del área del mapa de todos los tracks y no se importa</item>
+        <item quantity="many">%1$d puntos de interés están fuera del área del mapa de todos los tracks y no se importan</item>
+        <item quantity="other">%1$d puntos de interés están fuera del área del mapa de todos los tracks y no se importan</item>
+    </plurals>
+    <plurals name="track_import_waypoints_taken">
+        <item quantity="one">%1$d punto de interés en el área del mapa de los tracks se importa</item>
+        <item quantity="many">%1$d puntos de interés en el área del mapa de los tracks se importan</item>
+        <item quantity="other">%1$d puntos de interés en el área del mapa de los tracks se importan</item>
     </plurals>
     <string name="track_import_selected">%1$d de %2$d seleccionadas</string>
     <string name="track_import_select_all">Seleccionar todas</string>
