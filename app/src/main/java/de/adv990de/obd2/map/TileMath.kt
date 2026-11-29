@@ -26,6 +26,29 @@ const val MAX_VISIBLE_TILES = 64
 /** Wie viele Kandidaten [visibleTiles] hoechstens prueft; mehr deutet auf unsinnige Eingaben. */
 private const val MAX_CANDIDATES = 10_000
 
+/**
+ * Wie viele Stufen unter der gezeichneten Stufe als Ersatz fuer fehlende Kacheln dienen. Die Karte eines Tracks hat die niedrigen Stufen flaechig und die hohen nur entlang der Strecke
+ * (`TrackTilePlan`): neben dem Korridor fehlt die gezeichnete Kachel, und die naechste vorhandene liegt bis zu sieben Stufen darunter (von Stufe 15 bis 8, der niedrigsten Flaechenstufe).
+ */
+const val MAX_FALLBACK_LEVELS = 7
+
+/** Die Kachel, die [key] um [levels] Stufen darunter enthaelt. */
+fun ancestorOf(key: TileKey, levels: Int): TileKey = TileKey(key.z - levels, key.x shr levels, key.y shr levels)
+
+/**
+ * Die Vorfahren der [keys] (alle auf derselben Stufe), Stufe um Stufe nach unten: das Element `k - 1` hat die Kacheln der Stufe `z - k`, ohne Doppelte. Hoechstens [maxLevels] Stufen und nie unter
+ * [minZoom] (die niedrigste Stufe der Karte).
+ */
+fun fallbackLevels(keys: List<TileKey>, minZoom: Int, maxLevels: Int = MAX_FALLBACK_LEVELS): List<List<TileKey>> {
+    val z = keys.firstOrNull()?.z ?: return emptyList()
+    val out = ArrayList<List<TileKey>>()
+    for (k in 1..maxLevels) {
+        if (z - k < minZoom || z - k < 0) break
+        out += keys.map { ancestorOf(it, k) }.distinct()
+    }
+    return out
+}
+
 /** Die Seitenlaenge einer Kachel der Stufe [z] in Einheiten der Ebene. */
 fun tileSizeUnits(z: Int): Double = 2 * PI / 2.0.pow(z)
 

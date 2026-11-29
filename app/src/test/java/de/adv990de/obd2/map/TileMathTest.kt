@@ -459,3 +459,36 @@ class TileMathTest {
     }
 
 }
+
+class FallbackLevelsTest {
+    @org.junit.Test
+    fun `an ancestor is the tile that contains the tile`() {
+        val k = TileKey(15, 17565, 11171)
+        org.junit.Assert.assertEquals(TileKey(14, 8782, 5585), ancestorOf(k, 1))
+        org.junit.Assert.assertEquals(TileKey(12, 2195, 1396), ancestorOf(k, 3))
+        org.junit.Assert.assertEquals(k, ancestorOf(k, 0))
+        // Der Vorfahr bei einer Stufe darunter ist `x / 2`, auch an der Kante.
+        org.junit.Assert.assertEquals(TileKey(0, 0, 0), ancestorOf(TileKey(1, 1, 1), 1))
+    }
+
+    @org.junit.Test
+    fun `the levels go down one by one without duplicates`() {
+        val keys = listOf(TileKey(15, 10, 20), TileKey(15, 11, 20), TileKey(15, 12, 20))
+        val levels = fallbackLevels(keys, minZoom = 0)
+        org.junit.Assert.assertEquals(7, levels.size)
+        org.junit.Assert.assertEquals(listOf(TileKey(14, 5, 10), TileKey(14, 6, 10)), levels[0])
+        org.junit.Assert.assertEquals(listOf(TileKey(13, 2, 5), TileKey(13, 3, 5)), levels[1])
+        org.junit.Assert.assertEquals(14, levels[0].first().z)
+        org.junit.Assert.assertEquals(8, levels.last().first().z)
+    }
+
+    @org.junit.Test
+    fun `the levels stop at the lowest zoom of the map and at the limit`() {
+        val keys = listOf(TileKey(14, 100, 100))
+        org.junit.Assert.assertEquals(listOf(13, 12), fallbackLevels(keys, minZoom = 12).map { it.first().z })
+        org.junit.Assert.assertEquals(listOf(13, 12, 11), fallbackLevels(keys, minZoom = 0, maxLevels = 3).map { it.first().z })
+        org.junit.Assert.assertTrue(fallbackLevels(keys, minZoom = 14).isEmpty())
+        org.junit.Assert.assertTrue(fallbackLevels(emptyList(), minZoom = 0).isEmpty())
+        org.junit.Assert.assertEquals(listOf(1, 0), fallbackLevels(listOf(TileKey(2, 1, 1)), minZoom = 0).map { it.first().z })
+    }
+}

@@ -81,10 +81,10 @@ class MapTileLayerDeviceTest {
 
     private val palette = MapPalette.derive(colors.surface.toArgb(), colors.onSurface.toArgb(), MapColors.tints(), MapProfile.TRACK_VIEW, colors.primary.toArgb())
 
-    private fun sampleBytes(): ByteArray = InstrumentationRegistry.getInstrumentation().context.assets.open("map/sample.pmtiles").use { it.readBytes() }
+    private fun sampleBytes(asset: String = "sample.pmtiles"): ByteArray = InstrumentationRegistry.getInstrumentation().context.assets.open("map/$asset").use { it.readBytes() }
 
-    private fun tiles(info: MapInfo? = null): MapTiles {
-        val archive = runBlocking { PmTilesArchive.open(ByteArraySource(sampleBytes())) }
+    private fun tiles(info: MapInfo? = null, asset: String = "sample.pmtiles"): MapTiles {
+        val archive = runBlocking { PmTilesArchive.open(ByteArraySource(sampleBytes(asset))) }
         assertNotNull(archive)
         return MapTiles(archive!!, info ?: MapInfo("Testkarte", null, lon0 - 0.2, lat0 - 0.2, lon0 + 0.2, lat0 + 0.2, ZOOM, ZOOM, 1))
     }
@@ -136,6 +136,20 @@ class MapTileLayerDeviceTest {
         pixelOf(woodLeft.first, woodLeft.second).let { assertTrue("Wald oben links", map.near(it.first, it.second, palette.wood)) }
         pixelOf(woodMiddle.first, woodMiddle.second).let { assertTrue("Wald oben in der Mitte", map.near(it.first, it.second, palette.wood)) }
         // Die Hauptstrasse liegt bei 7/16 der Kachelhoehe von oben, also 1/16 ueber der Mitte; ein paar Bildpunkte Spielraum fuer die Strichbreite und das Runden.
+        val roadLat = unprojectLat(planeY(TILE_Y, 7.0 / 16))
+        pixelOf(roadLat, lon0 + 0.003).let { assertTrue("Hauptstrasse", map.near(it.first, it.second, palette.roadMajor, radius = 4)) }
+    }
+
+    @Test
+    fun whereTheDrawnZoomHasNoTilesTheCoarserTilesFillTheView() {
+        // Die Karte verspricht Stufe 15, hat aber nur Kacheln der Stufe 12 (so sieht der Rand neben dem Korridor eines Tracks aus): die Ansicht waehlt Stufe 15 und zeichnet die Kachel von
+        // drei Stufen darunter statt einer leeren Flaeche.
+        show(tiles(asset = "sample_deep.pmtiles"))
+        val water = lat0 - 0.002 to lon0 - 0.003
+        val woodLeft = lat0 + 0.001 to lon0 - 0.003
+        waitForColourAt(water.first, water.second, palette.water)
+        val map = canvas().captureToImage().toPixelMap()
+        pixelOf(woodLeft.first, woodLeft.second).let { assertTrue("Wald oben links", map.near(it.first, it.second, palette.wood)) }
         val roadLat = unprojectLat(planeY(TILE_Y, 7.0 / 16))
         pixelOf(roadLat, lon0 + 0.003).let { assertTrue("Hauptstrasse", map.near(it.first, it.second, palette.roadMajor, radius = 4)) }
     }

@@ -35,12 +35,18 @@ internal object DeviceMapFixture {
 
     fun center(): TileKey = TileKey(ZOOM, TILE_X, TILE_Y)
 
-    fun bytes(): ByteArray {
+    /**
+     * Dieselben neun Kacheln, aber mit dem Kopf einer Karte, die die Stufen 0 bis 15 verspricht (`sample_deep.pmtiles`): die Ansicht waehlt dann Stufe 15, dort gibt es keine Kachel, und die
+     * naechste vorhandene liegt drei Stufen darunter (so sieht die Karte eines Tracks neben dem Korridor aus).
+     */
+    fun deepBytes(): ByteArray = bytes(minZoom = 0, maxZoom = 15)
+
+    fun bytes(minZoom: Int = ZOOM, maxZoom: Int = ZOOM): ByteArray {
         val c = center()
         val tiles = ArrayList<PmTilesTestWriter.Tile>()
         for (dx in -1..1) for (dy in -1..1) tiles.add(PmTilesTestWriter.Tile(TileKey(ZOOM, c.x + dx, c.y + dy), tileBytes()))
         return PmTilesTestWriter.archive(
-            tiles, internal = 1, tileCompression = 1, minZoom = ZOOM, maxZoom = ZOOM,
+            tiles, internal = 1, tileCompression = 1, minZoom = minZoom, maxZoom = maxZoom,
             metadata = """{"name":"Testkarte","attribution":"erfunden"}""", bbox = bbox().let { doubleArrayOf(it[1], it[0], it[3], it[2]) }, // PMTiles: West, Sued, Ost, Nord
         )
     }

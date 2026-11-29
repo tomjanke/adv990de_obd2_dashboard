@@ -30,6 +30,8 @@ import de.adv990de.obd2.map.TrackMapState
 import de.adv990de.obd2.map.TileKey
 import de.adv990de.obd2.map.TileScene
 import de.adv990de.obd2.map.TileSceneCache
+import de.adv990de.obd2.map.ancestorOf
+import de.adv990de.obd2.map.fallbackLevels
 import de.adv990de.obd2.map.buildTileScene
 import de.adv990de.obd2.map.decodeVectorTile
 import de.adv990de.obd2.map.tileToScreen
@@ -133,20 +135,19 @@ private const val TILE_CACHE_SIZE = 160
 private const val PRELOAD_MARGIN_PX = 96.0
 
 /** Die Kacheln, die [view] zeigt, und die der Stufe darunter (sie decken die Luecken, solange die feinere Stufe laedt). */
-internal class VisibleTiles(val keys: List<TileKey>, val parents: List<TileKey>)
+internal class VisibleTiles(val keys: List<TileKey>, val levels: List<List<TileKey>>)
 
 internal fun MapTileLayerState.visibleFor(view: TrackView, widthPx: Double, heightPx: Double, refLonDeg: Double, marginPx: Double = PRELOAD_MARGIN_PX): VisibleTiles {
     val header = tiles.archive.header
     val z = zoomFor(view.pxPerUnit, header.minZoom, header.maxZoom)
     val keys = visibleTiles(view, widthPx, heightPx, refLonDeg, z, marginPx)
-    val parents = if (z - 1 >= header.minZoom) keys.map { TileKey(z - 1, it.x / 2, it.y / 2) }.distinct() else emptyList()
-    return VisibleTiles(keys, parents)
+    return VisibleTiles(keys, fallbackLevels(keys, header.minZoom))
 }
 
 /** Bestellt die Kacheln in der Reihenfolge: erst die der Stufe darunter (sie sind sofort nuetzlich), dann die feinen. */
 @Composable
 internal fun MapTileLayerState.RequestTiles(visible: VisibleTiles) {
-    LaunchedEffect(this, visible.keys) { cache.request(visible.parents + visible.keys) }
+    LaunchedEffect(this, visible.keys) { cache.request(visible.levels.asReversed().flatten() + visible.keys) }
 }
 
 /**
@@ -156,8 +157,12 @@ internal fun MapTileLayerState.RequestTiles(visible: VisibleTiles) {
 internal fun DrawScope.drawMapTiles(layer: MapTileLayerState, visible: VisibleTiles, view: TrackView, refLonDeg: Double) {
     layer.revision.value // gelesen, damit eine geladene Kachel das Zeichnen neu anstoesst
     val cache = layer.cache
-    val pending = visible.keys.any { !cache.isSettled(it) }
-    if (pending) drawLevel(visible.parents, layer, view, refLonDeg)
+    // Eine gezeichnete Kachel, die noch laedt oder in der Karte fehlt (neben dem Korridor des Tracks gibt es nur die niedrigen Stufen), wird durch die naechste vorhandene Kachel darunter ersetzt:
+    // die Vorfahren dieser Kacheln werden von der groebsten Stufe an darunter gezeichnet, die feinen Kacheln darueber.
+    val missing = visible.keys.filter { cache.peek(it) == null }
+    if (missing.isNotEmpty()) {
+        for (k in visible.levels.size downTo 1) drawLevel(missing.map { ancestorOf(it, k) }.distinct(), layer, view, refLonDeg)
+    }
     drawLevel(visible.keys, layer, view, refLonDeg)
 }
 
