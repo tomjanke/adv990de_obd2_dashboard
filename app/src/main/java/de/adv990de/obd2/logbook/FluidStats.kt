@@ -38,8 +38,10 @@ data class FluidReport(val intervals: List<FluidInterval>, val skipped: Int, val
  * Der Verbrauch von [type] (nur [LogType.OIL] oder [LogType.COOLANT]) aus [entries]; Eintraege anderer Arten zaehlen nicht, die Reihenfolge der Eingabe ist egal (Kilometerstand,
  * Datum, Id). **Die App kennt keine Wechsel:** ein Intervall, das ueber einen Wechsel laeuft, ist zu niedrig. Gleicher Stand wie der Vorgaenger: das Intervall entfaellt
  * ([FluidReport.skipped]), der Eintrag bleibt Bezug. Ein Eintrag ohne Menge wird uebergangen.
+ *
+ * Mit [since] (Zeitraum der Auswertung) zaehlt ein Intervall nur, wenn der Eintrag, der es schliesst, an diesem Tag oder spaeter liegt; der Bezugseintrag davor darf aelter sein.
  */
-fun fluidReport(entries: List<LogEntry>, type: LogType): FluidReport {
+fun fluidReport(entries: List<LogEntry>, type: LogType, since: LocalDate? = null): FluidReport {
     require(type == LogType.OIL || type == LogType.COOLANT) { "Kein Nachfuell-Verbrauch fuer $type" }
     val rows = entries
         .filter { it.type == type && (it.amountMl ?: 0) > 0 }
@@ -50,9 +52,10 @@ fun fluidReport(entries: List<LogEntry>, type: LogType): FluidReport {
     for (i in 1 until rows.size) {
         val previous = rows[i - 1]
         val current = rows[i]
+        val counts = since == null || current.date >= since
         if (current.odometerKm > previous.odometerKm) {
-            intervals += FluidInterval(previous.odometerKm, current.odometerKm, current.amountMl!!, current.date, current.id)
-        } else {
+            if (counts) intervals += FluidInterval(previous.odometerKm, current.odometerKm, current.amountMl!!, current.date, current.id)
+        } else if (counts) {
             skipped++
         }
     }

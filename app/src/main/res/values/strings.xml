@@ -985,4 +985,23 @@
     <string name="map_state_failed_no_space">Not enough free space for the map.</string>
     <string name="map_state_failed_incompatible">The map source has changed. An app update is needed.</string>
     <string name="map_state_failed_write">The map could not be saved.</string>
+    <string name="map_section_title">Map data</string>
+    <string name="map_update_action">Update map</string>
+    <string name="map_load_action">Load map</string>
+    <string name="map_update_waiting">The update starts as soon as Wi-Fi is available. The current map stays in use.</string>
+    <string name="map_update_preparing">Preparing the update …</string>
+    <string name="map_update_running">Updating the map … %1$d %%</string>
+    <string name="map_update_failed">The update did not work. The current map is unchanged.</string>
+    <string name="map_update_failed_no_space">Not enough free space for the update. The current map is unchanged.</string>
+    <string name="map_update_failed_too_large">The updated map would be too large. The current map is unchanged.</string>
+    <string name="map_update_failed_incompatible">The map source has changed. An app update is needed. The current map is unchanged.</string>
+    <string name="map_update_dialog_title">Update the map?</string>
+    <string name="map_update_dialog_text">The map of this track is loaded again from the latest OpenStreetMap data, about as large as now (%1$s). It only loads on Wi-Fi. The current map stays in use until the new one is complete.</string>
+    <string name="map_update_dialog_confirm">Update</string>
+    <string name="logbook_range_6m">6 months</string>
+    <string name="logbook_range_1y">1 year</string>
+    <string name="logbook_range_2y">2 years</string>
+    <string name="logbook_range_all">All values</string>
+    <string name="logbook_stats_empty_range">No analysis in this period. Tap the chosen period again to show all values.</string>
+    <string name="logbook_stats_range_note">Only intervals that closed in the chosen period are counted; the average covers this period. Tap the chosen period again to show all values.</string>
 </resources>

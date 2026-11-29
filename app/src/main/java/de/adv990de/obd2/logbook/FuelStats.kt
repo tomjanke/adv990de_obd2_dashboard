@@ -51,8 +51,11 @@ data class FuelReport(val intervals: List<FuelInterval>, val skipped: Int, val s
  *
  * Ein Intervall endet bei jeder **vollen** Tankung (`fullTank != false`), die eine volle Vorgaengerin hat; **Teiltankungen vor der ersten vollen** zaehlen nicht. Ist die
  * Kilometer-Differenz 0 (gleicher Stand), entfaellt das Intervall ([FuelReport.skipped]), die Tankung bleibt aber Bezug fuer das naechste. Eine Tankung ohne Menge wird uebergangen.
+ *
+ * Mit [since] (Zeitraum der Auswertung) zaehlt ein Intervall nur, wenn die Tankung, die es **schliesst**, an diesem Tag oder spaeter liegt; Bezug und Teiltankungen davor duerfen aelter sein, das
+ * Intervall bleibt dasselbe. Auch [FuelReport.skipped] und die Summen der Kennzahlen (Liter, Preis je Liter) betreffen nur den Zeitraum.
  */
-fun fuelReport(entries: List<LogEntry>): FuelReport {
+fun fuelReport(entries: List<LogEntry>, since: LocalDate? = null): FuelReport {
     val fills = entries
         .filter { it.type == LogType.FUEL && (it.amountMl ?: 0) > 0 }
         .sortedWith(compareBy({ it.odometerKm }, { it.date }, { it.id }))
@@ -75,7 +78,7 @@ fun fuelReport(entries: List<LogEntry>): FuelReport {
         val start = reference
         if (start != null) {
             if (fill.odometerKm > start.odometerKm) {
-                intervals += FuelInterval(
+                if (since == null || fill.date >= since) intervals += FuelInterval(
                     startKm = start.odometerKm,
                     endKm = fill.odometerKm,
                     amountMl = pendingMl + ml,
@@ -84,7 +87,7 @@ fun fuelReport(entries: List<LogEntry>): FuelReport {
                     endEntryId = fill.id,
                 )
             } else {
-                skipped++
+                if (since == null || fill.date >= since) skipped++
             }
         }
         reference = fill
@@ -92,7 +95,9 @@ fun fuelReport(entries: List<LogEntry>): FuelReport {
         pendingCost = 0L
     }
 
-    return FuelReport(intervals, skipped, summarize(intervals, fills))
+    // Die Summen der Kennzahlen zaehlen nur Tankungen im Zeitraum; die Intervalle selbst sind mit dem Bezug davor gerechnet.
+    val inRange = if (since == null) fills else fills.filter { it.date >= since }
+    return FuelReport(intervals, skipped, summarize(intervals, inRange))
 }
 
 private fun summarize(intervals: List<FuelInterval>, fills: List<LogEntry>): FuelSummary? {

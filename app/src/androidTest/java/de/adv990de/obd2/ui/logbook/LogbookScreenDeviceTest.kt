@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import de.adv990de.obd2.ui.assertTouchTargetAtLeast56
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -133,6 +135,12 @@ class LogbookScreenDeviceTest {
     /** Die Auswertung steht ueber den Zeilen (Karten, Uebersicht): eine Zeile ist erst da, wenn die Liste zu ihr gescrollt ist. */
     private fun scrollToRow(id: Long) {
         composeRule.onNodeWithTag(LOGBOOK_LIST_TEST_TAG).performScrollToNode(hasTestTag(logbookRowTestTag(id)))
+        composeRule.waitForIdle()
+    }
+
+    /** Schiebt die Liste um [pixels] nach oben (die Liste wandert nach oben, spaeter Eintraege kommen herein), ohne Geste. */
+    private fun scrollListBy(pixels: Float) {
+        composeRule.onNodeWithTag(LOGBOOK_LIST_TEST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, pixels) }
         composeRule.waitForIdle()
     }
 
@@ -349,6 +357,8 @@ class LogbookScreenDeviceTest {
         val newest = save(entry(LogType.FUEL, day(5), 1_300, 11_000, true))[0]
         launch()
         scrollToRow(newest)
+        // „In den Bildschirm scrollen“ endet, sobald die Zeile zu sehen ist: je nach Hoehe der Auswertung darueber sitzt sie dann ganz unten unter dem „Eintrag“-Knopf, und der Tipp auf den Papierkorb traefe ihn.
+        scrollListBy(600f)
         composeRule.onAllNodes(hasContentDescription(string(R.string.logbook_cd_delete))).onFirst().performClick()
         composeRule.waitForIdle()
 

@@ -26,11 +26,15 @@ class MapLayerViewModel @Inject constructor(private val downloader: TrackMapDown
     /** Die Id des Tracks der Seite (aus dem Pfad), `null` ausserhalb einer Track-Seite. */
     val routeTrackId: Long? = savedStateHandle.get<Long>(ROUTE_TRACK_ID)
 
+    /** Laedt die Karte des Tracks neu (Aktualisieren, nur im WLAN). */
+    fun updateMap(trackId: Long) = downloader.update(trackId)
+
     fun state(trackId: Long): Flow<TrackMapState> = downloader.states.map { it[trackId] ?: TrackMapState.None }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun tiles(trackId: Long): Flow<MapTiles?> = downloader.states
-        .map { it[trackId] }
+        // Nur eine andere Karte (Angaben oder Ersetzung) gibt einen neuen Leser: der Fortschritt eines Aktualisierens aendert die Karte nicht, die alte bleibt bis zur Ersetzung in Gebrauch.
+        .map { (it[trackId] as? TrackMapState.Ready)?.let { ready -> ready.info to ready.revision } }
         .distinctUntilChanged()
-        .mapLatest { state -> if (state is TrackMapState.Ready) downloader.archive(trackId)?.let { MapTiles(it, state.info) } else null }
+        .mapLatest { current -> current?.let { (info, _) -> downloader.archive(trackId)?.let { MapTiles(it, info) } } }
 }

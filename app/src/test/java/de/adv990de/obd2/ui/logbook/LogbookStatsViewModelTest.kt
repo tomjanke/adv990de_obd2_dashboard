@@ -1,6 +1,7 @@
 package de.adv990de.obd2.ui.logbook
 
 import androidx.lifecycle.SavedStateHandle
+import de.adv990de.obd2.data.LogbookStatsRange
 import de.adv990de.obd2.data.VehicleLogRepository
 import de.adv990de.obd2.logbook.LogEntry
 import de.adv990de.obd2.logbook.LogType
@@ -38,10 +39,12 @@ class LogbookStatsViewModelTest {
         fullTank = full, costCents = null, note = null, brand = null,
     )
 
+    private val range = LogbookStatsRange()
+
     private fun vm(typeArg: String?, entries: MutableStateFlow<List<LogEntry>>): LogbookStatsViewModel {
         val repo = mockk<VehicleLogRepository> { every { this@mockk.entries } returns entries }
         val handle = SavedStateHandle(if (typeArg == null) emptyMap() else mapOf(LOG_STATS_TYPE_ARG to typeArg))
-        return LogbookStatsViewModel(handle, repo)
+        return LogbookStatsViewModel(handle, repo, range).also { it.today = { LocalDate.of(2026, 11, 30) } }
     }
 
     private fun TestScope.collect(vm: LogbookStatsViewModel) {

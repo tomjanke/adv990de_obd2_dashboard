@@ -107,6 +107,7 @@ internal fun LogbookScreen(
 ) {
     val entries by vm.entries.collectAsStateWithLifecycle()
     val insights by vm.insights.collectAsStateWithLifecycle()
+    val range by vm.range.collectAsStateWithLifecycle()
     val maintenance by vm.maintenance.collectAsStateWithLifecycle()
     val hasEntries by vm.hasEntries.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
@@ -195,7 +196,7 @@ internal fun LogbookScreen(
                         if (sections.overview) item(key = OVERVIEW_KEY) { LogbookOverview(maintenance, onEditInterval = { intervalDialogFor = it.name }) }
                         if (sections.cards.isNotEmpty()) {
                             item(key = STATS_KEY) {
-                                LogbookStatsCards(sections.cards, insights, onOpen = { navController.openSubPage(Screen.LogbookStats.routeFor(it)) })
+                                LogbookStatsCards(sections.cards, insights, onOpen = { navController.openSubPage(Screen.LogbookStats.routeFor(it)) }, range = range, onRangeTap = vm::onRangeTap)
                             }
                         }
                         item(key = ENTRIES_HEADER_KEY) {

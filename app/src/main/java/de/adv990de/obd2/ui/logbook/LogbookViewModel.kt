@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.LogbookOdometer
+import de.adv990de.obd2.data.LogbookStatsRange
 import de.adv990de.obd2.data.VehicleLogRepository
 import de.adv990de.obd2.di.ApplicationScope
 import de.adv990de.obd2.logbook.LogEntry
@@ -14,6 +15,7 @@ import de.adv990de.obd2.logbook.LogbookInsights
 import de.adv990de.obd2.logbook.MAINTENANCE_TYPES
 import de.adv990de.obd2.logbook.MaintenanceIntervalLimits
 import de.adv990de.obd2.logbook.MaintenanceRow
+import de.adv990de.obd2.logbook.StatsRange
 import de.adv990de.obd2.logbook.estimateKm
 import de.adv990de.obd2.logbook.gpsShareKm
 import de.adv990de.obd2.logbook.maintenanceRows
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -46,7 +49,11 @@ class LogbookViewModel @Inject constructor(
     private val appPreferences: AppPreferences,
     odometer: LogbookOdometer,
     @ApplicationScope appScope: CoroutineScope,
+    private val statsRange: LogbookStatsRange,
 ) : ViewModel() {
+
+    /** Das heutige Datum fuer den Zeitraum der Auswertung; nur fuer Tests austauschbar. */
+    internal var today: () -> LocalDate = { LocalDate.now() }
 
     /** Loeschen mit Rueckgaengig; laeuft im app-weiten Scope, damit ein Loeschen im Fenster das ViewModel ueberlebt (s. [onCleared]). */
     private val deletion = UndoableDeletion<Long>(scope = appScope) { ids -> repository.delete(ids) }
@@ -68,11 +75,18 @@ class LogbookViewModel @Inject constructor(
     val hasEntries: StateFlow<Boolean> = visible.map { it.isNotEmpty() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /**
-     * Die Auswertung (Verbrauch, Wartung, Wert je Zeile) aus **allem**, was der Nutzer sieht — nicht vom Filter eingeengt (die Karten zeigen das ganze Logbuch) und ohne die
-     * Eintraege im Rueckgaengig-Fenster. Die Rechnung ist rein und fuer einige hundert Eintraege billig (Millisekunden).
+     * Die Auswertung (Verbrauch, Wartung, Wert je Zeile) aus **allem**, was der Nutzer sieht — nicht vom Filter eingeengt und ohne die Eintraege im Rueckgaengig-Fenster. Die drei Berichte der
+     * Karten gelten fuer den gewaehlten Zeitraum ([range]), die Wartung und der Verbrauch je Zeile nicht. Die Rechnung ist rein und fuer einige hundert Eintraege billig (Millisekunden).
      */
     val insights: StateFlow<LogbookInsights> =
-        visible.map { logbookInsights(it) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), logbookInsights(emptyList()))
+        combine(visible, statsRange.range) { entries, range -> logbookInsights(entries, range.since(today())) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), logbookInsights(emptyList()))
+
+    /** Der gewaehlte Zeitraum der Auswertung (6 Monate, 1 Jahr, 2 Jahre oder alle Werte), geteilt mit den Detailseiten, nur bis die App endet. */
+    val range: StateFlow<StatsRange> = statsRange.range
+
+    /** Ein Tipp auf einen Zeitraum-Chip: waehlt ihn, oder hebt die Wahl auf, wenn er schon gewaehlt ist. */
+    fun onRangeTap(tapped: StatsRange) = statsRange.tap(tapped)
 
     /**
      * Die Wartungs-Uebersicht mit den Intervallen des Nutzers (ohne Vorgabe: leer, bis er eines festlegt) und dem **geschaetzten** Stand: der hoechste Logbuch-Stand plus die GPS-Kilometer

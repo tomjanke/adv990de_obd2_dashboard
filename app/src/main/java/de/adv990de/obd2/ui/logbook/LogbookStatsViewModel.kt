@@ -4,18 +4,22 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.adv990de.obd2.data.LogbookStatsRange
 import de.adv990de.obd2.data.VehicleLogRepository
 import de.adv990de.obd2.logbook.FluidReport
 import de.adv990de.obd2.logbook.FuelReport
 import de.adv990de.obd2.logbook.LogEntry
 import de.adv990de.obd2.logbook.LogType
+import de.adv990de.obd2.logbook.StatsRange
 import de.adv990de.obd2.logbook.fluidReport
 import de.adv990de.obd2.logbook.fuelReport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 import javax.inject.Inject
 
 /** Der Name des Navigationsarguments mit der Art (`logbook_stats/{type}`): der Name von [LogType.FUEL], [LogType.OIL] oder [LogType.COOLANT]. */
@@ -37,7 +41,17 @@ sealed interface LogbookStatsState {
 class LogbookStatsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     repository: VehicleLogRepository,
+    private val statsRange: LogbookStatsRange,
 ) : ViewModel() {
+
+    /** Das heutige Datum fuer den Zeitraum der Auswertung; nur fuer Tests austauschbar. */
+    internal var today: () -> LocalDate = { LocalDate.now() }
+
+    /** Der gewaehlte Zeitraum, derselbe wie im Logbuch. */
+    val range: StateFlow<StatsRange> = statsRange.range
+
+    /** Ein Tipp auf einen Zeitraum-Chip: waehlt ihn, oder hebt die Wahl auf, wenn er schon gewaehlt ist. */
+    fun onRangeTap(tapped: StatsRange) = statsRange.tap(tapped)
 
     /** Die Art, oder `null` bei fehlendem oder unbrauchbarem Argument (nur Tanken, Oel und Kuehlfluessigkeit haben eine Auswertung). */
     val type: LogType? = savedStateHandle.get<String>(LOG_STATS_TYPE_ARG)
@@ -46,9 +60,9 @@ class LogbookStatsViewModel @Inject constructor(
 
     val state: StateFlow<LogbookStatsState> = when (val type = type) {
         null -> MutableStateFlow(LogbookStatsState.Invalid)
-        LogType.FUEL -> repository.entries.map<List<LogEntry>, LogbookStatsState> { LogbookStatsState.Fuel(fuelReport(it)) }
+        LogType.FUEL -> combine(repository.entries, statsRange.range) { entries, range -> LogbookStatsState.Fuel(fuelReport(entries, range.since(today()))) as LogbookStatsState }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogbookStatsState.Loading)
-        else -> repository.entries.map<List<LogEntry>, LogbookStatsState> { LogbookStatsState.Fluid(type, fluidReport(it, type)) }
+        else -> combine(repository.entries, statsRange.range) { entries, range -> LogbookStatsState.Fluid(type, fluidReport(entries, type, range.since(today()))) as LogbookStatsState }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogbookStatsState.Loading)
     }
 }

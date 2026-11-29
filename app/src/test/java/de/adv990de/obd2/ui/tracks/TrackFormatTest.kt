@@ -49,4 +49,32 @@ class TrackFormatTest {
         assertEquals("1.234 m", formatTrackMetres(1234, Locale.GERMANY))
         assertEquals("–", formatTrackMetres(null, Locale.US))
     }
+
+    @Test
+    fun `a map size is bytes, whole kilobytes, megabytes with one decimal or gigabytes with two`() {
+        assertEquals("0 B", formatMapSize(0, Locale.US))
+        assertEquals("999 B", formatMapSize(999, Locale.US))
+        assertEquals("1 KB", formatMapSize(1_000, Locale.US))
+        assertEquals("812 KB", formatMapSize(812_345, Locale.US))
+        assertEquals("999 KB", formatMapSize(999_999, Locale.US))
+        assertEquals("1.0 MB", formatMapSize(1_000_000, Locale.US))
+        assertEquals("4.7 MB", formatMapSize(4_704_000, Locale.US))
+        assertEquals("4,7 MB", formatMapSize(4_704_000, Locale.GERMANY))
+        assertEquals("207.0 MB", formatMapSize(207_000_000, Locale.US))
+        assertEquals("1.00 GB", formatMapSize(1_000_000_000, Locale.US))
+        assertEquals("1,07 GB", formatMapSize(1_073_741_824, Locale.GERMANY))
+    }
+
+    @Test
+    fun `a map size never shows 1000 of a smaller unit`() {
+        assertEquals("999 KB", formatMapSize(999_950, Locale.US))
+        assertEquals("1.0 MB", formatMapSize(1_000_000, Locale.US))
+        assertEquals("1.00 GB", formatMapSize(999_950_000, Locale.US))
+        assertEquals("999.9 MB", formatMapSize(999_940_000, Locale.US))
+    }
+
+    @Test
+    fun `a negative map size is zero`() {
+        assertEquals("0 B", formatMapSize(-1, Locale.US))
+    }
 }

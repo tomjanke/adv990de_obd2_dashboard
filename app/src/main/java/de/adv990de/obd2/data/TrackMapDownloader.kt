@@ -8,6 +8,7 @@ import de.adv990de.obd2.map.ExtractFailure
 import de.adv990de.obd2.map.ExtractLimits
 import de.adv990de.obd2.map.ExtractResult
 import de.adv990de.obd2.map.HttpRangeSource
+import de.adv990de.obd2.map.MapRefresh
 import de.adv990de.obd2.map.MAP_SPACE_MARGIN_BYTES
 import de.adv990de.obd2.map.PmTilesArchive
 import de.adv990de.obd2.map.ProtomapsBuild
@@ -112,6 +113,15 @@ class TrackMapDownloader internal constructor(
         scope.launch { enqueue(trackId) }
     }
 
+    /**
+     * Laedt die Karte des Tracks neu (Aktualisieren, nur im WLAN, auf Tipp des Nutzers): bei vorhandener Karte bleibt sie in Gebrauch und wird erst durch die fertige, geprueft neue ersetzt; ein Fehler
+     * laesst sie unveraendert ([MapRefresh.Failed]). Ist die Karte gescheitert, ist es ein neuer Versuch wie [retry]. Laeuft oder wartet sie schon, tut es nichts. Die Quelle ist der neueste
+     * Protomaps-Stand; ist es derselbe wie beim letzten Laden, kommt dieselbe Karte noch einmal.
+     */
+    fun update(trackId: Long) {
+        scope.launch { enqueueUpdate(trackId) }
+    }
+
     // ── Beobachten ──────────────────────────────────────────────────────────────────────────────────────────
 
     private suspend fun observeTracks() {
@@ -164,6 +174,26 @@ class TrackMapDownloader internal constructor(
         _states.update { it - id }
     }
 
+    private suspend fun enqueueUpdate(id: Long) {
+        when (val state = _states.value[id]) {
+            is TrackMapState.Failed -> enqueue(id)
+            is TrackMapState.Ready -> {
+                val added = queueLock.withLock {
+                    // Zustand und Schlange im selben Zug: ein zweites `update` sieht entweder das alte Bild (und wartet auf den Lock) oder schon „wartet“.
+                    val current = _states.value[id] as? TrackMapState.Ready
+                    val idle = current != null && (current.refresh is MapRefresh.None || current.refresh is MapRefresh.Failed)
+                    if (idle && id !in queue && id != currentId) {
+                        queue.addLast(id)
+                        _states.update { map -> (map[id] as? TrackMapState.Ready)?.let { map + (id to it.copy(refresh = MapRefresh.Waiting)) } ?: map }
+                        true
+                    } else false
+                }
+                if (added) wake.trySend(Unit)
+            }
+            else -> Unit
+        }
+    }
+
     private suspend fun enqueue(id: Long) {
         val added = queueLock.withLock {
             val state = _states.value[id]
@@ -183,14 +213,18 @@ class TrackMapDownloader internal constructor(
 
     private suspend fun work() {
         while (true) {
-            val id = queueLock.withLock { queue.removeFirstOrNull() }
+            // `currentId` wird im selben Zug gesetzt wie die Entnahme: ein gleichzeitiges `update`/`retry` sieht den Track immer entweder in der Schlange oder als laufend.
+            val id = queueLock.withLock { queue.removeFirstOrNull()?.also { currentId = it } }
             if (id == null) {
                 wake.receive()
                 continue
             }
             if (!unmetered.value) {
                 // Alle wartenden (auch dieser) bleiben Waiting, bis ein WLAN da ist.
-                queueLock.withLock { queue.addFirst(id) }
+                queueLock.withLock {
+                    currentId = null
+                    queue.addFirst(id)
+                }
                 unmetered.first { it }
                 continue
             }
@@ -215,7 +249,7 @@ class TrackMapDownloader internal constructor(
         if (job.isCancelled && lostNetwork && id in known) {
             // Das Netz ging weg: der Track wartet wieder, vorn in der Schlange.
             queueLock.withLock { queue.addFirst(id) }
-            _states.update { it + (id to TrackMapState.Waiting) }
+            _states.update { map -> map + (id to (map[id].let { current -> if (current is TrackMapState.Ready) current.copy(refresh = MapRefresh.Waiting) else TrackMapState.Waiting })) }
         } else if (job.isCancelled) {
             // Der Track wurde geloescht; `removeTrack` raeumt auf.
             store.tempFile(id).delete()
@@ -223,27 +257,30 @@ class TrackMapDownloader internal constructor(
     }
 
     private suspend fun download(id: Long) {
-        set(id, TrackMapState.Downloading(0, 0))
+        // Eine vorhandene Karte (Aktualisieren) bleibt in Gebrauch: nur ihr `refresh` zeigt den Fortschritt.
+        val base = _states.value[id] as? TrackMapState.Ready
+        fun progress(done: Int, total: Int) = set(id, base?.copy(refresh = MapRefresh.Running(done, total)) ?: TrackMapState.Downloading(done, total))
+        progress(0, 0)
         val points = loadPoints(id)
         val plan = when (val p = planTrackTiles(points)) {
-            is TilePlanResult.NoPoints -> return fail(id, TrackMapFailure.NO_POINTS)
-            is TilePlanResult.TooLarge -> return fail(id, TrackMapFailure.TOO_LARGE)
+            is TilePlanResult.NoPoints -> return fail(id, TrackMapFailure.NO_POINTS, base)
+            is TilePlanResult.TooLarge -> return fail(id, TrackMapFailure.TOO_LARGE, base)
             is TilePlanResult.Plan -> p
         }
         val build = when (val b = latestBuild()) {
             is ProtomapsBuild.Found -> b
-            is ProtomapsBuild.Incompatible -> return fail(id, TrackMapFailure.SOURCE_INCOMPATIBLE)
-            is ProtomapsBuild.Unreachable -> return fail(id, TrackMapFailure.SOURCE_UNREACHABLE)
+            is ProtomapsBuild.Incompatible -> return fail(id, TrackMapFailure.SOURCE_INCOMPATIBLE, base)
+            is ProtomapsBuild.Unreachable -> return fail(id, TrackMapFailure.SOURCE_UNREACHABLE, base)
         }
-        val remote = openRemote(build.url) ?: return fail(id, TrackMapFailure.SOURCE_UNREACHABLE)
-        if (!remote.supported) return fail(id, TrackMapFailure.SOURCE_INCOMPATIBLE)
-        if (!store.prepare()) return fail(id, TrackMapFailure.WRITE_FAILED)
+        val remote = openRemote(build.url) ?: return fail(id, TrackMapFailure.SOURCE_UNREACHABLE, base)
+        if (!remote.supported) return fail(id, TrackMapFailure.SOURCE_INCOMPATIBLE, base)
+        if (!store.prepare()) return fail(id, TrackMapFailure.WRITE_FAILED, base)
         val free = store.freeBytes() - MAP_SPACE_MARGIN_BYTES
         val limits = ExtractLimits(maxBytes = minOf(ExtractLimits().maxBytes, free.coerceAtLeast(0)))
-        log(LogLevel.INFO, "Track map download started (${plan.tiles.size} tiles planned)")
+        log(LogLevel.INFO, "Track map ${if (base != null) "update" else "download"} started (${plan.tiles.size} tiles planned)")
         val target = store.tempFile(id)
         val result = try {
-            extract(remote, plan, target, limits) { done, total -> set(id, TrackMapState.Downloading(done, total)) }
+            extract(remote, plan, target, limits) { done, total -> progress(done, total) }
         } catch (e: CancellationException) {
             target.delete()
             throw e
@@ -252,14 +289,14 @@ class TrackMapDownloader internal constructor(
             is ExtractResult.Done -> {
                 val info = store.commit(id)
                 if (info == null) {
-                    fail(id, TrackMapFailure.WRITE_FAILED)
+                    fail(id, TrackMapFailure.WRITE_FAILED, base)
                 } else {
-                    set(id, TrackMapState.Ready(info))
+                    set(id, TrackMapState.Ready(info, MapRefresh.None, (base?.revision ?: 0) + 1))
                     log(LogLevel.INFO, "Track map ready (${result.tiles} tiles, ${result.bytes / 1_000_000} MB, ${result.missing} missing)")
                 }
             }
             is ExtractResult.TooLarge ->
-                fail(id, if (result.bytes > ExtractLimits().maxBytes) TrackMapFailure.TOO_LARGE else TrackMapFailure.NO_SPACE)
+                fail(id, if (result.bytes > ExtractLimits().maxBytes) TrackMapFailure.TOO_LARGE else TrackMapFailure.NO_SPACE, base)
             is ExtractResult.Failed -> fail(
                 id,
                 when (result.reason) {
@@ -267,6 +304,7 @@ class TrackMapDownloader internal constructor(
                     ExtractFailure.NO_TILES, ExtractFailure.SOURCE_UNREADABLE -> TrackMapFailure.SOURCE_UNREACHABLE
                     ExtractFailure.WRITE_FAILED -> TrackMapFailure.WRITE_FAILED
                 },
+                base,
             )
         }
     }
@@ -275,8 +313,14 @@ class TrackMapDownloader internal constructor(
         _states.update { it + (id to state) }
     }
 
-    private suspend fun fail(id: Long, reason: TrackMapFailure) {
-        set(id, TrackMapState.Failed(reason))
-        log(LogLevel.WARN, "Track map download failed: $reason")
+    /** Ein Fehler: ohne Karte ist der Track gescheitert, mit Karte ([base], Aktualisieren) bleibt sie unveraendert da und nur das Aktualisieren ist gescheitert. */
+    private suspend fun fail(id: Long, reason: TrackMapFailure, base: TrackMapState.Ready? = null) {
+        if (base != null) {
+            set(id, base.copy(refresh = MapRefresh.Failed(reason)))
+            log(LogLevel.WARN, "Track map update failed: $reason")
+        } else {
+            set(id, TrackMapState.Failed(reason))
+            log(LogLevel.WARN, "Track map download failed: $reason")
+        }
     }
 }

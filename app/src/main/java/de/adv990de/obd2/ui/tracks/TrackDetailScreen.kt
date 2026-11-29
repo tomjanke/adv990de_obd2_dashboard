@@ -139,6 +139,7 @@ fun TrackDetailScreen(
         snackbarHostState = snackbarHostState,
         tiles = map.tiles,
         mapState = map.state,
+        onUpdateMap = { mapVm.routeTrackId?.let(mapVm::updateMap) },
     )
 
     when (val dialog = followDialog) {
@@ -174,6 +175,7 @@ internal fun TrackDetailContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     tiles: MapTiles? = null,
     mapState: TrackMapState? = null,
+    onUpdateMap: () -> Unit = {},
 ) {
     val title = (state as? TrackDetailState.Ready)?.summary?.name ?: stringResource(R.string.track_detail_title)
     // Exportieren kann man nur, was Punkte hat (ein leerer Track haette nur eine nutzlose Datei).
@@ -211,14 +213,14 @@ internal fun TrackDetailContent(
                 TrackDetailState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 TrackDetailState.NotFound -> EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_not_found))
                 TrackDetailState.Failed -> EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_failed))
-                is TrackDetailState.Ready -> ReadyContent(state, tiles, mapState)
+                is TrackDetailState.Ready -> ReadyContent(state, tiles, mapState, onUpdateMap)
             }
         }
     }
 }
 
 @Composable
-private fun ReadyContent(state: TrackDetailState.Ready, tiles: MapTiles?, mapState: TrackMapState?) {
+private fun ReadyContent(state: TrackDetailState.Ready, tiles: MapTiles?, mapState: TrackMapState?, onUpdateMap: () -> Unit) {
     val bounds = state.bounds
     if (bounds == null) {
         EmptyState(Icons.Default.Place, stringResource(R.string.track_detail_empty))
@@ -230,6 +232,7 @@ private fun ReadyContent(state: TrackDetailState.Ready, tiles: MapTiles?, mapSta
             TrackMapView(state.points, bounds, Modifier.weight(1f).fillMaxSize(), tiles = tiles, mapState = mapState, waypoints = state.waypoints)
             Column(Modifier.width(240.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TrackStatsPanel(state.summary, Modifier.fillMaxWidth())
+                TrackMapSection(mapState, onUpdateMap)
                 ExportNote()
             }
         }
@@ -238,6 +241,7 @@ private fun ReadyContent(state: TrackDetailState.Ready, tiles: MapTiles?, mapSta
             TrackMapView(state.points, bounds, Modifier.weight(1f).fillMaxWidth(), tiles = tiles, mapState = mapState, waypoints = state.waypoints)
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TrackStatsPanel(state.summary, Modifier.fillMaxWidth())
+                TrackMapSection(mapState, onUpdateMap, compact = true)
                 ExportNote()
             }
         }

@@ -11,10 +11,28 @@ sealed interface TrackMapState {
     /** Die Karte wird geladen: [done] von [total] Abrufen; [total] ist 0, solange der Plan noch gemacht wird. */
     data class Downloading(val done: Int, val total: Int) : TrackMapState
 
-    data class Ready(val info: MapInfo) : TrackMapState
+    /**
+     * Die Karte ist da ([info] mit der Dateigroesse). [refresh] sagt, ob sie gerade aktualisiert wird: waehrenddessen bleibt die alte Karte sichtbar und in Gebrauch, die neue ersetzt sie erst, wenn sie
+     * fertig und geprueft ist. [revision] zaehlt die Ersetzungen (auch eine Karte mit gleichen Angaben ist danach eine andere Datei: der Zeichner muss sie neu oeffnen).
+     */
+    data class Ready(val info: MapInfo, val refresh: MapRefresh = MapRefresh.None, val revision: Int = 0) : TrackMapState
 
     /** Es hat nicht geklappt. [reason] sagt warum. */
     data class Failed(val reason: TrackMapFailure) : TrackMapState
+}
+
+/** Was mit einer vorhandenen Karte gerade geschieht (Aktualisieren, Entscheidung des Nutzers 2026-11-30: nur im WLAN, auf Tipp). */
+sealed interface MapRefresh {
+    data object None : MapRefresh
+
+    /** Das Aktualisieren ist eingeplant und wartet auf ein WLAN oder darauf, dass es an der Reihe ist. */
+    data object Waiting : MapRefresh
+
+    /** Die neue Karte wird geladen: [done] von [total] Abrufen; [total] ist 0, solange der Plan noch gemacht wird. */
+    data class Running(val done: Int, val total: Int) : MapRefresh
+
+    /** Das Aktualisieren ist gescheitert; die alte Karte ist unveraendert da. */
+    data class Failed(val reason: TrackMapFailure) : MapRefresh
 }
 
 enum class TrackMapFailure {

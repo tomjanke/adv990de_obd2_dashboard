@@ -37,6 +37,7 @@ import de.adv990de.obd2.logbook.LogbookInsights
 import de.adv990de.obd2.logbook.DueState
 import de.adv990de.obd2.logbook.MaintenanceDue
 import de.adv990de.obd2.logbook.MaintenanceRow
+import de.adv990de.obd2.logbook.StatsRange
 import de.adv990de.obd2.logbook.maintenanceRows
 import de.adv990de.obd2.logbook.logbookInsights
 import de.adv990de.obd2.ui.components.BarChart
@@ -191,18 +192,27 @@ private fun DueLine(row: MaintenanceRow, approximate: Boolean, locale: Locale) {
 
 /** Die Karten der Auswertung ([types] in dieser Reihenfolge): im Querformat nebeneinander, im Hochformat untereinander; ein Tipp auf eine Karte oeffnet ihre Detailseite ([onOpen]). */
 @Composable
-internal fun LogbookStatsCards(types: List<LogType>, insights: LogbookInsights, onOpen: (LogType) -> Unit, modifier: Modifier = Modifier) {
+internal fun LogbookStatsCards(
+    types: List<LogType>,
+    insights: LogbookInsights,
+    onOpen: (LogType) -> Unit,
+    modifier: Modifier = Modifier,
+    range: StatsRange = StatsRange.ALL,
+    onRangeTap: (StatsRange) -> Unit = {},
+) {
     Column(modifier.fillMaxWidth().testTag(LOGBOOK_STATS_TEST_TAG)) {
         SectionLabel(stringResource(R.string.logbook_section_stats), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        // Der Zeitraum der Auswertung (6 Monate, 1 Jahr, 2 Jahre; nichts gewaehlt = alle Werte) gilt fuer alle Karten.
+        StatsRangeChips(range, onRangeTap)
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             if (maxWidth >= WIDE_BREAKPOINT && types.size > 1) {
                 // Ohne IntrinsicSize: die Kopfzeile der Karte schrumpft per TextAutoSize, und dessen Eigenmasse verkleinerte die Reihe so, dass der Inhalt abgeschnitten wurde (am Geraet gesehen).
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    types.forEach { LogbookStatsCard(it, insights, { onOpen(it) }, Modifier.weight(1f)) }
+                    types.forEach { LogbookStatsCard(it, insights, { onOpen(it) }, Modifier.weight(1f), range) }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    types.forEach { LogbookStatsCard(it, insights, { onOpen(it) }, Modifier.fillMaxWidth()) }
+                    types.forEach { LogbookStatsCard(it, insights, { onOpen(it) }, Modifier.fillMaxWidth(), range) }
                 }
             }
         }
@@ -270,7 +280,7 @@ private fun statsSubtitle(count: Int, latest: String): String = stringResource(
  * Intervalle und der letzte Wert. Ohne Auswertung steht stattdessen der Grund. Die ganze Karte ist ein Tipp-Ziel ([onOpen]).
  */
 @Composable
-internal fun LogbookStatsCard(type: LogType, insights: LogbookInsights, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LogbookStatsCard(type: LogType, insights: LogbookInsights, onOpen: () -> Unit, modifier: Modifier = Modifier, range: StatsRange = StatsRange.ALL) {
     val locale = LocalLocale.current.platformLocale
     val content = cardContent(type, insights, locale)
     Column(
@@ -294,7 +304,7 @@ internal fun LogbookStatsCard(type: LogType, insights: LogbookInsights, onOpen: 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (content.headline == null) {
-            Text(stringResource(content.emptyRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (range != StatsRange.ALL) R.string.logbook_stats_empty_range else content.emptyRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             LiveValueText(content.headline, style = MaterialTheme.typography.headlineSmall.asLiveValue(), minFontSize = 14.sp)
             BarChart(

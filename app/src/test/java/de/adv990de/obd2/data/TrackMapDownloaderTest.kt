@@ -4,6 +4,7 @@ import de.adv990de.obd2.map.ByteArraySource
 import de.adv990de.obd2.map.ExtractFailure
 import de.adv990de.obd2.map.ExtractLimits
 import de.adv990de.obd2.map.ExtractResult
+import de.adv990de.obd2.map.MapRefresh
 import de.adv990de.obd2.map.PmTilesArchive
 import de.adv990de.obd2.map.PmTilesTestWriter
 import de.adv990de.obd2.map.ProtomapsBuild
@@ -404,5 +405,201 @@ class TrackMapDownloaderTest {
         assertEquals(listOf<TrackMapState>(TrackMapState.Downloading(3, 10)), seen.toList())
         val job: Job = scope.coroutineContext[Job]!!
         assertTrue(job.isActive)
+    }
+
+    // ── Aktualisieren ──────────────────────────────────────────────────────────────────────────────────────────
+
+    private val biggerMap = PmTilesTestWriter.archive(
+        listOf(PmTilesTestWriter.Tile(key, "t".toByteArray()), PmTilesTestWriter.Tile(TileKey(2, 2, 2), "more data".toByteArray())),
+        minZoom = 2,
+        maxZoom = 2,
+    )
+
+    private fun ready(env: Env, id: Long = 1): TrackMapState.Ready {
+        waitFor("ready $id") { env.state(id) is TrackMapState.Ready && (env.state(id) as TrackMapState.Ready).refresh == MapRefresh.None }
+        return env.state(id) as TrackMapState.Ready
+    }
+
+    @Test
+    fun `an update keeps the old map in use while it loads and replaces it when the new one is done`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        val first = ready(env)
+        val oldBytes = env.store.file(1).length()
+        val gate = CompletableDeferred<Unit>()
+        env.extract = { _, plan, target, _, progress ->
+            progress(3, 10)
+            gate.await()
+            target.writeBytes(biggerMap)
+            ExtractResult.Done(plan.tiles.size, 0, target.length())
+        }
+        env.downloader.update(1)
+        waitFor("running 3/10") { (env.state(1) as? TrackMapState.Ready)?.refresh == MapRefresh.Running(3, 10) }
+        val during = env.state(1) as TrackMapState.Ready
+        assertEquals("the old map stays", first.info, during.info)
+        assertEquals("the old file stays", oldBytes, env.store.file(1).length())
+        gate.complete(Unit)
+        val after = ready(env)
+        assertEquals(MapRefresh.None, after.refresh)
+        assertEquals("the new file replaced the old", biggerMap.size.toLong(), env.store.file(1).length())
+        assertEquals(biggerMap.size.toLong(), after.info.bytes)
+        assertEquals(first.revision + 1, after.revision)
+        assertEquals(2, env.extractCalls.size)
+        assertFalse("no temp file left", env.store.tempFile(1).exists())
+    }
+
+    @Test
+    fun `a failed update leaves the old map as it was and says why`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        val first = ready(env)
+        val oldBytes = env.store.file(1).readBytes()
+        env.extract = { _, _, _, _, _ -> ExtractResult.Failed(ExtractFailure.SOURCE_UNREADABLE) }
+        env.downloader.update(1)
+        waitFor("update failed") { (env.state(1) as? TrackMapState.Ready)?.refresh is MapRefresh.Failed }
+        val state = env.state(1) as TrackMapState.Ready
+        assertEquals(MapRefresh.Failed(TrackMapFailure.SOURCE_UNREACHABLE), state.refresh)
+        assertEquals(first.info, state.info)
+        assertEquals(first.revision, state.revision)
+        assertTrue("old file byte for byte", oldBytes.contentEquals(env.store.file(1).readBytes()))
+        assertTrue(env.logs.any { it.first == LogLevel.WARN && it.second == "Track map update failed: SOURCE_UNREACHABLE" })
+        // Noch einmal: das geht wieder.
+        env.extract = { _, plan, target, _, _ -> target.writeBytes(biggerMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.downloader.update(1)
+        val again = ready(env)
+        assertEquals(biggerMap.size.toLong(), again.info.bytes)
+    }
+
+    @Test
+    fun `every kind of failure of an update keeps the old map`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        val first = ready(env)
+        fun failsWith(label: String, expected: TrackMapFailure, prepare: () -> Unit) {
+            prepare()
+            env.downloader.update(1)
+            waitFor("failed: $label") { (env.state(1) as? TrackMapState.Ready)?.refresh == MapRefresh.Failed(expected) }
+            assertEquals(label, first.info, (env.state(1) as TrackMapState.Ready).info)
+            // Der Zustand steht, kurz bevor der Lauf selbst fertig aufgeraeumt hat; ein sofortiges neues `update` wuerde dann (wie ein Tipp im selben Augenblick) uebergangen.
+            Thread.sleep(100)
+        }
+        failsWith("incompatible build", TrackMapFailure.SOURCE_INCOMPATIBLE) { env.build = ProtomapsBuild.Incompatible }
+        failsWith("unreachable build", TrackMapFailure.SOURCE_UNREACHABLE) { env.build = ProtomapsBuild.Unreachable }
+        env.build = ProtomapsBuild.Found("x", "https://example.test/x", "4.15.2")
+        failsWith("no remote", TrackMapFailure.SOURCE_UNREACHABLE) { env.remote = { null } }
+        env.remote = { runBlocking { PmTilesArchive.open(ByteArraySource(validMap)) } }
+        failsWith("no points", TrackMapFailure.NO_POINTS) { env.points = { emptyList() } }
+        env.points = { nearFrankfurt }
+        failsWith("too large", TrackMapFailure.TOO_LARGE) { env.extract = { _, _, _, _, _ -> ExtractResult.TooLarge(2L shl 30) } }
+        failsWith("no space", TrackMapFailure.NO_SPACE) { env.extract = { _, _, _, _, _ -> ExtractResult.TooLarge(1L shl 20) } }
+        failsWith("write failed", TrackMapFailure.WRITE_FAILED) { env.extract = { _, _, t, _, _ -> t.writeText("garbage"); ExtractResult.Done(1, 0, 7) } }
+        assertTrue("old map file still there and valid", runBlocking { env.store.inspect(1) } != null)
+    }
+
+    @Test
+    fun `an update waits for a Wi-Fi, then runs, and the old map stays meanwhile`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        ready(env)
+        env.network.value = false
+        env.extract = { _, plan, target, _, _ -> target.writeBytes(biggerMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.downloader.update(1)
+        waitFor("waiting") { (env.state(1) as? TrackMapState.Ready)?.refresh == MapRefresh.Waiting }
+        settle()
+        assertEquals("nothing loaded without Wi-Fi", 1, env.extractCalls.size)
+        assertTrue(env.state(1) is TrackMapState.Ready)
+        env.network.value = true
+        val after = ready(env)
+        assertEquals(2, env.extractCalls.size)
+        assertEquals(biggerMap.size.toLong(), after.info.bytes)
+    }
+
+    @Test
+    fun `when the network goes away during an update it waits again and keeps the old map`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        ready(env)
+        val started = CompletableDeferred<Unit>()
+        env.extract = { _, plan, target, _, _ ->
+            started.complete(Unit)
+            awaitCancellation()
+        }
+        env.downloader.update(1)
+        waitFor("running") { (env.state(1) as? TrackMapState.Ready)?.refresh is MapRefresh.Running }
+        env.network.value = false
+        waitFor("waiting again") { (env.state(1) as? TrackMapState.Ready)?.refresh == MapRefresh.Waiting }
+        assertTrue("old map file stays", env.store.file(1).isFile)
+        env.extract = { _, plan, target, _, _ -> target.writeBytes(biggerMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.network.value = true
+        assertEquals(biggerMap.size.toLong(), ready(env).info.bytes)
+    }
+
+    @Test
+    fun `an update that is already planned or running is not planned twice`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        ready(env)
+        val gate = CompletableDeferred<Unit>()
+        env.extract = { _, plan, target, _, _ -> gate.await(); target.writeBytes(biggerMap); ExtractResult.Done(plan.tiles.size, 0, target.length()) }
+        env.downloader.update(1)
+        env.downloader.update(1)
+        waitFor("running") { (env.state(1) as? TrackMapState.Ready)?.refresh is MapRefresh.Running }
+        env.downloader.update(1)
+        gate.complete(Unit)
+        ready(env)
+        settle()
+        assertEquals("one extra load only", 2, env.extractCalls.size)
+        assertEquals(1, env.maxConcurrent.get())
+    }
+
+    @Test
+    fun `update on a failed track is a new attempt`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.build = ProtomapsBuild.Incompatible
+        env.downloader.start()
+        waitFor("failed") { env.state(1) is TrackMapState.Failed }
+        env.build = ProtomapsBuild.Found("x", "https://example.test/x", "4.15.2")
+        env.downloader.update(1)
+        val state = ready(env)
+        assertEquals(MapRefresh.None, state.refresh)
+        assertEquals(0, state.revision - 1)
+    }
+
+    @Test
+    fun `update on a track without map state or an unknown track does nothing`() {
+        val env = Env(initialTracks = listOf(summary(1, running = true), summary(2, points = 0)))
+        env.downloader.start()
+        settle()
+        env.downloader.update(1)
+        env.downloader.update(2)
+        env.downloader.update(99)
+        settle()
+        assertTrue(env.extractCalls.isEmpty())
+        assertNull(env.state(99))
+    }
+
+    @Test
+    fun `deleting a track during its update removes the map and the temp file`() {
+        val env = Env(initialTracks = listOf(summary(1), summary(2)))
+        env.downloader.start()
+        ready(env, 1)
+        ready(env, 2)
+        env.extract = { _, _, target, _, _ -> target.writeText("half"); awaitCancellation() }
+        env.downloader.update(1)
+        waitFor("running") { (env.state(1) as? TrackMapState.Ready)?.refresh is MapRefresh.Running }
+        env.tracks.value = listOf(summary(2))
+        waitFor("state gone") { env.state(1) == null }
+        assertFalse(env.store.file(1).exists())
+        assertFalse(env.store.tempFile(1).exists())
+        assertTrue("the other map is untouched", env.store.file(2).isFile)
+    }
+
+    @Test
+    fun `the first load of a track counts as revision 1 and each update adds one`() {
+        val env = Env(initialTracks = listOf(summary(1)))
+        env.downloader.start()
+        assertEquals(1, ready(env).revision)
+        env.downloader.update(1)
+        waitFor("revision 2") { (env.state(1) as? TrackMapState.Ready)?.let { it.revision == 2 && it.refresh == MapRefresh.None } == true }
     }
 }

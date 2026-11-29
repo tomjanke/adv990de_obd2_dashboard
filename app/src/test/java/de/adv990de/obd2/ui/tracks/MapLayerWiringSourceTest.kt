@@ -26,7 +26,18 @@ class MapLayerWiringSourceTest {
     fun `the detail content hands the map and its state to the map view in both orientations`() {
         val s = source("TrackDetailScreen.kt")
         assertEquals(2, Regex("""TrackMapView\([^\n]*tiles = tiles, mapState = mapState[,)]""").findAll(s).count())
-        assertTrue(s.contains("is TrackDetailState.Ready -> ReadyContent(state, tiles, mapState)"))
+        assertTrue(s.contains("is TrackDetailState.Ready -> ReadyContent(state, tiles, mapState, onUpdateMap)"))
+        // Der Block „Kartendaten“ steht in beiden Ausrichtungen unter den Kennzahlen.
+        assertEquals(1, Regex("""TrackMapSection\(mapState, onUpdateMap\)""").findAll(s).count())
+        assertEquals(1, Regex("""TrackMapSection\(mapState, onUpdateMap, compact = true\)""").findAll(s).count())
+    }
+
+    @Test
+    fun `the detail screen asks the view model to update the map of its own track`() {
+        val s = source("TrackDetailScreen.kt")
+        val call = s.substringAfter("    TrackDetailContent(\n").substringBefore("\n    )\n")
+        assertTrue("TrackDetailContent bekommt das Aktualisieren nicht: $call", call.contains("onUpdateMap = { mapVm.routeTrackId?.let(mapVm::updateMap) }"))
+        assertTrue(source("MapLayerViewModel.kt").contains("fun updateMap(trackId: Long) = downloader.update(trackId)"))
     }
 
     @Test

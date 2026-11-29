@@ -985,4 +985,23 @@
     <string name="map_state_failed_no_space">Nicht genug freier Platz für die Karte.</string>
     <string name="map_state_failed_incompatible">Die Kartenquelle hat sich geändert. Es braucht ein Update der App.</string>
     <string name="map_state_failed_write">Die Karte ließ sich nicht speichern.</string>
+    <string name="map_section_title">Kartendaten</string>
+    <string name="map_update_action">Karte aktualisieren</string>
+    <string name="map_load_action">Karte laden</string>
+    <string name="map_update_waiting">Das Aktualisieren beginnt, sobald WLAN da ist. Die jetzige Karte bleibt in Gebrauch.</string>
+    <string name="map_update_preparing">Das Aktualisieren wird vorbereitet …</string>
+    <string name="map_update_running">Karte wird aktualisiert … %1$d %%</string>
+    <string name="map_update_failed">Das Aktualisieren hat nicht geklappt. Die jetzige Karte ist unverändert.</string>
+    <string name="map_update_failed_no_space">Nicht genug freier Platz für das Aktualisieren. Die jetzige Karte ist unverändert.</string>
+    <string name="map_update_failed_too_large">Die aktualisierte Karte wäre zu groß. Die jetzige Karte ist unverändert.</string>
+    <string name="map_update_failed_incompatible">Die Kartenquelle hat sich geändert. Ein App-Update ist nötig. Die jetzige Karte ist unverändert.</string>
+    <string name="map_update_dialog_title">Karte aktualisieren?</string>
+    <string name="map_update_dialog_text">Die Karte dieses Tracks wird aus den neuesten OpenStreetMap-Daten neu geladen, etwa so groß wie jetzt (%1$s). Sie lädt nur im WLAN. Die jetzige Karte bleibt in Gebrauch, bis die neue fertig ist.</string>
+    <string name="map_update_dialog_confirm">Aktualisieren</string>
+    <string name="logbook_range_6m">6 Monate</string>
+    <string name="logbook_range_1y">1 Jahr</string>
+    <string name="logbook_range_2y">2 Jahre</string>
+    <string name="logbook_range_all">Alle Werte</string>
+    <string name="logbook_stats_empty_range">Keine Auswertung in diesem Zeitraum. Tippe den gewählten Zeitraum noch einmal an, um alle Werte zu zeigen.</string>
+    <string name="logbook_stats_range_note">Es zählen nur Intervalle, die im gewählten Zeitraum abgeschlossen wurden; der Durchschnitt gilt für diesen Zeitraum. Tippe den gewählten Zeitraum noch einmal an, um alle Werte zu zeigen.</string>
 </resources>

@@ -5,6 +5,8 @@ import de.adv990de.obd2.R
 import de.adv990de.obd2.data.TrackMapDownloader
 import de.adv990de.obd2.map.ByteArraySource
 import de.adv990de.obd2.map.MapInfo
+import de.adv990de.obd2.map.MapRefresh
+import de.adv990de.obd2.map.MapTiles
 import de.adv990de.obd2.map.PmTilesArchive
 import de.adv990de.obd2.map.PmTilesTestWriter
 import de.adv990de.obd2.map.TileKey
@@ -22,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -68,8 +71,24 @@ class MapLayerViewModelTest {
         states.value = mapOf(7L to TrackMapState.Ready(info))
         states.value = mapOf(7L to TrackMapState.Failed(TrackMapFailure.SOURCE_UNREACHABLE))
         job.cancel()
-        // Anfangsstand (kein Eintrag), wartet, laedt, fertig, gescheitert: nur der fertige hat Kacheln.
-        assertEquals(listOf(false, false, false, true, false), seen)
+        // Ohne Karte (kein Eintrag, wartet, laedt: ein einziger Wert, die Zustaende davor aendern an den Kacheln nichts), fertig, gescheitert: nur der fertige hat Kacheln.
+        assertEquals(listOf(false, true, false), seen)
+    }
+
+    @Test
+    fun `an update keeps the same tiles while it runs and gives new ones when the map is replaced`() = runTest(UnconfinedTestDispatcher()) {
+        val seen = mutableListOf<MapTiles?>()
+        val job = launch { vm().tiles(7).collect { seen += it } }
+        states.value = mapOf(7L to TrackMapState.Ready(info))
+        states.value = mapOf(7L to TrackMapState.Ready(info, MapRefresh.Waiting))
+        states.value = mapOf(7L to TrackMapState.Ready(info, MapRefresh.Running(1, 4)))
+        states.value = mapOf(7L to TrackMapState.Ready(info, MapRefresh.Failed(TrackMapFailure.SOURCE_UNREACHABLE)))
+        assertEquals("the refresh changes nothing about the tiles", 2, seen.size) // null am Anfang, dann die Karte
+        // Dieselben Angaben, aber eine neue Datei (Ersetzung): der Zeichner braucht einen neuen Leser.
+        states.value = mapOf(7L to TrackMapState.Ready(info, MapRefresh.None, revision = 1))
+        job.cancel()
+        assertEquals(3, seen.size)
+        assertNotNull(seen[2])
     }
 
     @Test

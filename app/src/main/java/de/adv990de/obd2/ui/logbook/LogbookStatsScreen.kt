@@ -44,6 +44,7 @@ import de.adv990de.obd2.logbook.FluidReport
 import de.adv990de.obd2.logbook.FuelReport
 import de.adv990de.obd2.logbook.LogEntry
 import de.adv990de.obd2.logbook.LogType
+import de.adv990de.obd2.logbook.StatsRange
 import de.adv990de.obd2.logbook.fluidReport
 import de.adv990de.obd2.logbook.fuelReport
 import de.adv990de.obd2.ui.components.BarChart
@@ -60,6 +61,7 @@ import java.util.Locale
 internal const val LOGBOOK_STATS_LIST_TEST_TAG = "logbook_stats_list"
 internal const val LOGBOOK_STATS_DETAIL_CHART_TEST_TAG = "logbook_stats_detail_chart"
 internal const val LOGBOOK_STATS_HINTS_TEST_TAG = "logbook_stats_hints"
+internal const val LOGBOOK_STATS_RANGE_NOTE_TEST_TAG = "logbook_stats_range_note"
 internal fun logbookIntervalTestTag(endEntryId: Long) = "logbook_interval_$endEntryId"
 internal fun logbookFigureTestTag(figure: String) = "logbook_figure_$figure"
 
@@ -71,6 +73,7 @@ internal fun logbookFigureTestTag(figure: String) = "logbook_figure_$figure"
 @Composable
 internal fun LogbookStatsScreen(navController: NavController, vm: LogbookStatsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val range by vm.range.collectAsStateWithLifecycle()
     val closePage = rememberClosePage(navController)
     LaunchedEffect(state) { if (state == LogbookStatsState.Invalid) closePage() }
     val title = vm.type?.let { stringResource(it.statsTitleRes()) }.orEmpty()
@@ -87,28 +90,29 @@ internal fun LogbookStatsScreen(navController: NavController, vm: LogbookStatsVi
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
-        LogbookStatsBody(state, Modifier.padding(padding))
+        LogbookStatsBody(state, Modifier.padding(padding), range, vm::onRangeTap)
     }
 }
 
 /** Der Inhalt der Detailseite fuer einen Zustand: ohne Bericht (laedt oder unbrauchbar) leer, sonst die Liste der Abschnitte. */
 @Composable
-internal fun LogbookStatsBody(state: LogbookStatsState, modifier: Modifier = Modifier) {
+internal fun LogbookStatsBody(state: LogbookStatsState, modifier: Modifier = Modifier, range: StatsRange = StatsRange.ALL, onRangeTap: (StatsRange) -> Unit = {}) {
     when (state) {
         LogbookStatsState.Loading, LogbookStatsState.Invalid -> Box(modifier.fillMaxSize())
-        is LogbookStatsState.Fuel -> FuelStatsList(state.report, modifier)
-        is LogbookStatsState.Fluid -> FluidStatsList(state.type, state.report, modifier)
+        is LogbookStatsState.Fuel -> FuelStatsList(state.report, modifier, range, onRangeTap)
+        is LogbookStatsState.Fluid -> FluidStatsList(state.type, state.report, modifier, range, onRangeTap)
     }
 }
 
 @Composable
-private fun FuelStatsList(report: FuelReport, modifier: Modifier) {
+private fun FuelStatsList(report: FuelReport, modifier: Modifier, range: StatsRange, onRangeTap: (StatsRange) -> Unit) {
     val locale = LocalLocale.current.platformLocale
     val summary = report.summary
     LazyColumn(modifier.fillMaxSize().testTag(LOGBOOK_STATS_LIST_TEST_TAG), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item(key = "range") { StatsRangeChips(range, onRangeTap, Modifier.padding(top = 4.dp)) }
         item(key = "chart") {
             if (summary == null) {
-                EmptyHint(stringResource(R.string.logbook_stats_empty_fuel))
+                EmptyHint(stringResource(if (range != StatsRange.ALL) R.string.logbook_stats_empty_range else R.string.logbook_stats_empty_fuel))
             } else {
                 val average = stringResource(R.string.logbook_fmt_l100, formatL100(summary.averageLitersPer100Km, locale))
                 val latest = stringResource(R.string.logbook_fmt_l100, formatL100(summary.latest.litersPer100Km, locale))
@@ -140,7 +144,7 @@ private fun FuelStatsList(report: FuelReport, modifier: Modifier) {
                 }
             }
         }
-        item(key = "hints") { Hints(R.string.logbook_stats_hint_fuel, report.skipped) }
+        item(key = "hints") { Hints(R.string.logbook_stats_hint_fuel, report.skipped, range != StatsRange.ALL) }
         if (report.intervals.isNotEmpty()) {
             item(key = "intervals_header") { SectionLabel(stringResource(R.string.logbook_stats_section_intervals), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
             items(report.intervals.asReversed(), key = { it.endEntryId }) { interval ->
@@ -160,13 +164,14 @@ private fun FuelStatsList(report: FuelReport, modifier: Modifier) {
 }
 
 @Composable
-private fun FluidStatsList(type: LogType, report: FluidReport, modifier: Modifier) {
+private fun FluidStatsList(type: LogType, report: FluidReport, modifier: Modifier, range: StatsRange, onRangeTap: (StatsRange) -> Unit) {
     val locale = LocalLocale.current.platformLocale
     val summary = report.summary
     LazyColumn(modifier.fillMaxSize().testTag(LOGBOOK_STATS_LIST_TEST_TAG), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item(key = "range") { StatsRangeChips(range, onRangeTap, Modifier.padding(top = 4.dp)) }
         item(key = "chart") {
             if (summary == null) {
-                EmptyHint(stringResource(R.string.logbook_stats_empty_fluid))
+                EmptyHint(stringResource(if (range != StatsRange.ALL) R.string.logbook_stats_empty_range else R.string.logbook_stats_empty_fluid))
             } else {
                 val average = stringResource(R.string.logbook_fmt_ml_per_1000, formatMlPer1000(summary.averageMlPer1000Km, locale))
                 val latest = stringResource(R.string.logbook_fmt_ml_per_1000, formatMlPer1000(summary.latest.mlPer1000Km, locale))
@@ -189,7 +194,7 @@ private fun FluidStatsList(type: LogType, report: FluidReport, modifier: Modifie
                 Figure("total_km", R.string.logbook_stat_total_km, stringResource(R.string.logbook_fmt_km, formatOdometer(summary.totalKm, locale)))
             }
         }
-        item(key = "hints") { Hints(R.string.logbook_stats_hint_fluid, report.skipped) }
+        item(key = "hints") { Hints(R.string.logbook_stats_hint_fluid, report.skipped, range != StatsRange.ALL) }
         if (report.intervals.isNotEmpty()) {
             item(key = "intervals_header") { SectionLabel(stringResource(R.string.logbook_stats_section_intervals), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
             items(report.intervals.asReversed(), key = { it.endEntryId }) { interval ->
@@ -237,9 +242,12 @@ private fun Figure(tag: String, @StringRes labelRes: Int, value: String) {
 
 /** Der Hinweis zur Rechnung und, falls Intervalle wegen gleichen Kilometerstands ausfielen, wie viele. */
 @Composable
-private fun Hints(@StringRes hintRes: Int, skipped: Int) {
+private fun Hints(@StringRes hintRes: Int, skipped: Int, rangeActive: Boolean) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).testTag(LOGBOOK_STATS_HINTS_TEST_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(hintRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (rangeActive) {
+            Text(stringResource(R.string.logbook_stats_range_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(LOGBOOK_STATS_RANGE_NOTE_TEST_TAG))
+        }
         if (skipped > 0) {
             Text(pluralStringResource(R.plurals.logbook_stats_skipped, skipped, skipped), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

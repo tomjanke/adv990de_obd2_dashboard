@@ -3,6 +3,7 @@ package de.adv990de.obd2.ui.logbook
 import androidx.lifecycle.ViewModel
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.LogbookOdometer
+import de.adv990de.obd2.data.LogbookStatsRange
 import de.adv990de.obd2.fakeAppPreferences
 import de.adv990de.obd2.logbook.GpsOdometer
 import de.adv990de.obd2.logbook.MaintenanceDue
@@ -87,7 +88,9 @@ class LogbookViewModelTest {
                 entries.value = entries.value.filter { it.id !in ids }
             }
         }
-        val vm = LogbookViewModel(repo, prefs, odometer, CoroutineScope(testDispatcher + Job()))
+        val range = LogbookStatsRange()
+        val vm = LogbookViewModel(repo, prefs, odometer, CoroutineScope(testDispatcher + Job()), range)
+        vm.today = { LocalDate.of(2026, 11, 30) }
         return Fixture(entries, repo, vm, intervals, counter, prefs)
     }
 
