@@ -5,10 +5,12 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Die selbst gezeichneten Symbole der Kartenknoepfe: 24 x 24, nicht leer, und die vier sind verschieden. */
+/** Die selbst gezeichneten Symbole der Kartenknoepfe: 24 x 24, nicht leer, und alle sind verschieden. */
 class MapIconsTest {
 
     private val all = mapOf(
+        "Waypoints" to MapIcons.Waypoints,
+        "WaypointsOff" to MapIcons.WaypointsOff,
         "Fit" to MapIcons.Fit,
         "NorthUp" to MapIcons.NorthUp,
         "HeadingUp" to MapIcons.HeadingUp,

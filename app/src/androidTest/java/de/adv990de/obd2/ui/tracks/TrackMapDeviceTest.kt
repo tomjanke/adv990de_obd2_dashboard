@@ -10,6 +10,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import de.adv990de.obd2.R
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -502,6 +505,70 @@ class TrackMapDeviceTest {
         show(listOf(onTheLine))
         val (x, y) = besideTheWaypointOnTheLine()
         assertTrue("der Ring in der Flaechenfarbe liegt ueber der Linie: ${pixel(x, y)}", pixel(x, y)!!.near(colors.surface, 0.08f))
+    }
+
+    // ── Wegpunkte ein- und ausblenden ─────────────────────────────────────────
+
+    private fun string(id: Int) = composeRule.activity.getString(id)
+
+    @Test
+    fun theWaypointButton_isOnlyThereForATrackWithWaypoints() {
+        show()
+        composeRule.onNodeWithTag(TRACK_WAYPOINTS_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun theWaypointButton_isBigEnoughAndNamedByWhatItDoes() {
+        show(listOf(hut))
+
+        composeRule.onNodeWithTag(TRACK_WAYPOINTS_TEST_TAG).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(string(R.string.track_waypoints_hide)).assertIsDisplayed()
+        val bounds = composeRule.onNodeWithTag(TRACK_WAYPOINTS_TEST_TAG).fetchSemanticsNode().touchBoundsInRoot
+        assertTrue("Trefferflaeche mindestens 56 dp: ${bounds.width / density()} x ${bounds.height / density()}", bounds.width >= 56 * density() - 1 && bounds.height >= 56 * density() - 1)
+    }
+
+    @Test
+    fun hidingTheWaypoints_removesTheDiamondsAndTheirNames_andShowingBringsThemBack() {
+        show(listOf(hut))
+        val (x, y) = expectedAt(hut)
+        assertTrue("zuerst stehen Raute und Name", pixel(x, y)!!.near(colors.secondary) && darkPixelsRightOf(x, y) > 20)
+
+        click(TRACK_WAYPOINTS_TEST_TAG)
+
+        assertEquals("keine Raute mehr", 0, secondaryPixels())
+        assertEquals("kein Name mehr", 0, darkPixelsRightOf(x, y))
+        composeRule.onNodeWithContentDescription(string(R.string.track_waypoints_show)).assertIsDisplayed()
+
+        click(TRACK_WAYPOINTS_TEST_TAG)
+
+        assertTrue("die Raute ist wieder da", pixel(x, y)!!.near(colors.secondary))
+        assertTrue("der Name auch", darkPixelsRightOf(x, y) > 20)
+        composeRule.onNodeWithContentDescription(string(R.string.track_waypoints_hide)).assertIsDisplayed()
+    }
+
+    @Test
+    fun hidingTheWaypoints_leavesTheLineAndTheMarkersAlone() {
+        show(listOf(hut))
+        val lineBefore = linePixels().size
+
+        click(TRACK_WAYPOINTS_TEST_TAG)
+
+        val (sx, sy) = expectedStart(TrackViewState())
+        assertTrue("die Startmarke steht", startMarkerAt(sx, sy))
+        assertEquals("die Linie ist dieselbe", lineBefore, linePixels().size)
+    }
+
+    // ── Namen: gezaehlt werden die Wegpunkte im Bild ──────────────────────────
+
+    @Test
+    fun withManyWaypointsOnTheTrackButFewInView_theNamesStand() {
+        // 30 Wegpunkte weit ausserhalb des Bildes und 15 in einer Reihe im Bild: es sind mehr als 40, im Bild aber nur 15.
+        val away = List(30) { i -> Waypoint("weit $i", 55.0 + i * 0.01, 20.0, null) }
+        val inView = List(15) { i -> Waypoint("Name $i", 50.0088, 10.0040 + i * 0.0004, null) }
+        show(away + inView)
+        val (x, y) = expectedAt(inView.last())
+        assertTrue("die Raute steht: ${pixel(x, y)}", pixel(x, y)!!.near(colors.secondary))
+        assertTrue("die Namen stehen, obwohl der Track mehr als ${WAYPOINT_LABELS_MAX} Wegpunkte hat: ${darkPixelsRightOf(x, y)}", darkPixelsRightOf(x, y) > 20)
     }
 
     @Test

@@ -49,6 +49,21 @@ internal object MapIcons {
         }
     }
 
+    /** Eine gefuellte Raute wie die der Wegpunkte auf der Karte: die Wegpunkte einblenden. */
+    val Waypoints: ImageVector by lazy {
+        build("TrackWaypoints") {
+            path(fill = ink) { moveTo(12f, 3f); lineTo(21f, 12f); lineTo(12f, 21f); lineTo(3f, 12f); close() }
+        }
+    }
+
+    /** Die Raute als Kontur, schraeg durchgestrichen: die Wegpunkte ausblenden. */
+    val WaypointsOff: ImageVector by lazy {
+        build("TrackWaypointsOff") {
+            path(stroke = ink, strokeLineWidth = 2f, strokeLineJoin = StrokeJoin.Round) { moveTo(12f, 3f); lineTo(21f, 12f); lineTo(12f, 21f); lineTo(3f, 12f); close() }
+            path(stroke = ink, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) { moveTo(4f, 4f); lineTo(20f, 20f) }
+        }
+    }
+
     /** Ein Fadenkreuz mit Punkt: auf die eigene Position zentrieren. */
     val Recentre: ImageVector by lazy {
         build("TrackRecentre") {

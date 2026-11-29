@@ -76,6 +76,7 @@ internal const val TRACK_PAN_DOWN_TEST_TAG = "track_pan_down"
 internal const val TRACK_PAN_LEFT_TEST_TAG = "track_pan_left"
 internal const val TRACK_PAN_RIGHT_TEST_TAG = "track_pan_right"
 internal const val TRACK_ORIENTATION_TEST_TAG = "track_orientation"
+internal const val TRACK_WAYPOINTS_TEST_TAG = "track_waypoints"
 internal const val MAP_NOT_COVERING_TEST_TAG = "map_not_covering"
 internal const val MAP_ATTRIBUTION_TEST_TAG = "map_attribution"
 
@@ -142,6 +143,8 @@ internal fun TrackMapView(
     var state by rememberSaveable(stateSaver = ViewStateSaver) { mutableStateOf(TrackViewState()) }
     var headingState by rememberSaveable(stateSaver = HeadingStateSaver) { mutableStateOf(HeadingViewState()) }
     var headingMode by rememberSaveable { mutableStateOf(false) }
+    // Die Wegpunkte lassen sich ausblenden (Knopf unten rechts im Bedienfeld); der Wunsch gilt, solange die Ansicht besteht, und uebersteht eine Drehung.
+    var showWaypoints by rememberSaveable { mutableStateOf(true) }
     // „Der Position folgen“ in der Ansicht Norden oben (nur beim Nachfahren mit Auto-Zoom): ein Eingriff von Hand beendet es, Doppeltipp und der mittlere Knopf holen es zurueck.
     var follow by rememberSaveable { mutableStateOf(true) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -196,7 +199,7 @@ internal fun TrackMapView(
             size = size,
             marker = marker,
             tiles = tiles,
-            waypoints = waypoints,
+            waypoints = if (showWaypoints) waypoints else emptyList(),
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(TRACK_CANVAS_TEST_TAG)
@@ -274,6 +277,9 @@ internal fun TrackMapView(
                 headingMode = !headingMode
                 headingState = HeadingViewState()
             },
+            waypointsAvailable = waypoints.isNotEmpty(),
+            waypointsShown = showWaypoints,
+            onWaypoints = { showWaypoints = !showWaypoints },
             modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
         )
     }
@@ -471,7 +477,7 @@ private fun TrackCanvas(points: List<TrackPoint>, bounds: TrackBounds, view: Tra
     }
 }
 
-/** Mit so vielen Wegpunkten oder weniger stehen die Namen daneben; bei mehr wuerden sie sich ueberdecken, dann bleiben nur die Rauten. */
+/** Sind so viele Wegpunkte oder weniger **im Bild**, stehen die Namen daneben; bei mehr wuerden sie sich ueberdecken, dann bleiben nur die Rauten (hineinzoomen zeigt die Namen). */
 internal const val WAYPOINT_LABELS_MAX = 40
 
 /** Hoechstens so viele Wegpunkte werden gezeichnet (die ersten der Datei); eine Karte mit mehr waere nicht lesbar. */
@@ -479,7 +485,7 @@ internal const val WAYPOINT_DRAW_MAX = 2_000
 
 /**
  * Die Wegpunkte als **Rauten** in [color] auf einem Ring in der Flaechenfarbe ([halo]; lesbar auf Linie und Karte), unter dem Start und dem Ziel. Wegpunkte ausserhalb des Bildes entfallen.
- * Mit hoechstens [WAYPOINT_LABELS_MAX] Wegpunkten steht der Name rechts neben der Raute. **Positionen sind sensibel:** nichts hiervon geht in ein Log.
+ * Sind hoechstens [WAYPOINT_LABELS_MAX] Wegpunkte im Bild, steht der Name rechts neben der Raute. **Positionen sind sensibel:** nichts hiervon geht in ein Log.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWaypoints(
     waypoints: List<Waypoint>,
@@ -494,11 +500,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWaypoints(
 ) {
     if (waypoints.isEmpty()) return
     val half = 7.dp.toPx()
-    val labels = waypoints.size <= WAYPOINT_LABELS_MAX
+    // Erst die Wegpunkte im Bild, dann entscheidet ihre Zahl ueber die Namen: hineingezoomt stehen die Namen auch bei einem Track mit vielen Wegpunkten.
+    val inView = ArrayList<Pair<Waypoint, Offset>>()
     for (waypoint in waypoints.take(WAYPOINT_DRAW_MAX)) {
         val p = toScreen(view, w, h, projectLon(waypoint.lon, bounds.minLon), projectLat(waypoint.lat))
         if (p.x < -half || p.y < -half || p.x > w + half || p.y > h + half) continue
-        val c = Offset(p.x.toFloat(), p.y.toFloat())
+        inView += waypoint to Offset(p.x.toFloat(), p.y.toFloat())
+    }
+    val labels = inView.size <= WAYPOINT_LABELS_MAX
+    for ((waypoint, c) in inView) {
         fun diamond(r: Float) = Path().apply {
             moveTo(c.x, c.y - r)
             lineTo(c.x + r, c.y)
@@ -536,6 +546,9 @@ private fun TrackControls(
     headingUp: Boolean,
     onOrientation: () -> Unit,
     modifier: Modifier = Modifier,
+    waypointsAvailable: Boolean = false,
+    waypointsShown: Boolean = true,
+    onWaypoints: () -> Unit = {},
 ) {
     // Eine 3 x 3 Kreuzbelegung in der Ecke: Zoom + oben Zoom -, links Anpassen rechts, unten; unten links die Ausrichtung (nur beim Nachfahren). Halbdurchsichtig, damit der Track darunter lesbar bleibt.
     // Alle Knoepfe sind Symbole: ein Wort („Anpassen“) brach in dem 56-dp-Knopf um.
@@ -564,6 +577,15 @@ private fun TrackControls(
                     Box(Modifier.size(CONTROL_SIZE))
                 }
                 ControlIconButton(onDown, Icons.Default.KeyboardArrowDown, R.string.track_pan_down, TRACK_PAN_DOWN_TEST_TAG)
+                // Nur bei einem Track mit Wegpunkten; das Symbol zeigt, was der Tipp tut (wie bei der Ausrichtung): ausblenden, solange sie stehen, sonst einblenden.
+                if (waypointsAvailable) {
+                    ControlIconButton(
+                        onWaypoints,
+                        if (waypointsShown) MapIcons.WaypointsOff else MapIcons.Waypoints,
+                        if (waypointsShown) R.string.track_waypoints_hide else R.string.track_waypoints_show,
+                        TRACK_WAYPOINTS_TEST_TAG,
+                    )
+                }
             }
         }
     }

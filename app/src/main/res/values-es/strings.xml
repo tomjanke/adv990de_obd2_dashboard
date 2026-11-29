@@ -939,6 +939,8 @@
     <string name="track_fit_cd">Ajustar la ruta a la pantalla</string>
     <string name="track_recentre_cd">Centrar en mi posición</string>
     <string name="track_orientation_to_heading">Orientar el mapa en el sentido de la marcha</string>
+    <string name="track_waypoints_hide">Ocultar puntos de interés</string>
+    <string name="track_waypoints_show">Mostrar puntos de interés</string>
     <string name="track_orientation_to_north">Orientar el mapa al norte</string>
     <string name="track_pan_up">Mover arriba</string>
     <string name="track_pan_down">Mover abajo</string>

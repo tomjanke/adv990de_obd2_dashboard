@@ -41,7 +41,7 @@ class MapLayerWiringSourceTest {
     @Test
     fun `the map view hands the map to the canvas and the canvas draws the layer`() {
         val s = source("TrackCanvas.kt")
-        assertTrue(s.contains("tiles = tiles,\n            waypoints = waypoints,\n            modifier = Modifier"))
+        assertTrue(s.contains("tiles = tiles,\n            waypoints = if (showWaypoints) waypoints else emptyList(),\n            modifier = Modifier"))
         assertTrue(s.contains("drawMapTiles(layer, visible, view, bounds.minLon)"))
         assertTrue(s.contains("layer.RequestTiles(visible)"))
     }
@@ -52,7 +52,11 @@ class MapLayerWiringSourceTest {
         assertEquals(2, Regex("""TrackMapView\([^\n]*waypoints = state\.waypoints\)""").findAll(detail).count())
         assertTrue(Regex("""TrackMapView\([^\n]*waypoints = track\.waypoints\)""").containsMatchIn(source("TrackFollowScreen.kt")))
         val canvas = source("TrackCanvas.kt")
-        assertTrue(canvas.contains("waypoints = waypoints,\n            modifier = Modifier"))
+        assertTrue(canvas.contains("waypoints = if (showWaypoints) waypoints else emptyList(),\n            modifier = Modifier"))
+        // der Knopf zum Ein- und Ausblenden hat einen Zustand, der das Zeichnen steuert, und gibt es nur mit Wegpunkten
+        assertTrue(canvas.contains("var showWaypoints by rememberSaveable { mutableStateOf(true) }"))
+        assertTrue(canvas.contains("waypointsAvailable = waypoints.isNotEmpty(),"))
+        assertTrue(canvas.contains("onWaypoints = { showWaypoints = !showWaypoints },"))
         val draw = canvas.indexOf("drawWaypoints(waypoints, view, bounds, w, h")
         val start = canvas.indexOf("drawCircle(startColor, r, at(0))")
         assertTrue("die Wegpunkte muessen vor dem Start gezeichnet werden", draw in 0 until start)

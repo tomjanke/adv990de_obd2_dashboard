@@ -900,6 +900,8 @@
     <string name="track_fit_cd">Fit track to the screen</string>
     <string name="track_recentre_cd">Centre on my position</string>
     <string name="track_orientation_to_heading">Turn the map to the direction of travel</string>
+    <string name="track_waypoints_hide">Hide waypoints</string>
+    <string name="track_waypoints_show">Show waypoints</string>
     <string name="track_orientation_to_north">Turn the map to north</string>
     <string name="track_pan_up">Move up</string>
     <string name="track_pan_down">Move down</string>
