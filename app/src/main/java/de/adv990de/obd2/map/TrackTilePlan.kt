@@ -10,7 +10,7 @@ import kotlin.math.min
 import kotlin.math.sinh
 
 /*
- * Welche Kacheln die Karte eines Tracks enthaelt (Entwurf `docs/superpowers/specs/2026-11-29-track-maps-design.md`, Memory `map-integration-2026-11-22`):
+ * Welche Kacheln die Karte eines Tracks enthaelt (Entwurf `<intern>/superpowers/specs/2026-11-29-track-maps-design.md`, Memory `map-integration-2026-11-22`):
  *  - die **Flaeche**: das Rechteck des Tracks plus 30 % je Seite (mindestens 3 km), Stufe 0 bis 12 vollstaendig — damit ist die Uebersicht der Trackansicht auch bei anderem Seitenverhaeltnis
  *    und beim Verschieben gefuellt;
  *  - der **Korridor**: alle Kacheln, die einen Streifen von +-1,5 km um die Linie beruehren, Stufe 13 bis 15.

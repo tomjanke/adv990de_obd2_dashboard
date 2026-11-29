@@ -48,6 +48,10 @@
          kuenftige Sentry-Version oder ein Entfernen von Sentry wegnehmen koennte. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Karten der Tracks (s. data/TrackMapDownloader.kt): die App laedt sie nur in einem nicht getakteten Netz (WLAN) und muss dafuer den Zustand des Netzes lesen. Normale
+         Berechtigung, kein Laufzeit-Dialog; sie gibt weder Namen noch Kennungen von Netzen preis, die App liest nur „nicht getaktet“ und „geprueft“. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:name=".Obd2Application"
         android:label="@string/app_label"
