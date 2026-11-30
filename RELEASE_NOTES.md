@@ -1,5 +1,20 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.52.1 (versionCode 188)
+
+**„Karten der Tracks laden“ ist jetzt standardmäßig aus: die App sendet nichts mehr an Protomaps, bis du den Schalter selbst einschaltest.**
+
+### Was sich ändert
+
+- **Standard aus (vorher an):** wer den Schalter (Einstellungen → Dashboard & Anzeige) nie bedient hat, hat ihn nach dem Update **aus**. Neue Tracks erscheinen dann ohne Karte („Karten laden ist aus“); der Knopf **„Karte laden“** in der Trackansicht lädt die Karte eines Tracks von Hand, nach einer Rückfrage, die nennt, was an Protomaps geht. Schon gespeicherte Karten bleiben und werden gezeichnet. Wer den Schalter schon einmal bedient hat, behält seinen Wert.
+- **Einschalten ist die Einwilligung:** die Beschreibung unter dem Schalter nennt jetzt „Aus (Standard)“, dass beim Einschalten die Nummern der Kartenkacheln deiner Tracks (grob die Gegend) an Protomaps gehen, und dass das Einschalten auch die Karten **aller** Tracks ohne Karte nachlädt — **das können mehrere GB sein** (nur im WLAN, eine Größe vorab gibt es nicht). Eine zusätzliche Rückfrage beim Einschalten gibt es nicht.
+- **Datenschutzerklärung der Website (1.9.1):** die Rechtsgrundlage für die Karten (Abschnitt 5.2) ist wieder die **Einwilligung** durch Einschalten (Art. 6 Abs. 1 lit. a) mit Widerruf per Schalter, statt „berechtigtes Interesse“; Tracks-Zeile und Funktionsliste sagen „standardmäßig aus“. **Der Wortlaut ist mein Entwurf, keine Rechtsberatung; Abschnitt 5.2 hat der Nutzer gegengelesen („passt“), Spanisch ist meine Übersetzung.**
+- **Test:** ein Logbuch-Test (`LogbookScreenDeviceTest`) scheiterte im Querformat, weil der Tipp auf den Papierkorb der untersten Zeile den „Eintrag“-Knopf traf; der Test schiebt die Liste jetzt bis ans Ende (derselbe Fehler wie bei 1.51.0 in einem Nachbartest). Die App war nicht betroffen.
+- **Geprüft:** JVM 4629 Tests (frisch, 0 Fehler), Geräte-Suite voll 1290 Tests im Querformat (1289 grün, 1 übersprungen: die Simulationsfahrt; ein roter Logbuch-Test, siehe oben, danach die Klasse 39 von 39 grün — **kein zweiter voller Geräte-Lauf**), Lint Debug und Release 0 Fehler (9 Hinweise auf neuere Versionen). Die zwei Tests, die den alten Standard festhielten, waren vor der Änderung rot.
+- **Nicht belegt:** der Schalter mit der Release-App von Hand und der WLAN-Wechsel mit einer echten Quelle; die Rechtsgrundlage ist nicht juristisch geprüft; die Protomaps-Nutzungsbedingungen sind weiter ungeklärt (die Support-Antwort steht aus).
+- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.52.0 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1), 40 Einstellungen im Paket, das Fahrzeug bleibt strikt lesend.
+
+---
 ## Version 1.52.0 (versionCode 187)
 
 **Neuer Schalter „Karten der Tracks laden“ (Einstellungen → Dashboard & Anzeige, Standard an): aus heißt, dass nichts mehr an Protomaps geht.**
