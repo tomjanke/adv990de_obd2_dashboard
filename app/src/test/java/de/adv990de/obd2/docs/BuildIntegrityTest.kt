@@ -32,14 +32,14 @@ class BuildIntegrityTest {
 
     @Test
     fun `the pinned checksum is the one of the distribution named in the URL`() {
-        // Gradle 9.8.2 (bin): offiziell von downloads.gradle.org/distributions/gradle-9.8.2-bin.zip.sha256 (frueher services.gradle.org,
+        // Gradle 9.9.3 (bin): offiziell von downloads.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256 (frueher services.gradle.org,
         // leitet um) und von gradle.org/release-checksums bestaetigt; der Wrapper hat die Distribution beim Laden gegen diese Summe
         // geprueft (das Archiv bleibt danach nicht liegen, ein eigener Hash waere ein zweiter Download). Wird die Version angehoben,
         // MUSS diese Zahl (und die Pruefsumme in den Properties) gemeinsam geaendert werden.
         val props = read("gradle/wrapper/gradle-wrapper.properties")
-        assertTrue("distributionUrl nennt 9.8.2-bin", props.contains("gradle-9.8.2-bin.zip"))
+        assertTrue("distributionUrl nennt 9.9.3-bin", props.contains("gradle-9.9.3-bin.zip"))
         assertTrue(
-            props.contains("distributionSha256Sum=21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607"),
+            props.contains("distributionSha256Sum=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b"),
         )
     }
 
