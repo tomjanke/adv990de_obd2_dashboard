@@ -46,7 +46,7 @@ class ReleaseDownloadDocsTest {
         }
         val short = text(ReadmeFiles.SHORT)
         assertTrue("Der englische Teil von README.md verlinkt $latestPage nicht", short.substringBefore("\n## Deutsch\n").contains("]($latestPage)"))
-        assertTrue("Der deutsche Teil von README.md verlinkt $latestPage nicht", short.substringAfter("\n## Deutsch\n").contains("]($latestPage)"))
+        assertTrue("Der deutsche Teil von README.md verlinkt $latestPage nicht", short.substringAfter("\n## Deutsch\n").substringBefore("\n## Español\n").contains("]($latestPage)"))
     }
 
     @Test
@@ -66,7 +66,7 @@ class ReleaseDownloadDocsTest {
     fun `the short README points to the download section of the matching language`() {
         val short = text(ReadmeFiles.SHORT)
         val english = short.substringBefore("\n## Deutsch\n")
-        val german = short.substringAfter("\n## Deutsch\n")
+        val german = short.substringAfter("\n## Deutsch\n").substringBefore("\n## Español\n")
         assertTrue("Der englische Teil von README.md verweist nicht auf #download", english.contains("](docs/README.en.md#download)"))
         assertTrue("Der deutsche Teil von README.md verweist nicht auf #herunterladen", german.contains("](docs/README.de.md#herunterladen)"))
     }

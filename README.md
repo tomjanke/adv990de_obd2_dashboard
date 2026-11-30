@@ -1,6 +1,6 @@
 # OBD Dashboard
 
-English first, deutsch darunter. · Detailed documentation / Ausführliche Dokumentation: [English](docs/README.en.md) · [Deutsch](docs/README.de.md)
+English first, deutsch darunter, español al final. · Detailed documentation / Ausführliche Dokumentation: [English](docs/README.en.md) · [Deutsch](docs/README.de.md) (no Spanish version / keine spanische Fassung)
 
 ## English
 
@@ -103,3 +103,56 @@ Gebraucht werden JDK 21 (JetBrains) und das Android SDK mit der Plattform 37 —
 - [Ausführliches README (Deutsch)](docs/README.de.md) · [Release Notes](RELEASE_NOTES.md)
 - [Mitwirken](CONTRIBUTING.md): Issues sind willkommen, Pull Requests nur nach Absprache im Issue · [Sicherheit](SECURITY.md) · [Verhaltenskodex](CODE_OF_CONDUCT.md)
 - Lizenz: Apache License 2.0 — [`LICENSE`](LICENSE), [`NOTICE`](NOTICE). Die Namen Dritter stehen nur beschreibend im Text.
+
+## Español
+
+*Esta parte es una traducción mía de la versión corta; no la ha revisado ninguna persona de lengua materna. La documentación detallada solo existe en inglés y alemán.*
+
+**OBD Dashboard** es una app de Android que muestra **datos de marcha y OBD** en directo como un panel en el teléfono. La escribí sobre todo para mi **KTM 990 Adventure** (de ahí el nombre del repositorio): los datos OBD llegan a través de un adaptador OBD2 compatible con ELM327 con **Bluetooth clásico (SPP)**; los datos de marcha (velocidad, altitud, pendiente, rumbo) vienen del GPS y del sensor de presión del teléfono. Quizá funcione con otros vehículos con OBD2 estándar, pero solo la he probado con esta moto.
+
+![Panel en directo](docs/images/es/dashboard.png)
+
+| | | |
+|---|---|---|
+| [![Detalles de un viaje con un código de avería y valores mín./máx.](docs/images/es/drives.png)](docs/images/es/drives.png) | [![Bitácora con mantenimiento según los kilómetros](docs/images/es/logbook.png)](docs/images/es/logbook.png) | [![Consumo](docs/images/es/fuel-consumption.png)](docs/images/es/fuel-consumption.png) |
+| [![Una ruta en el mapa](docs/images/es/tracks.png)](docs/images/es/tracks.png) | [![Seguir una ruta](docs/images/es/follow.png)](docs/images/es/follow.png) | [![Roadbook en el panel](docs/images/es/hud.png)](docs/images/es/hud.png) |
+
+App de depuración en un Pixel 8 Pro, en horizontal. **Los valores vienen del simulador de ECU integrado, de entradas de bitácora inventadas y de rutas inventadas, no de un vehículo.** Datos del mapa © colaboradores de OpenStreetMap.
+
+**Qué hace**
+
+- Panel en directo con mosaicos configurables (revoluciones, velocidad, temperaturas, voltaje), indicador virtual de marcha y de combustible, y datos de marcha del teléfono (velocidad GPS, altitud, pendiente, rumbo)
+- Lee códigos de avería (DTC) con descripción y guarda un historial local
+- Graba los viajes en el dispositivo, con exportación e importación en CSV
+- Graba rutas (importación y exportación GPX, puntos de referencia en el mapa, exportación de una sola ruta desde la lista), sigue una ruta con un aviso de roadbook para el próximo giro y la dibuja en un mapa que la app descarga de Protomaps (datos de OpenStreetMap) solo con Wi-Fi, cuando activas «Cargar mapas de los tracks» en los ajustes (por defecto: desactivado)
+- Bitácora de mantenimiento con análisis del consumo y avisos «vence en N km»
+- Alarmas de voltaje, temperatura del refrigerante y códigos de avería nuevos
+- En inglés, alemán y español; a partir de Android 8.0
+
+**Conviene saber**
+
+- **Solo lectura:** la app nunca escribe en el vehículo (modos OBD2 01, 02, 03, 07, 09): no borra averías ni codifica nada.
+- **Un proyecto de una sola persona,** desarrollado y probado con **una** KTM 990 Adventure y **un** adaptador (MWT_OBD2); otros vehículos y adaptadores no están probados. Los adaptadores que solo hablan BLE no funcionan.
+- **Creado con ayuda de IA:** la mayor parte del código, de las pruebas y de la documentación se escribió con Claude (Anthropic) en Claude Code. Los requisitos, las decisiones y las pruebas en la moto son míos. Las pruebas automáticas y las comprobaciones de la IA no sustituyen una revisión independiente del código.
+- **No usarla mientras se conduce.** La marcha, el combustible, la autonomía, la barra de temperatura del aceite y los vencimientos de mantenimiento son estimaciones, no mediciones.
+- **Sin garantía** (Apache License 2.0), uso bajo tu propia responsabilidad. Sin relación con ELM Electronics, KTM ni ningún otro fabricante de vehículos.
+- **Privacidad:** los viajes, las rutas (posiciones), la bitácora y los ajustes se quedan en el dispositivo mientras no los exportes. La app usa la red solo para la temperatura exterior opcional (ubicación redondeada enviada a Open-Meteo) y para los mapas de tus rutas (solo si lo activas en los ajustes, por defecto desactivado: los números de los mosaicos que toca una ruta van a Protomaps, solo con Wi-Fi); no envía informes de fallos si la app no se compiló con una clave de Sentry.
+
+**Descargar**
+
+El APK se publica como [GitHub release](https://github.com/tomjanke/adv990de_obd2_dashboard/releases/latest): `OBD-Dashboard.apk` con un archivo de suma de comprobación. Cómo instalarlo y comprobarlo: [README detallado (inglés)](docs/README.en.md#download).
+
+**Compilar**
+
+```bash
+./gradlew assembleDebug        # APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # pruebas JVM, sin dispositivo
+```
+
+Se necesita JDK 21 (JetBrains) y el SDK de Android con la plataforma 37; detalles en el [README detallado (inglés)](docs/README.en.md#build--run).
+
+**Más**
+
+- [README detallado (inglés)](docs/README.en.md) · [Notas de la versión](RELEASE_NOTES.md) (en inglés)
+- [Contribuir](CONTRIBUTING.md): los issues son bienvenidos, los pull requests solo tras acordarlo en un issue · [Seguridad](SECURITY.md) · [Código de conducta](CODE_OF_CONDUCT.md)
+- Licencia: Apache License 2.0, véanse [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE). Los nombres de terceros se usan solo de forma descriptiva.

@@ -106,7 +106,7 @@ class ReadmeFilesTest {
     fun `the short README repeats the warnings in both languages`() {
         val text = ReadmeFiles.read(SHORT)
         val english = text.substringBefore("\n## Deutsch\n")
-        val german = text.substringAfter("\n## Deutsch\n")
+        val german = text.substringAfter("\n## Deutsch\n").substringBefore("\n## Español\n")
         for (needle in listOf("Do not operate it while riding", "Read-only", "No warranty", "Apache License 2.0", "Not affiliated with ELM Electronics")) {
             assertTrue("Der englische Teil von README.md nennt '$needle' nicht", english.contains(needle))
         }
@@ -121,7 +121,7 @@ class ReadmeFilesTest {
         val short = ReadmeFiles.read(SHORT)
         val parts = mapOf(
             "Kurzfassung, englischer Teil" to (short.substringBefore("\n## Deutsch\n") to "Written with AI assistance"),
-            "Kurzfassung, deutscher Teil" to (short.substringAfter("\n## Deutsch\n") to "Mit KI-Hilfe entstanden"),
+            "Kurzfassung, deutscher Teil" to (short.substringAfter("\n## Deutsch\n").substringBefore("\n## Español\n") to "Mit KI-Hilfe entstanden"),
             "$EN" to (ReadmeFiles.read(EN) to "Written with AI assistance"),
             "$DE" to (ReadmeFiles.read(DE) to "Mit KI-Hilfe entstanden"),
         )
@@ -143,11 +143,33 @@ class ReadmeFilesTest {
     @Test
     fun `the short README links the files a visitor needs in both languages`() {
         val text = ReadmeFiles.read(SHORT)
-        val parts = mapOf("englisch" to text.substringBefore("\n## Deutsch\n"), "deutsch" to text.substringAfter("\n## Deutsch\n"))
+        val parts = mapOf("englisch" to text.substringBefore("\n## Deutsch\n"), "deutsch" to text.substringAfter("\n## Deutsch\n").substringBefore("\n## Español\n"))
         for (target in listOf("CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE", "NOTICE", "RELEASE_NOTES.md")) {
             for ((language, part) in parts) assertTrue("Der $language Teil von README.md verlinkt $target nicht", part.contains("]($target)"))
         }
         for ((language, part) in parts) assertTrue("Der $language Teil von README.md nennt den Bau-Befehl nicht", part.contains("./gradlew assembleDebug"))
+    }
+
+    @Test
+    fun `the short README has a Spanish part after the German one that carries the same warnings, links and facts`() {
+        val text = ReadmeFiles.read(SHORT)
+        val german = text.indexOf("\n## Deutsch\n")
+        val spanish = text.indexOf("\n## Español\n")
+        assertTrue("README.md hat den spanischen Teil nicht", spanish >= 0)
+        assertTrue("README.md: der spanische Teil muss nach dem deutschen stehen", german < spanish)
+        val part = text.substring(spanish)
+        for (needle in listOf("No usarla mientras se conduce", "Solo lectura", "Sin garantía", "Apache License 2.0", "Sin relación con ELM Electronics, KTM", "Creado con ayuda de IA", "Claude (Anthropic)", "KTM 990 Adventure", "./gradlew assembleDebug")) {
+            assertTrue("Der spanische Teil von README.md nennt '$needle' nicht", part.contains(needle))
+        }
+        for (target in listOf("CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE", "NOTICE", "RELEASE_NOTES.md", "docs/README.en.md#download", "docs/README.en.md#build--run")) {
+            assertTrue("Der spanische Teil von README.md verlinkt $target nicht", part.contains("]($target)"))
+        }
+        // Die Bilder des spanischen Teils sind die sieben der anderen Sprachen (docs/images/es).
+        for (name in listOf("dashboard", "drives", "logbook", "fuel-consumption", "tracks", "follow", "hud")) {
+            assertTrue("Der spanische Teil von README.md zeigt docs/images/es/$name.png nicht", part.contains("docs/images/es/$name.png"))
+        }
+        // Er sagt ehrlich, dass er eine ungegengelesene Uebersetzung ist und dass es kein ausfuehrliches spanisches README gibt.
+        assertTrue("Der spanische Teil nennt sich nicht als ungepruefte Uebersetzung", part.contains("no la ha revisado ninguna persona de lengua materna"))
     }
 
     // ── Alle drei ─────────────────────────────────────────────────────────

@@ -52,7 +52,7 @@ class ProjectNameTest {
     @Test
     fun `the READMEs say what the app is for - the KTM 990 Adventure of its author`() {
         val short = ReadmeFiles.read(ReadmeFiles.SHORT)
-        val parts = mapOf("englisch" to short.substringBefore("\n## Deutsch\n"), "deutsch" to short.substringAfter("\n## Deutsch\n"))
+        val parts = mapOf("englisch" to short.substringBefore("\n## Deutsch\n"), "deutsch" to short.substringAfter("\n## Deutsch\n").substringBefore("\n## Español\n"))
         for ((language, part) in parts) assertTrue("Der $language Teil von README.md nennt die KTM 990 Adventure nicht", part.contains("KTM 990 Adventure"))
         assertTrue("README.md (englisch) sagt nicht, dass es KTM nicht verbunden ist", parts.getValue("englisch").contains("Not affiliated with ELM Electronics, KTM"))
         assertTrue("README.md (deutsch) sagt nicht, dass es mit KTM nicht verbunden ist", parts.getValue("deutsch").contains("Keine Verbindung zu ELM Electronics, KTM"))
