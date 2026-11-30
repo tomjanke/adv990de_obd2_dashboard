@@ -2,449 +2,449 @@
 
 ## Version 1.52.1 (versionCode 188)
 
-**„Karten der Tracks laden“ ist jetzt standardmäßig aus: die App sendet nichts mehr an Protomaps, bis du den Schalter selbst einschaltest.**
+**"Load track maps" is now off by default: the app no longer sends anything to Protomaps until you switch it on yourself.**
 
-### Was sich ändert
+### What changes
 
-- **Standard aus (vorher an):** wer den Schalter (Einstellungen → Dashboard & Anzeige) nie bedient hat, hat ihn nach dem Update **aus**. Neue Tracks erscheinen dann ohne Karte („Karten laden ist aus“); der Knopf **„Karte laden“** in der Trackansicht lädt die Karte eines Tracks von Hand, nach einer Rückfrage, die nennt, was an Protomaps geht. Schon gespeicherte Karten bleiben und werden gezeichnet. Wer den Schalter schon einmal bedient hat, behält seinen Wert.
-- **Einschalten ist die Einwilligung:** die Beschreibung unter dem Schalter nennt jetzt „Aus (Standard)“, dass beim Einschalten die Nummern der Kartenkacheln deiner Tracks (grob die Gegend) an Protomaps gehen, und dass das Einschalten auch die Karten **aller** Tracks ohne Karte nachlädt — **das können mehrere GB sein** (nur im WLAN, eine Größe vorab gibt es nicht). Eine zusätzliche Rückfrage beim Einschalten gibt es nicht.
-- **Datenschutzerklärung der Website (1.9.1):** die Rechtsgrundlage für die Karten (Abschnitt 5.2) ist wieder die **Einwilligung** durch Einschalten (Art. 6 Abs. 1 lit. a) mit Widerruf per Schalter, statt „berechtigtes Interesse“; Tracks-Zeile und Funktionsliste sagen „standardmäßig aus“. **Der Wortlaut ist mein Entwurf, keine Rechtsberatung; Abschnitt 5.2 hat der Nutzer gegengelesen („passt“), Spanisch ist meine Übersetzung.**
-- **Test:** ein Logbuch-Test (`LogbookScreenDeviceTest`) scheiterte im Querformat, weil der Tipp auf den Papierkorb der untersten Zeile den „Eintrag“-Knopf traf; der Test schiebt die Liste jetzt bis ans Ende (derselbe Fehler wie bei 1.51.0 in einem Nachbartest). Die App war nicht betroffen.
-- **Geprüft:** JVM 4629 Tests (frisch, 0 Fehler), Geräte-Suite voll 1290 Tests im Querformat (1289 grün, 1 übersprungen: die Simulationsfahrt; ein roter Logbuch-Test, siehe oben, danach die Klasse 39 von 39 grün — **kein zweiter voller Geräte-Lauf**), Lint Debug und Release 0 Fehler (9 Hinweise auf neuere Versionen). Die zwei Tests, die den alten Standard festhielten, waren vor der Änderung rot.
-- **Nicht belegt:** der Schalter mit der Release-App von Hand und der WLAN-Wechsel mit einer echten Quelle; die Rechtsgrundlage ist nicht juristisch geprüft; die Protomaps-Nutzungsbedingungen sind weiter ungeklärt (die Support-Antwort steht aus).
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.52.0 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1), 40 Einstellungen im Paket, das Fahrzeug bleibt strikt lesend.
+- **Default off (before on):** if you never touched the switch (Settings → Dashboard & display), it is **off** after the update. New tracks then appear without a map ("Loading maps is off"); the button **"Load map"** in the track view loads the map of one track by hand, after a confirmation that names what goes to Protomaps. Maps already stored stay and are drawn. If you have operated the switch before, you keep your value.
+- **Switching on is the consent:** the description below the switch now says "Off (default)", that on switching on the numbers of the map tiles of your tracks (roughly the area) go to Protomaps, and that switching on also loads the maps of **all** tracks without a map afterwards — **this can be several GB** (Wi-Fi only, there is no size in advance). There is no additional confirmation when switching on.
+- **Website privacy policy (1.9.1):** the legal basis for the maps (section 5.2) is again **consent** by switching on (Art. 6(1)(a) GDPR) with withdrawal via the switch, instead of "legitimate interest"; the tracks row and the feature list say "off by default". **The wording is my draft, not legal advice; the project owner proofread section 5.2 ("fine"), Spanish is my translation.**
+- **Test:** a logbook test (`LogbookScreenDeviceTest`) failed in landscape because the tap on the trash can of the bottom row hit the "Entry" button; the test now scrolls the list to the end (the same bug as in 1.51.0 in a neighbouring test). The app was not affected.
+- **Checked:** JVM 4629 tests (fresh, 0 failures), device suite in full 1290 tests in landscape (1289 green, 1 skipped: the simulated ride; one red logbook test, see above, afterwards the class 39 of 39 green — **no second full device run**), lint debug and release 0 errors (9 notices about newer versions). The two tests that pinned the old default were red before the change.
+- **Not verified:** the switch with the release app by hand and the Wi-Fi change with a real source; the legal basis has not been checked legally; Protomaps' terms of use remain unclarified (the support reply is outstanding).
+- **Unchanged:** package ID and signing key (an update from 1.52.0 is possible), database v8, package format of the backup (format 1), 40 settings in the package, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.52.0 (versionCode 187)
 
-**Neuer Schalter „Karten der Tracks laden“ (Einstellungen → Dashboard & Anzeige, Standard an): aus heißt, dass nichts mehr an Protomaps geht.**
+**New switch "Load track maps" (Settings → Dashboard & display, default on): off means that nothing goes to Protomaps any more.**
 
-### Was sich ändert
+### What changes
 
-- **Der Schalter:** an = wie bisher, jeder fertige Track bekommt seine Karte von selbst, nur im WLAN. Aus = die App plant nichts mehr ein, weder beim Import noch beim Aufzeichnen noch beim Start; Tracks erscheinen ohne Karte. Der Zustand eines Tracks ohne Karte heißt dann „Karten laden ist aus“.
-- **Von Hand laden:** in der Trackansicht steht bei ausgeschaltetem Schalter der Knopf **„Karte laden“**. Er fragt vorher und nennt, was an Protomaps geht (die Nummern der Kartenkacheln, grob die Gegend); die Größe ist vorab nicht bekannt. Auch die Rückfrage von **„Karte aktualisieren“** nennt das jetzt.
-- **Beim Ausschalten:** vorhandene Karten bleiben und werden gezeichnet (der Speicher wird nicht freigegeben, löschen geht über das Löschen des Tracks). Selbst eingeplante Downloads (wartend oder laufend) werden abgebrochen, die Zwischendatei verschwindet; ein Download, den du selbst angestoßen hast, läuft weiter. Gescheiterte Versuche werden bei „aus“ auch beim nächsten WLAN nicht wiederholt.
-- **Beim Einschalten:** alle Tracks ohne Karte werden nachgeladen (nur im WLAN; bei vielen langen Tracks können das mehrere GB sein, eine Größe vorab gibt es nicht).
-- **Beim Start:** die App liest den Schalter, bevor sie einen Track einplant; vor dem Lesen startet nie ein Download.
-- **Sicherungspaket:** die Einstellung (`track_maps_enabled`) geht mit (40 Einstellungen); ein älteres Paket ohne sie lässt den Wert unverändert.
-- **Datenschutzerklärung der Website (1.9.0):** die Rechtsgrundlage ist jetzt „berechtigtes Interesse“ mit Widerspruch per Schalter statt „Einwilligung ohne Schalter“ — ein Schalter, der standardmäßig an ist, ist keine Einwilligung. **Der Wortlaut ist mein Entwurf, keine Rechtsberatung, vom Nutzer nicht gegengelesen; Spanisch ist meine Übersetzung.**
-- **Geprüft:** JVM 4629 Tests (frisch, 0 Fehler), Geräte-Suite voll 1290 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint Debug und Release 0 Fehler (9 Hinweise auf neuere Versionen); 14 Mutationsproben am Downloader, alle erkannt außer einer, die nicht prüfbar ist (ein Wettlauf von Millisekunden zwischen Abbrechen und Start des Jobs). Ein bestehender Test des Downloaders („ein Aktualisieren wird nicht doppelt eingeplant“) war selten instabil, weil `update` in einer eigenen Coroutine läuft; er wartet jetzt, bis alle Aufrufe angekommen sind.
-- **Nicht belegt:** Schalter und Abbrechen nie am echten WLAN-Wechsel und nie mit einer echten Quelle von Hand gesehen (Attrappen und Geräte-Tests); die Rechtsgrundlage ist nicht juristisch geprüft; die Protomaps-Nutzungsbedingungen sind weiter ungeklärt (der Schalter begrenzt nur die Menge).
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.51.0 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **The switch:** on = as before, every finished track gets its map by itself, on Wi-Fi only. Off = the app schedules nothing any more, neither on import nor on recording nor at start; tracks appear without a map. The state of a track without a map is then "Loading maps is off".
+- **Loading by hand:** in the track view, with the switch off, there is the button **"Load map"**. It asks beforehand and names what goes to Protomaps (the numbers of the map tiles, roughly the area); the size is not known in advance. The confirmation of **"Update map"** now says this too.
+- **When switching off:** existing maps stay and are drawn (storage is not freed, deleting works by deleting the track). Downloads scheduled by the app itself (waiting or running) are cancelled, the temporary file disappears; a download that you started yourself keeps running. Failed attempts are not retried at the next Wi-Fi while the switch is off.
+- **When switching on:** all tracks without a map are loaded afterwards (on Wi-Fi only; with many long tracks this can be several GB, there is no size in advance).
+- **At start:** the app reads the switch before it schedules any track; no download ever starts before the read.
+- **Backup package:** the setting (`track_maps_enabled`) goes along (40 settings); an older package without it leaves the value unchanged.
+- **Website privacy policy (1.9.0):** the legal basis is now "legitimate interest" with objection via the switch instead of "consent without a switch" — a switch that is on by default is not consent. **The wording is my draft, not legal advice, not proofread by the project owner; Spanish is my translation.**
+- **Checked:** JVM 4629 tests (fresh, 0 failures), device suite in full 1290 tests (0 failures, 1 skipped: the simulated ride), lint debug and release 0 errors (9 notices about newer versions); 14 mutation probes on the downloader, all detected except one that cannot be tested (a race of milliseconds between cancelling and starting the job). An existing test of the downloader ("an update is not scheduled twice") was rarely unstable because `update` runs in its own coroutine; it now waits until all calls have arrived.
+- **Not verified:** switch and cancelling never seen with a real Wi-Fi change and never by hand with a real source (stand-ins and device tests); the legal basis has not been checked legally; Protomaps' terms of use remain unclarified (the switch only limits the amount).
+- **Unchanged:** package ID and signing key (an update from 1.51.0 is possible), database v8, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 ## Version 1.51.0 (versionCode 186)
 
-**Jeder Track bekommt seine Karte von selbst (nur im WLAN), die Trackansicht zeigt ihre Größe und kann sie aktualisieren, und die Auswertung im Logbuch lässt sich auf 6 Monate, 1 Jahr oder 2 Jahre einschränken.**
+**Every track gets its map by itself (on Wi-Fi only), the track view shows its size and can update it, and the analysis in the logbook can be restricted to 6 months, 1 year or 2 years.**
 
-### Was sich ändert
+### What changes
 
-- **Karte je Track, ohne Einstellung:** sobald ein fertiger Track da ist (Import, Ende der Aufzeichnung, beim Start für Tracks ohne Karte), lädt die App seine Karte aus dem Tagesbuild der Protomaps-Basiskarte (Vektorkacheln mit OpenStreetMap-Daten) — **nur in einem nicht getakteten Netz (WLAN)**, ein Track nach dem anderen; ohne WLAN wartet er, und die Trackansicht sagt es. Die Karte enthält die Fläche der Trackansicht (Rechteck plus 30 % je Seite, mindestens 3 km) bis Zoom 12 und einen Korridor von ±1,5 km um die Linie in Zoom 13 bis 15; sie liegt als Datei im App-Speicher (`track_<id>.pmtiles`), wird mit dem Track gelöscht und gezeichnet wird **nur aus dieser Datei** (kein Nachladen beim Zoomen oder Verschieben, außerhalb des Geladenen wird die Karte gröber oder leer). **Die Einstellung „Karte“ und der Import einer Kartendatei entfallen;** eine früher eingespielte Datei wird beim Start gelöscht. Die Karte steht auch hinter der Linie der Mini-Karte im Roadbook-HUD.
-- **Neu im Netz:** erstmals gehen aus einem Track abgeleitete Angaben (die **Nummern der berührten Kacheln**, also grob die Gegend, nie die Punkte, Namen oder Zeiten) an einen Dritten (`build.protomaps.com`, über Cloudflare); der Abruf trägt als Kennung nur „OBDDashboard/Version“. Neue Berechtigung `ACCESS_NETWORK_STATE` (normal, kein Dialog): sie liest nur, ob das Netz „nicht getaktet“ ist. Es gibt dafür **keinen Schalter**; die Datenschutzerklärung und die READMEs nennen es.
-- **Kartendaten in der Trackansicht:** der neue Block zeigt die **Größe** der Karte auf dem Gerät und den Knopf **„Karte aktualisieren“**: nach einer Rückfrage und nur im WLAN lädt die App die Karte aus dem neuesten Stand neu; die bisherige Karte bleibt in Gebrauch, bis die neue fertig und geprüft ist, und bei einem Fehler (auch bei Verlust des Netzes) bleibt sie unverändert. Nach einem Fehler, der verschwinden kann, steht dort „Karte laden“.
-- **Zeitraum der Auswertung im Logbuch:** drei Chips unter „Auswertung“ und auf den Detailseiten schränken Karten, Diagramm und Kennzahlen (auch den Durchschnitt) für Tanken, Öl und Kühlflüssigkeit auf die letzten **6 Monate, 1 Jahr oder 2 Jahre** ein; nichts gewählt heißt alle Werte, ein Tipp auf den gewählten Chip hebt die Wahl auf. Es zählen die Intervalle, die im Zeitraum **abgeschlossen** wurden (der Bezugseintrag davor darf älter sein). Die Wahl gilt für das Logbuch und die Detailseiten gemeinsam und **nur, bis die App endet**; die Wartungsübersicht, die Liste und der Verbrauch an den Zeilen bleiben unberührt.
-- **Geprüft:** JVM 4608 Tests (frisch, 0 Fehler), Geräte-Suite voll 1288 Tests (ein Test der Logbuch-Liste schlug im vollen Lauf fehl — Eigenheit des Tests, der Tipp traf den „Eintrag“-Knopf; behoben, die Klasse danach 39 von 39 grün, kein zweiter voller Lauf), Lint (Debug und Release) ohne Fehler; Mutationsproben an beiden Funktionen und am Download, alle erkannt außer einer gleichwertigen.
-- **Nicht belegt:** ein Aktualisieren gegen die echte Quelle und der Verlust des WLANs mitten im Aktualisieren sind am Telefon nicht von Hand gesehen (nur mit Attrappen getestet); die Karte nie auf einer Fahrt; die Größen je Track nur für wenige Tracks gemessen (bei vielen langen Tracks kommen mehrere GB zusammen); die Quelle kann wegfallen oder der Abruf untersagt werden (die Nutzungsbedingungen von Protomaps für Fremd-Apps sind nicht geklärt, eine Anfrage ist gestellt, eine Antwort fehlt) — dann zeigen die Ansichten Tracks ohne Karte; ein Aktualisieren kann dieselbe Karte noch einmal laden, wenn der Stand der Quelle gleich geblieben ist.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.50.1 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1; die Kartendateien sind nicht darin), das Fahrzeug bleibt strikt lesend.
+- **A map per track, without a setting:** as soon as a finished track exists (import, end of recording, at start for tracks without a map), the app downloads its map from the daily build of the Protomaps basemap (vector tiles with OpenStreetMap data) — **only on an unmetered network (Wi-Fi)**, one track after the other; without Wi-Fi it waits, and the track view says so. The map contains the area of the track view (rectangle plus 30 % per side, at least 3 km) up to zoom 12 and a corridor of ±1.5 km around the line at zoom 13 to 15; it is stored as a file in app storage (`track_<id>.pmtiles`), deleted with the track, and drawing uses **only this file** (no reloading when zooming or panning; outside what has been loaded the map becomes coarser or empty). **The "Map" setting and importing a map file are removed;** a file imported earlier is deleted at start. The map also appears behind the line of the mini map in the roadbook HUD.
+- **New on the network:** for the first time, information derived from a track (the **numbers of the tiles touched**, i.e. roughly the area, never the points, names or times) goes to a third party (`build.protomaps.com`, via Cloudflare); the request carries only "OBDDashboard/version" as identifier. New permission `ACCESS_NETWORK_STATE` (normal, no dialog): it only reads whether the network is "unmetered". There is **no switch** for this; the privacy policy and the READMEs state it.
+- **Map data in the track view:** the new block shows the **size** of the map on the device and the button **"Update map"**: after a confirmation and only on Wi-Fi the app reloads the map from the latest state; the existing map stays in use until the new one is finished and checked, and on an error (including loss of the network) it stays unchanged. After an error that can go away, "Load map" appears there.
+- **Time range of the analysis in the logbook:** three chips under "Analysis" and on the detail pages restrict cards, chart and figures (including the average) for fuel, oil and coolant to the last **6 months, 1 year or 2 years**; nothing selected means all values, a tap on the selected chip clears the choice. The intervals that were **completed** within the period count (the reference entry before it may be older). The choice applies to the logbook and the detail pages together and **only until the app ends**; the maintenance overview, the list and the consumption on the rows are not affected.
+- **Checked:** JVM 4608 tests (fresh, 0 failures), device suite in full 1288 tests (one logbook list test failed in the full run — a quirk of the test, the tap hit the "Entry" button; fixed, the class then 39 of 39 green, no second full run), lint (debug and release) without errors; mutation probes on both functions and on the download, all detected except one equivalent.
+- **Not verified:** updating against the real source and loss of Wi-Fi in the middle of an update were not seen by hand on the phone (only tested with stand-ins); the map never on a ride; the sizes per track measured only for a few tracks (with many long tracks several GB add up); the source can disappear or the request can be prohibited (Protomaps' terms of use for third-party apps are not clarified, an enquiry has been sent, an answer is missing) — then the views show tracks without a map; an update can load the same map again if the state of the source has not changed.
+- **Unchanged:** package ID and signing key (an update from 1.50.1 is possible), database v8, package format of the backup (format 1; the map files are not in it), the vehicle stays strictly read-only.
 
 ---
 ## Version 1.50.1 (versionCode 185)
 
-**Wegpunkte lassen sich auf der Karte ein- und ausblenden, und ihre Namen erscheinen auch bei Tracks mit vielen Wegpunkten, sobald man hineinzoomt.**
+**Waypoints can be shown and hidden on the map, and their names also appear for tracks with many waypoints as soon as you zoom in.**
 
-### Was sich ändert
+### What changes
 
-- **Schalter für die Wegpunkte:** in der Ecke unten rechts des Karten-Bedienfelds (neben „Abwärts“) blendet ein 56-dp-Knopf die Rauten **und** ihre Namen aus und wieder ein. Er steht auf der Ansicht eines Tracks und auf der Nachfahren-Karte, aber nur bei einem Track mit Wegpunkten. Die Wahl übersteht eine Drehung, **nicht** das Schließen der Seite: beim nächsten Öffnen sind die Wegpunkte wieder da.
-- **Namen nach Wegpunkten im Bild:** bis 1.50.0 standen Namen nur, wenn der ganze Track höchstens 40 Wegpunkte hatte; bei mehr zeigte die Karte nur Rauten, auch wenn man weit hineingezoomt hatte (bei einer Testdatei mit 58 Wegpunkten im Kartenbereich eines Tracks fehlten sie, bei Tracks mit 36 und 7 standen sie). Jetzt zählt die Grenze 40 nur die Wegpunkte, die **im Bild** liegen: hineingezoomt stehen die Namen, im Überblick mit mehr als 40 im Bild bleiben es Rauten.
-- **Geprüft:** JVM 4501 Tests (frisch, 0 Fehler), Geräte-Suite voll 1273 Tests (ein Test aus dem Logbuch schlug im vollen Lauf einmal fehl und war einzeln zweimal grün, Ursache nicht gefunden), Lint (Debug und Release) ohne Fehler; vier Mutationsproben am Schalter und an der Namensregel, alle erkannt.
-- **Nicht belegt:** nie mit der echten Datei des Nutzers gesehen; bei 36 bis 40 Wegpunkten im Bild können sich Namen überdecken (keine Kollisionsvermeidung); die Wahl wird nicht dauerhaft gespeichert.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.50.0 ist möglich), Datenbank v8, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Switch for the waypoints:** in the bottom-right corner of the map control panel (next to "Down") a 56 dp button hides the diamonds **and** their names and shows them again. It appears on the view of a track and on the following map, but only for a track with waypoints. The choice survives a rotation, **not** closing the page: the next time it is opened the waypoints are back.
+- **Names by waypoints in view:** up to 1.50.0 names were only shown if the whole track had at most 40 waypoints; with more, the map showed only diamonds, even when zoomed in far (in a test file with 58 waypoints in one track's map area they were missing, with tracks of 36 and 7 they were shown). Now the limit of 40 counts only the waypoints that are **in view**: zoomed in the names appear, in an overview with more than 40 in view they stay diamonds.
+- **Checked:** JVM 4501 tests (fresh, 0 failures), device suite in full 1273 tests (one logbook test failed once in the full run and was green twice individually, cause not found), lint (debug and release) without errors; four mutation probes on the switch and on the name rule, all detected.
+- **Not verified:** never seen with the project owner's real file; with 36 to 40 waypoints in view names can overlap (no collision avoidance); the choice is not stored permanently.
+- **Unchanged:** package ID and signing key (an update from 1.50.0 is possible), database v8, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.50.0 (versionCode 184)
 
-**Ein einzelner Track lässt sich aus der Track-Liste exportieren, und die Wegpunkte einer GPX-Datei erscheinen als Punkte auf der Karte.**
+**A single track can be exported from the track list, and the waypoints of a GPX file appear as points on the map.**
 
-### Was sich ändert
+### What changes
 
-- **Einzelexport in der Track-Liste:** jede Zeile hat zwischen „Umbenennen“ und „Löschen“ das Symbol „Track exportieren“ (Pfeil nach unten) mit dem Menü „Als GPX speichern“ und „Als GPX teilen“ — **genau dieser eine Track**, nicht alle. Das Symbol ist gesperrt, solange ein Export läuft oder der Track keine Punkte hat. Alle Tracks auf einmal gibt es weiter nur als Teil „Tracks“ des Sicherungspakets.
-- **Wegpunkte aus GPX-Dateien:** ein `wpt` der Datei gehört beim Einlesen zu jedem Track, in dessen **Kartenbereich** er liegt (das Rechteck des Tracks plus ein Rand von mindestens 500 m, bei großen Tracks ein Zehntel der größeren Seite). Ein Wegpunkt außerhalb jedes Bereichs wird nicht übernommen; die Vorschau nennt beide Zahlen. Die Wegpunkte werden mit dem Track gespeichert (neue Tabelle, **Datenbank Version 8**) und mit ihm gelöscht.
-- **Anzeige:** in der Ansicht eines Tracks und auf der Nachfahren-Seite zeichnet die Karte die Wegpunkte als **Rauten**; bei höchstens 40 Wegpunkten steht der Name daneben. Das Roadbook-HUD zeigt sie nicht, und sie ändern weder die Linie noch das Nachfahren.
-- **GPX-Export und Sicherungspaket:** der Export eines Tracks schreibt seine Wegpunkte (`wpt`) vor die Spur; im Paket (`tracks.gpx`) steht jeder Wegpunkt einmal vor allen Spuren, beim Einlesen ordnet der Kartenbereich sie wieder zu.
-- **Geprüft:** JVM 4501 Tests (frisch, 0 Fehler), Geräte-Suite voll 1268 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler; 39 Mutationsproben an der neuen Logik (zwei gleichwertige, eine zuerst überlebende führte zu zwei zusätzlichen Tests).
-- **Nicht belegt:** nie mit einer GPX-Datei mit Wegpunkten eines fremden Programms (Garmin, Komoot) eingelesen und nie auf einer Fahrt gesehen; die 500 m, das Zehntel, die Rautengröße und die Grenzen 40 (Namen) und 2000 (gezeichnet) sind Schätzungen; Menü, Dateidialog und Teilen-Menü sind nicht von Hand bedient (Tests mit Attrappen).
-- **Wichtig beim Zurückgehen:** ein Update von 1.49.8 ist möglich (gleicher Schlüssel, die Daten bleiben); die Datenbank wird auf Version 8 angehoben, **ein älteres APK kann sie danach nicht mehr öffnen**. Kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Single export in the track list:** every row has, between "Rename" and "Delete", the icon "Export track" (arrow down) with the menu "Save as GPX" and "Share as GPX" — **exactly this one track**, not all. The icon is disabled while an export is running or the track has no points. All tracks at once are still only available as the "Tracks" part of the backup package.
+- **Waypoints from GPX files:** when importing, a `wpt` of the file belongs to every track in whose **map area** it lies (the track's rectangle plus a margin of at least 500 m, for large tracks a tenth of the longer side). A waypoint outside every area is not taken over; the preview shows both numbers. The waypoints are stored with the track (new table, **database version 8**) and deleted with it.
+- **Display:** in the view of a track and on the following page the map draws the waypoints as **diamonds**; with at most 40 waypoints the name is shown next to them. The roadbook HUD does not show them, and they change neither the line nor the following.
+- **GPX export and backup package:** exporting a track writes its waypoints (`wpt`) before the track segment; in the package (`tracks.gpx`) every waypoint appears once before all segments, and on import the map area assigns them again.
+- **Checked:** JVM 4501 tests (fresh, 0 failures), device suite in full 1268 tests (0 failures, 1 skipped: the simulated ride), lint (debug and release) without errors; 39 mutation probes on the new logic (two equivalent, one that survived at first led to two additional tests).
+- **Not verified:** never imported a GPX file with waypoints from third-party software (Garmin, Komoot) and never seen on a ride; the 500 m, the tenth, the diamond size and the limits 40 (names) and 2000 (drawn) are estimates; menu, file dialog and share sheet were not operated by hand (tests with stand-ins).
+- **Important when going back:** an update from 1.49.8 is possible (same key, the data stays); the database is raised to version 8, **an older APK can no longer open it afterwards**. No new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.49.8 (versionCode 183)
 
-**Nach dem Beenden der App führt eine neu gestartete App den alten Track nicht mehr weiter, und zwei Fehler sind behoben: ein endloser Ladekreis auf der Kartenseite und ein Absturz beim Einlesen einer Kartendatei.**
+**After the app is exited, a newly started app no longer continues the old track, and two bugs are fixed: an endless loading spinner on the map page and a crash when importing a map file.**
 
-### Was sich ändert
+### What changes
 
-- **Nachfahren endet mit der App:** die Nachfahren-Sitzung lebte nur im Arbeitsspeicher, aber so lange wie der Prozess; Android hält ihn nach „Beenden“ oder Wegwischen oft noch eine Weile, und eine neu gestartete App zeigte dann wieder den grünen Play-Knopf, den Track und das Roadbook-Hinweisfeld. Jetzt endet die Sitzung, wenn die Activity wirklich endet (nicht bei einer Drehung) und beim „Beenden“ im Hauptmenü, also unter denselben Bedingungen wie die OBD-Sitzung. „Trennen“ in den Einstellungen oder in der Benachrichtigung trennt nur den Adapter; ein laufendes Nachfahren bleibt.
-- **Kartenseite des Nachfahrens:** wurde das Nachfahren im Dashboard beendet, während die Kartenseite noch im gespeicherten Verlauf des Reiters „Fahrten“ lag, blieb dort ein endloser Ladekreis stehen. Jetzt schließt sich die Seite.
-- **Kartendatei einlesen:** wirft die gewählte Quelle beim Öffnen oder Lesen eine Laufzeit-Ausnahme (z. B. eine verweigerte Berechtigung), gilt die Datei als nicht lesbar, statt die App zu beenden; eine halb kopierte Datei bleibt nicht liegen.
-- **Geprüft:** JVM 4452 Tests (frisch, 0 Fehler), Geräte-Suite voll 1232 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler; Mutationsproben an der neuen Verdrahtung (drei erkannt, eine zu schwach gebaute Probe wurde durch eine bessere ersetzt und erkannt).
-- **Nicht belegt:** am Gerät nicht nachgestellt, dass der Prozess nach „Beenden“ weiterlebt; der Fehlerweg ist aus dem Code abgeleitet, die Verdrahtung der Activity ist nur durch einen Quelltext-Test belegt (die Activity lässt sich im Test nicht starten). Die beiden anderen Fehler stammen aus einer Durchsicht und sind nicht am Gerät ausgelöst worden.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.7 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Following ends with the app:** the following session lived only in memory, but for as long as the process; Android often keeps it alive for a while after "Exit" or swiping away, and a newly started app then showed the green play button, the track and the roadbook hint field again. Now the session ends when the activity really ends (not on a rotation) and on "Exit" in the main menu, i.e. under the same conditions as the OBD session. "Disconnect" in Settings or in the notification only disconnects the adapter; a running following stays.
+- **Map page of following:** if following was ended on the dashboard while the map page was still in the saved history of the "Drives" tab, an endless loading spinner remained there. Now the page closes.
+- **Importing a map file:** if the chosen source throws a runtime exception when opened or read (e.g. a denied permission), the file counts as unreadable instead of ending the app; a half-copied file is not left behind.
+- **Checked:** JVM 4452 tests (fresh, 0 failures), device suite in full 1232 tests (0 failures, 1 skipped: the simulated ride), lint (debug and release) without errors; mutation probes on the new wiring (three detected, one probe that was built too weakly was replaced by a better one and detected).
+- **Not verified:** not reproduced on the device that the process lives on after "Exit"; the failure path is derived from the code, the activity's wiring is only covered by a source-code test (the activity cannot be started in a test). The other two bugs come from a review and have not been triggered on the device.
+- **Unchanged:** package ID and signing key (an update from 1.49.7 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.49.7 (versionCode 182)
 
-**Ein Lesefehler der Einstellungen lässt die Zähler nicht mehr auf „nichts gespeichert“ zurückfallen, und die README-Bilder zeigen den aktuellen Stand.**
+**A read error of the settings no longer lets the counters fall back to "nothing stored", and the README images show the current state.**
 
-### Was sich ändert
+### What changes
 
-- **Tankzähler und Kilometerzähler des Logbuchs:** scheitert das Lesen der gespeicherten Einstellungen (ein Dateifehler), galt der Zähler bisher als „nichts gespeichert“ (0 bzw. kein Zähler); das nächste Schreiben hätte den echten Stand durch den kleinen neuen ersetzt. Jetzt gilt der Zähler dann als „nicht geladen“: es wird nichts geschrieben, die Kilometer davor werden mitgezählt, und die App liest alle 30 Sekunden neu. Alle übrigen Einstellungen lesen bei einem Fehler weiter als Standardwerte.
-- **README-Bilder:** sieben Bilder (Dashboard, Fahrten, Logbuch, Verbrauch, Tracks mit Karte, Nachfahren, Roadbook-Anzeige) mit erfundenen Daten; die Nachfahren- und die Roadbook-Ansicht sind Standbilder einer gestellten Fahrt, keine echte GPS-Position.
-- **Tests:** neue Tests für die Zählerfehler und für die Werte des Roadbook-Hinweises (Vorlauf, Verweildauer, Deckkraft, Pfad, Zusammenfassen, Sehne, Fenster); Mutationsproben an den Werten, eine gleichwertige Änderung bleibt.
-- **Geprüft:** JVM 4441 Tests (frisch, 0 Fehler), Geräte-Suite voll 1230 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler.
-- **Nicht belegt:** der Lesefehler lässt sich am Gerät nicht erzwingen, der Weg ist nur durch JVM-Tests mit einer werfenden Attrappe belegt; es gibt keine Log-Zeile dazu; die Werte des Roadbook-Hinweises sind weiter Schätzungen, nicht an einer Fahrt abgestimmt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.6 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Fuel counter and the logbook's kilometre counter:** if reading the stored settings fails (a file error), the counter used to count as "nothing stored" (0 or no counter); the next write would have replaced the real value with the small new one. Now the counter then counts as "not loaded": nothing is written, the kilometres in the meantime are counted along, and the app reads again every 30 seconds. All other settings still read as default values on an error.
+- **README images:** seven images (dashboard, drives, logbook, consumption, tracks with map, following, roadbook display) with invented data; the following and roadbook views are still images of a staged ride, not a real GPS position.
+- **Tests:** new tests for the counter errors and for the values of the roadbook hint (lead time, dwell time, opacity, path, merging, chord, window); mutation probes on the values, one equivalent change remains.
+- **Checked:** JVM 4441 tests (fresh, 0 failures), device suite in full 1230 tests (0 failures, 1 skipped: the simulated ride), lint (debug and release) without errors.
+- **Not verified:** the read error cannot be forced on the device, the path is only covered by JVM tests with a throwing stand-in; there is no log line for it; the values of the roadbook hint are still estimates, not tuned on a ride.
+- **Unchanged:** package ID and signing key (an update from 1.49.6 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.49.6 (versionCode 181)
 
-**Ein gespeicherter Trackname wird in der Trackliste nicht mehr stillschweigend abgeschnitten.**
+**A stored track name is no longer silently cut off in the track list.**
 
-### Was sich ändert
+### What changes
 
-- **Trackliste:** ein Name wie „2026-11-19 19:52 work2home“ passte im Hochformat nicht auf eine Zeile; die Zeile war auf eine Zeile begrenzt, und Compose brach an der Leerstelle um und ließ den Rest ohne Auslassungspunkte weg (sichtbar blieb nur „2026-11-19 19:52“, im Bearbeiten-Dialog stand der volle Name). Jetzt darf der Name zwei Zeilen belegen und endet bei Bedarf mit „…“.
-- **Titel der Track-Ansicht und der Nachfahren-Seite:** dasselbe Muster; der Name steht dort auf einer Zeile und endet bei Bedarf mit „…“.
-- **Geprüft:** drei neue Geräte-Tests lesen das Text-Layout (vor der Korrektur alle rot), JVM 4429 Tests (frisch, 0 Fehler), Geräte-Suite voll 1230 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler.
-- **Nicht belegt:** keine Mutationsproben; die Korrektur habe ich nicht in der Release-App gesehen (der Smoke-Test prüft die Liste nicht).
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.5 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Track list:** a name such as "2026-11-19 19:52 work2home" did not fit on one line in portrait; the row was limited to one line, and Compose wrapped at the space and dropped the rest without an ellipsis (only "2026-11-19 19:52" stayed visible, the edit dialog showed the full name). Now the name may take two lines and ends with "…" if needed.
+- **Title of the track view and the following page:** the same pattern; the name is on one line there and ends with "…" if needed.
+- **Checked:** three new device tests read the text layout (all red before the fix), JVM 4429 tests (fresh, 0 failures), device suite in full 1230 tests (0 failures, 1 skipped: the simulated ride), lint (debug and release) without errors.
+- **Not verified:** no mutation probes; I did not see the fix in the release app (the smoke test does not check the list).
+- **Unchanged:** package ID and signing key (an update from 1.49.5 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.49.5 (versionCode 180)
 
-**Nach einem unerwarteten Fehler der Abfrage beendet die App die Sitzung sauber, statt mit stehender Verbindung und laufendem Dienst nichts mehr zu tun.**
+**After an unexpected polling error the app ends the session cleanly, instead of doing nothing with the connection up and the service running.**
 
-### Was sich ändert
+### What changes
 
-- **Sitzung sauber beenden:** scheitert die Abfrage an einem unerwarteten Fehler (ein Netz für Programmfehler; ein Auslöser im Produktionscode ist nicht bekannt), trennt die App den Adapter selbst und beendet den Bedarf des Vordergrunddienstes für die OBD-Sitzung. Vorher blieb der Bluetooth-Link stehen, die Benachrichtigung sagte „zeichnet auf“, aber nichts las mehr und nichts verband neu, bis man von Hand trennte und verband. Eine laufende Streckenaufzeichnung hält den Dienst weiter.
-- **Kein Neuverbinden:** ein Fehler, der jedes Mal auftritt, liefe sonst in eine Schleife aus Verbinden und Scheitern (jede Runde eine neue Fahrt). Der Fehlertext bleibt auf dem Dashboard stehen; das App-Log nennt den Vorgang. Danach verbindest du wie nach jedem Fehler von Hand.
-- **Geprüft:** JVM 4429 Tests (frisch, 0 Fehler), Geräte-Suite voll 1227 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler; drei Mutationsproben an der neuen Logik erkannt.
-- **Nicht belegt:** am Gerät nie ausgelöst, weil der Fehler im Produktionscode nicht erreichbar ist; der Weg ist nur durch JVM-Tests mit einer Attrappe der Pipeline belegt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.4 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt rein lesend.
+- **End the session cleanly:** if polling fails with an unexpected error (a safety net for programming errors; no trigger in production code is known), the app disconnects the adapter itself and ends the foreground service's need for the OBD session. Before, the Bluetooth link stayed up, the notification said "recording", but nothing was reading and nothing reconnected until you disconnected and connected by hand. A running track recording keeps the service alive.
+- **No reconnecting:** an error that occurs every time would otherwise end in a loop of connecting and failing (a new drive each round). The error text stays on the dashboard; the app log names the event. Afterwards you connect by hand as after any error.
+- **Checked:** JVM 4429 tests (fresh, 0 failures), device suite in full 1227 tests (0 failures, 1 skipped: the simulated ride), lint (debug and release) without errors; three mutation probes on the new logic detected.
+- **Not verified:** never triggered on the device, because the error cannot be reached in production code; the path is only covered by JVM tests with a stand-in for the pipeline.
+- **Unchanged:** package ID and signing key (an update from 1.49.4 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.49.4 (versionCode 179)
 
-**Das Roadbook beim Nachfahren kommt früher, geht am Scheitelpunkt und zeigt auch leichtere Richtungsänderungen; ein umbenannter Track zeigt sofort den neuen Namen; der Karten-Dialog zeigt im Querformat die Quellenangabe.**
+**The roadbook while following appears earlier, goes at the apex and also shows slighter changes of direction; a renamed track shows its new name immediately; the map dialog shows the attribution in landscape.**
 
-### Was sich ändert
+### What changes
 
-- **HUD früher:** die Anzeige erscheint früher vor einer Richtungsänderung — Vorlaufzeit 12 → 18 s, Mindestabstand 150 → 200 m, Höchstabstand 800 → 1000 m (bei 80 km/h rund 400 statt 267 m).
-- **HUD geht am Scheitelpunkt:** vorher blieb es bis 15 m hinter dem Ende der Kurve mit „0 m“ stehen, jetzt verschwindet es, sobald die Entfernung 0 m erreicht; liegt die nächste Richtungsänderung in Reichweite, übernimmt sie sofort.
-- **Auch schwächere Richtungsänderungen:** die Erkennung greift ab 30° statt 40°; die Stufen der Empfindlichkeit sind 90° („Nur scharfe“), **40°** („Standard“, vorher 60°) und **30°** („Auch leichte“, vorher 40°). Das gilt auch für alle, die die Einstellung nie verstellt haben. Auf Landstraßen mit vielen leichten Bögen löst die Anzeige jetzt öfter aus; „Nur scharfe“ bleibt dagegen. **Die Zahlen sind Schätzungen nach einer Fahrt, nicht an weiteren Fahrten abgestimmt.**
-- **Umbenannte Tracks sofort sichtbar:** die Nachfahren-Sitzung las den Namen nur beim Start und behielt ihn bis zum Neustart der App (Kartenseite und Dialog „Nachfahren beenden“ zeigten den alten Namen). Jetzt folgt der Name der Datenbank; die Positionsverfolgung und das HUD beginnen durch ein Umbenennen nicht neu.
-- **Karten-Dialog im Querformat (Fehler seit 1.49.0):** die Quellenangabe „© OpenStreetMap-Mitwirkende“ war im Dialog der Kartendatei bei geringer Höhe abgeschnitten (der Text scrollte nicht). Der Inhalt scrollt jetzt.
-- **Geräte-Tests:** ein Wachhund bricht einen hängenden Test nach 300 s mit Thread-Dump ab; ein Test, der in vollen Läufen hing, ist je Ausrichtung geteilt (nur Tests, keine Änderung der App).
-- **Geprüft:** JVM 4424 Tests (frisch, 0 Fehler), Geräte-Suite voll 1227 Tests (0 Fehler, 1 übersprungen: die Simulationsfahrt), Lint (Debug und Release) ohne Fehler; die Umbenennen-Tests waren gegen den alten Stand rot.
-- **Nicht belegt:** nie auf einer Fahrt mit den neuen Werten gesehen, kein Mutationslauf für die neuen Werte; ob 18 s Vorlauf und 30°/40° passen, zeigt eine Fahrt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.3 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **HUD earlier:** the display appears earlier before a change of direction — lead time 12 → 18 s, minimum distance 150 → 200 m, maximum distance 800 → 1000 m (at 80 km/h about 400 instead of 267 m).
+- **HUD goes at the apex:** before, it stayed with "0 m" until 15 m behind the end of the bend; now it disappears as soon as the distance reaches 0 m; if the next change of direction is within reach, it takes over immediately.
+- **Slighter changes of direction too:** detection starts at 30° instead of 40°; the sensitivity levels are 90° ("Sharp only"), **40°** ("Default", before 60°) and **30°** ("Slight too", before 40°). This also applies to everyone who never changed the setting. On country roads with many slight bends the display now triggers more often; "Sharp only" remains as the counter-measure. **The numbers are estimates after one ride, not tuned on further rides.**
+- **Renamed tracks visible immediately:** the following session read the name only at start and kept it until the app was restarted (map page and the "End following" dialog showed the old name). Now the name follows the database; position tracking and the HUD do not start over because of a rename.
+- **Map dialog in landscape (bug since 1.49.0):** the attribution "© OpenStreetMap contributors" was cut off in the map file dialog at low height (the text did not scroll). The content now scrolls.
+- **Device tests:** a watchdog aborts a hanging test after 300 s with a thread dump; a test that hung in full runs is split per orientation (tests only, no change to the app).
+- **Checked:** JVM 4424 tests (fresh, 0 failures), device suite in full 1227 tests (0 failures, 1 skipped: the simulated ride), lint (debug and release) without errors; the rename tests were red against the old state.
+- **Not verified:** never seen on a ride with the new values, no mutation run for the new values; whether 18 s lead time and 30°/40° fit will be shown by a ride.
+- **Unchanged:** package ID and signing key (an update from 1.49.3 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 ## Version 1.49.3 (versionCode 178)
 
-**Neu: die Mini-Karte des Roadbook-HUD zeigt die Karte.**
+**New: the roadbook HUD's mini map shows the map.**
 
-### Was sich ändert
+### What changes
 
-- **Karte hinter der Linie:** solange ein Track nachgefahren wird, zeichnet die Mini-Karte des Roadbooks im Dashboard (volle Fassung; die kleine auf der Nachfahren-Seite hat keine Mini-Karte) die Kacheln der eingespielten Kartendatei hinter ihrer Linie: Wald, Wiese, Wasser und Straßen, gedämpft (keine Wege und Äcker), auf dem Grund des HUD. Kacheln und Linie liegen deckungsgleich, die Karte dreht sich mit dem Kurs und gleitet wie die Linie von einem Fix zum nächsten. Ohne eingespielte Karte sieht das HUD aus wie vorher; die Ablage der Kacheln gibt es nur, solange nachgefahren wird.
-- **Bildzeiten gemessen** (Debug-Build, Pixel 8 Pro, quer, simulierte Fahrt über der echten Frankfurt-Datei, rund 14 000 Bilder): Median 8 statt 6 ms, 99. Perzentil 22 statt 21 ms, ruckelnde Bilder 0,78 % statt 0,80 %. Ein Zwischenspeicher je Kachel ist dafür nicht nötig.
-- **Geprüft:** JVM 4419 Tests (6 neu), Geräte-Tests (2 neu); 9 Mutationsproben, alle erkannt. Die volle Geräte-Suite lief nicht in einem Stück durch: ein Test hing im großen Lauf (derselbe wie schon bei 1.49.2, einzeln grün, Ursache offen), ein anderer war einmal rot (einzeln grün).
-- **Nicht belegt:** nie im Release-Build und nie auf einer Fahrt gesehen, kein echtes GPS; die Straßen sind in der HUD-Palette dünn und dunkel — ob sie am Lenker lesbar sind, zeigt eine Fahrt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.2 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend. Das Herunterladen von Kacheln je Track gibt es weiterhin nicht.
+- **Map behind the line:** while a track is being followed, the roadbook's mini map on the dashboard (full version; the small one on the following page has no mini map) draws the tiles of the imported map file behind its line: forest, meadow, water and roads, muted (no ways and farmland), on the HUD background. Tiles and line coincide exactly, the map rotates with the heading and glides like the line from one fix to the next. Without an imported map the HUD looks as before; the tile cache only exists while a track is being followed.
+- **Frame times measured** (debug build, Pixel 8 Pro, landscape, simulated ride over the real Frankfurt file, about 14,000 frames): median 8 instead of 6 ms, 99th percentile 22 instead of 21 ms, janky frames 0.78 % instead of 0.80 %. A per-tile cache is not needed for this.
+- **Checked:** JVM 4419 tests (6 new), device tests (2 new); 9 mutation probes, all detected. The full device suite did not run through in one piece: one test hung in the big run (the same as with 1.49.2, green individually, cause open), another was red once (green individually).
+- **Not verified:** never seen in the release build and never on a ride, no real GPS; the roads are thin and dark in the HUD palette — whether they are legible on the handlebars will be shown by a ride.
+- **Unchanged:** package ID and signing key (an update from 1.49.2 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only. Downloading tiles per track still does not exist.
 
 ---
 
 ## Version 1.49.2 (versionCode 177)
 
-**Neu: eine Statuszeile beim Nachfahren — in der Mitte der Statuszeile während der Fahrt.**
+**New: a status line while following — in the middle of the status row while riding.**
 
-### Was sich ändert
+### What changes
 
-- **Statuszeile in der Mitte:** wenn das Hauptmenü während der Fahrt durch die Statuszeile ersetzt ist (Einstellung „Navigationsleiste beim Fahren ausblenden“ an, in Bewegung) und ein Track nachgefahren wird, steht **zwischen Datum/Uhrzeit und Temperatur**, wie es um den Track steht — auch wenn gerade kein Roadbook-HUD zu sehen ist: „Auf dem Track · 12,4 km“ (Rest bis zum Ziel, unter 1 km in Metern auf 5 m gerundet), „Abseits · 85 m“ (Abstand zum Track, in der Warnfarbe), „Ziel erreicht“ (weniger als 20 m Rest), „Track: warte auf GPS“ oder „Track: kein Standort“. Anlass: eine Fahrt, bei der das Nachfahren erst nach einigen hundert Metern gestartet wurde und das HUD ausblieb — das HUD erscheint nur, wenn eine Richtungsänderung in Reichweite ist, und sonst gab es keine Rückmeldung, ob das Nachfahren überhaupt läuft.
-- **Schwellen:** „Auf dem Track“ gilt bis 20 m Abstand und endet erst über 30 m; wer abseits ist, ist erst bei 20 m oder weniger wieder auf dem Track. Die Totzone verhindert Flackern, weil ein GPS-Fix um 5 bis 15 m schwankt (10 m hätte bei jedem Fix gewechselt). **Die Zahlen sind Schätzungen, nicht an Fahrten abgestimmt.**
-- **Nur im Querformat:** die Zeile erscheint ab einer Breite von 720 dp. Im Hochformat (448 dp) bleiben neben Datum und Temperatur nur rund 62 dp frei, dort entfällt die Anzeige.
-- **Datenschutz unverändert:** die Position wird dafür nur gelesen, solange die Zeile zu sehen ist (die Ortung der Nachfahren-Sitzung läuft nur bei sichtbarer App), und weder gespeichert noch protokolliert (ein Quelltext-Test hält fest, dass die Statuszeile nichts loggt).
-- **Texte** in Deutsch, Englisch und Spanisch (Spanisch ist meine Übersetzung, nicht gegengelesen).
-- **Geprüft:** JVM 4413 Tests (33 neu), Geräte-Suite voll, Lint ohne Fehler; 21 Mutationsproben an Regel, Formatierung, ViewModel, Zeile und Verdrahtung, alle erkannt (zwei erst nach Schärfung der Tests für große Systemschrift und Auslassung).
-- **Nicht belegt:** nie auf einer Fahrt und mit keinem echten GPS-Fix gesehen; die Zeile habe ich nur als gerenderte Vorschau und in Geräte-Tests (mit erzwungener Breite) gesehen, nicht im Querformat am Gerät; ob 20 und 30 m passen, zeigt eine Fahrt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.1 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Status line in the middle:** when the main menu is replaced by the status row while riding (setting "Hide navigation bar while driving" on, in motion) and a track is being followed, it shows **between date/time and temperature** how things stand with the track — even when no roadbook HUD is visible at the moment: "On the track · 12.4 km" (remainder to the finish, below 1 km in metres rounded to 5 m), "Off track · 85 m" (distance to the track, in the warning colour), "Finish reached" (less than 20 m remaining), "Track: waiting for GPS" or "Track: no location". Reason: a ride where following was started only after a few hundred metres and the HUD did not appear — the HUD only appears when a change of direction is within reach, and otherwise there was no feedback at all on whether following was running.
+- **Thresholds:** "On the track" applies up to 20 m distance and only ends above 30 m; whoever is off the track is back on it only at 20 m or less. The dead zone prevents flicker, because a GPS fix varies by 5 to 15 m (10 m would have switched at every fix). **The numbers are estimates, not tuned on rides.**
+- **Landscape only:** the line appears from a width of 720 dp. In portrait (448 dp) only about 62 dp remain free next to date and temperature, so the display is omitted there.
+- **Privacy unchanged:** the position is only read for this while the line is visible (positioning for the following session only runs while the app is visible), and is neither stored nor logged (a source-code test ensures the status line logs nothing).
+- **Texts** in German, English and Spanish (Spanish is my translation, not proofread).
+- **Checked:** JVM 4413 tests (33 new), device suite in full, lint without errors; 21 mutation probes on rule, formatting, ViewModel, row and wiring, all detected (two only after sharpening the tests for large system font and ellipsis).
+- **Not verified:** never seen on a ride and with no real GPS fix; I only saw the line as a rendered preview and in device tests (with a forced width), not in landscape on the device; whether 20 and 30 m fit will be shown by a ride.
+- **Unchanged:** package ID and signing key (an update from 1.49.1 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.49.1 (versionCode 176)
 
-**Behoben: die Karte erschien in der Ansicht eines Tracks nicht; dazu zwei Fehler, die erst eine echte Kartendatei zeigte.**
+**Fixed: the map did not appear in the view of a track; plus two bugs that only a real map file revealed.**
 
-### Was sich ändert
+### What changes
 
-- **Ansicht eines Tracks zeigt die Karte:** in 1.49.0 holte die Ansicht die Karte, gab sie aber nie an die Zeichnung weiter — nur die Nachfahren-Seite zeigte sie. Die Geräte-Tests der Teile waren grün, der Fehler fiel erst beim Ansehen am Pixel mit einer echten Karte auf. Neu: ein Quelltext-Test, der die Durchreichung von der Seite bis zur Zeichnung festhält (beide Seiten), und ein Geräte-Test an der Ansicht.
-- **Einspielen beim ersten Mal:** die Prüfung des freien Platzes lief, bevor der Kartenordner existierte, und `File.usableSpace` meldet dann 0 — das erste Einspielen jeder Datei scheiterte mit „Nicht genug Platz“. Der Ordner wird jetzt vorher angelegt (neuer Test mit dem echten Wert).
-- **Flüsse und verkehrsberuhigte Straßen:** in einer echten Protomaps-Datei steht die Art eines Wasserlaufs in `kind` (nicht `kind_detail`, wie die Doku nahelegte): Flüsse und Kanäle wurden nicht gezeichnet; verkehrsberuhigte Straßen (`other`/`living_street`) fehlten. Beides wird jetzt gezeichnet.
-- **Mit echter Datei gesehen und gemessen:** ein Ausschnitt des Protomaps-Tagesbuilds vom 21.11.2026 (Raum Frankfurt, 32 MB, 1687 Kacheln, Stufen 0 bis 15) wird gelesen und gezeichnet (Wald, Wasser, Wege; Hell und Dunkel; vom Überblick bis 50 m Maßstab). Bildzeiten in der **Debug**-Variante am Pixel 8 Pro beim Verschieben der Ansicht (`dumpsys gfxinfo`, rund 730 Bilder): **mit Karte** 3,2 % ruckelnde Bilder, Median 12 ms, 90. Perzentil 18 ms, 99. Perzentil 23 ms (GPU 5/9/14 ms); **ohne Karte** 0,3 %, Median 9 ms, 99. Perzentil 14 ms (GPU 3/4/4 ms). Die Karte kostet beim Verschieben also rund 3 ms im Median und rund 9 ms im schlechtesten Prozent; in der Release-Variante und auf einer Fahrt nicht gemessen.
-- **Geprüft:** JVM 4380 Tests, Geräte-Suite voll, Lint ohne Fehler.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.49.0 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz, keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **The track view shows the map:** in 1.49.0 the view fetched the map but never passed it on to the drawing — only the following page showed it. The device tests of the parts were green; the bug only showed when looking at it on the Pixel with a real map. New: a source-code test that pins the hand-over from the page to the drawing (both pages), and a device test on the view.
+- **Importing the first time:** the check for free space ran before the map folder existed, and `File.usableSpace` then reports 0 — the first import of any file failed with "Not enough space". The folder is now created beforehand (new test with the real value).
+- **Rivers and living streets:** in a real Protomaps file the kind of a watercourse is in `kind` (not `kind_detail`, as the documentation suggested): rivers and canals were not drawn; living streets (`other`/`living_street`) were missing. Both are now drawn.
+- **Seen and measured with a real file:** an excerpt of the Protomaps daily build of 21 Nov 2026 (Frankfurt area, 32 MB, 1687 tiles, levels 0 to 15) is read and drawn (forest, water, ways; light and dark; from the overview down to a 50 m scale). Frame times in the **debug** variant on the Pixel 8 Pro while panning the view (`dumpsys gfxinfo`, about 730 frames): **with map** 3.2 % janky frames, median 12 ms, 90th percentile 18 ms, 99th percentile 23 ms (GPU 5/9/14 ms); **without map** 0.3 %, median 9 ms, 99th percentile 14 ms (GPU 3/4/4 ms). So the map costs about 3 ms at the median and about 9 ms in the worst percent while panning; not measured in the release variant or on a ride.
+- **Checked:** JVM 4380 tests, device suite in full, lint without errors.
+- **Unchanged:** package ID and signing key (an update from 1.49.0 is possible), database v7, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.49.0 (versionCode 175)
 
-**Neu: Karte hinter dem Track — aus einer Datei auf dem Telefon.**
+**New: a map behind the track — from a file on the phone.**
 
-### Was sich ändert
+### What changes
 
-- **Kartendatei einspielen:** Einstellungen → Gruppe „Karte“ → „Kartendatei“. Die App liest eine **PMTiles-Datei** (Version 3, Vektorkacheln im Schema der Protomaps-Basiskarte, OpenStreetMap-Daten; Kacheln ohne Packung oder mit gzip; höchstens 8 GiB). Sie wird in den App-Speicher kopiert und geprüft; eine falsche oder kaputte Datei lässt die bisherige Karte stehen und nennt den Grund. Die Zeile zeigt Name, Ausdehnung, Zoomstufen und Größe, „Andere Datei wählen“ und „Entfernen“ (mit Rückfrage). **Es wird nichts heruntergeladen, die App nutzt dafür kein Netz.**
-- **Kartenebene:** die Ansicht eines Tracks und die Nachfahren-Seite zeichnen **hinter der Linie** Wald, Wiese, Acker, Gebüsch, Wasser und Wege (Straßen nach Klassen, Feldwege, Pfade, Bahn); Gebäude, Namen und Grenzen nicht. Die Farben leiten sich aus dem Farbschema ab (Kontrast zum Grund, die Linie bleibt die klarste Form). Zoom, Verschieben und „Fahrtrichtung oben“ gelten für die Karte mit. Liegt der Track außerhalb der Datei, steht „Die Karte deckt diesen Track nicht ab“, sonst „© OpenStreetMap-Mitwirkende“.
-- **Ohne Datei** zeichnen die Ansichten wie vorher. Die Kartendatei ist **nicht** im Sicherungspaket.
-- **Geprüft:** JVM 4374 Tests, Geräte-Suite voll 1201 Tests (Pixel 8 Pro, Hochformat; ein Test war vom Querformat abhängig, im Test behoben), Lint ohne Fehler. Die Karte ist **nur gegen eine kleine erfundene Testdatei** gezeichnet (Wald, Wasser und Straße als Bildpunkte gelesen), die Bausteine (PMTiles-Leser, Kachel-Dekoder, Stil) mit Mutationsproben.
-- **Nicht belegt:** nie mit einer echten Kartendatei und nie auf einer Fahrt; die Zeichenzeit ist auf dem Pixel nicht gemessen; Farben und Kontrastziele sind Schätzungen; die Namen der Schichten stammen aus der Dokumentation der Protomaps-Karten, nicht aus einer geprüften Datei.
-- **Noch nicht da:** die Karte im HUD des Dashboards und das Herunterladen von Kacheln je Track.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.48.2 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), kein neues Netz und keine neue Berechtigung, das Fahrzeug bleibt strikt lesend.
+- **Importing a map file:** Settings → "Map" group → "Map file". The app reads a **PMTiles file** (version 3, vector tiles in the schema of the Protomaps basemap, OpenStreetMap data; tiles uncompressed or gzip; at most 8 GiB). It is copied into app storage and checked; a wrong or broken file leaves the existing map in place and names the reason. The row shows name, extent, zoom levels and size, "Choose another file" and "Remove" (with confirmation). **Nothing is downloaded, the app uses no network for this.**
+- **Map layer:** the view of a track and the following page draw **behind the line** forest, meadow, farmland, scrub, water and ways (roads by class, tracks, paths, railway); buildings, names and borders are not drawn. The colours are derived from the colour scheme (contrast to the background, the line stays the clearest shape). Zoom, panning and "Heading up" apply to the map as well. If the track lies outside the file, it says "The map does not cover this track", otherwise "© OpenStreetMap contributors".
+- **Without a file** the views draw as before. The map file is **not** in the backup package.
+- **Checked:** JVM 4374 tests, device suite in full 1201 tests (Pixel 8 Pro, portrait; one test depended on landscape, fixed in the test), lint without errors. The map has been drawn **only against a small invented test file** (forest, water and road read as pixels), the building blocks (PMTiles reader, tile decoder, style) with mutation probes.
+- **Not verified:** never with a real map file and never on a ride; drawing time has not been measured on the Pixel; colours and contrast targets are estimates; the layer names come from the documentation of the Protomaps maps, not from a checked file.
+- **Not there yet:** the map in the dashboard's HUD and downloading tiles per track.
+- **Unchanged:** package ID and signing key (an update from 1.48.2 is possible), database v7, package format of the backup (format 1), no new network use and no new permission, the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.48.2 (versionCode 174)
 
-**Verbessert: Das Roadbook-HUD ist doppelt so hoch und im Querformat 30 % breiter; Pfeil, Karte und Schrift wachsen mit.**
+**Improved: The roadbook HUD is twice as high and 30 % wider in landscape; arrow, map and text grow with it.**
 
-### Was sich ändert
+### What changes
 
-- **Größer:** im Querformat 624 dp breit (vorher 480) und so hoch, wie die Fläche über dem Hauptmenü es zulässt (rund 220 dp, vorher 120); im Hochformat rund 212 dp hoch (vorher 106), dort bleibt es über die volle Breite. Der Pfeil ist 128 dp groß (vorher 72), die Karte im Querformat 240 × 222 dp (vorher 160 × 102), im Hochformat 150 × 194 dp.
-- **Schrift und Karte wachsen mit:** die Entfernung steht in 44 sp (Querformat; vorher 24 sp) und schrumpft bei langen Werten wie „1,2 km“, die Zeile „danach …“ ist größer, Linien, Scheitelpunkt und Positionspfeil der Karte sind entsprechend dicker.
-- **Preis:** solange das HUD steht, deckt es im Querformat die ganze obere Fläche mit den Kachelwerten und der Tankzeile ab, im Hochformat die obere Kachelreihe. Es erscheint nur kurz vor einer Richtungsänderung. Die Beschriftung leerer Kacheln kann durch die halbtransparente Fläche (92 %) schwach durchscheinen.
-- **Geprüft:** JVM 4178 Tests, Geräte-Suite voll 1188 Tests (Pixel 8 Pro, Querformat), davon ein Lauf mit einem Fehler in einem Einstellungs-Test (Platz im Querformat, im Test behoben, Klasse 23/23). Neuer Test: Entfernung, „danach …“ und Karte bleiben im breiten HUD auseinander und werden nicht abgeschnitten.
-- **Nicht gesehen:** nie mit einem echten GPS-Fix und nie auf einer Fahrt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.48.1 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Larger:** in landscape 624 dp wide (before 480) and as high as the area above the main menu allows (about 220 dp, before 120); in portrait about 212 dp high (before 106), where it stays across the full width. The arrow is 128 dp (before 72), the map in landscape 240 × 222 dp (before 160 × 102), in portrait 150 × 194 dp.
+- **Text and map grow with it:** the distance is shown at 44 sp (landscape; before 24 sp) and shrinks for long values such as "1.2 km", the "then …" line is larger, lines, apex and position arrow of the map are correspondingly thicker.
+- **Price:** while the HUD is shown, in landscape it covers the whole upper area with the tile values and the fuel row, in portrait the upper tile row. It only appears briefly before a change of direction. The labels of empty tiles may show faintly through the semi-transparent surface (92 %).
+- **Checked:** JVM 4178 tests, device suite 1188 tests in full (Pixel 8 Pro, landscape), one run of which had an error in a settings test (space in landscape, fixed in the test, class 23/23). New test: distance, "then …" and map stay apart in the wide HUD and are not cut off.
+- **Not seen:** never with a real GPS fix and never on a ride.
+- **Unchanged:** package ID and signing key (an update from 1.48.1 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.48.1 (versionCode 173)
 
-**Verbessert: Das Roadbook-HUD ist größer, die Karte zeigt die Strecke voraus, und das Ein- und Ausblenden ist weich.**
+**Improved: The roadbook HUD is larger, the map shows the route ahead, and fading in and out is smooth.**
 
-### Was sich ändert
+### What changes
 
-- **Größer:** im Hochformat rund 106 dp hoch (Karte 144 × 88 dp, Pfeil 64 dp), im Querformat rund 120 dp (Karte 160 × 102 dp, Pfeil 72 dp, 480 dp breit). Es reicht damit knapp in die Wertzeile der oberen Kacheln, die Ziffern bleiben frei (gerechnet, auf der echten Querformat-Kachel mit Tankzeile nicht nachgemessen).
-- **Kartenausschnitt auf die Strecke zugeschnitten:** der Maßstab ist so gewählt, dass die ganze Strecke voraus samt Kurvenscheitel und 20 m hinter dir hineinpassen; die Strecke wird rund 1,5-mal größer gezeichnet als vorher. **Deine Position liegt immer im Bild**, mit Rand: vor einer Rechtskurve links unten, vor einer Linkskurve rechts unten, auf der Geraden mittig.
-- **Weiches Ein- und Ausblenden:** Einblenden rund 0,6 s mit sanftem Auslauf, Ausblenden rund 0,9 s, die nächste Richtungsänderung wird übergeblendet. Deckkraft, Balken und die Karte gleiten von einem GPS-Fix zum nächsten, statt im Sekundentakt zu springen (die Karte läuft dabei rund 1 s hinter dem Fix her).
-- **Geprüft:** JVM 4178 Tests, Geräte-Suite 1187 Tests (Pixel 8 Pro; im vollen Lauf waren sieben Tests rot, vier davon durch einen Fehler im Test bei Querformat, inzwischen behoben und einzeln grün; ein zweiter voller Lauf fand nicht statt), Lint ohne Fehler. Die Glättung ist an einer Aufnahme vom Pixel gemessen (Einblenden vorher rund 0,15 s mit Sprüngen im Sekundentakt, jetzt rund 0,56 s stetig).
-- **Nicht gesehen:** nie mit einem echten GPS-Fix und nie auf einer Fahrt; das HUD verdeckt, solange es steht, einen größeren Teil der oberen Kachelreihe als zuvor.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.48.0 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Larger:** in portrait about 106 dp high (map 144 × 88 dp, arrow 64 dp), in landscape about 120 dp (map 160 × 102 dp, arrow 72 dp, 480 dp wide). It thus reaches just into the value row of the upper tiles, the digits stay free (calculated, not measured on the real landscape tile with the fuel row).
+- **Map excerpt cropped to the route:** the scale is chosen so that the whole route ahead including the apex of the bend and 20 m behind you fit; the route is drawn about 1.5 times larger than before. **Your position is always in view**, with a margin: bottom left before a right bend, bottom right before a left bend, centred on the straight.
+- **Smooth fading in and out:** fading in about 0.6 s with a gentle ease-out, fading out about 0.9 s, the next change of direction is cross-faded. Opacity, bar and the map glide from one GPS fix to the next instead of jumping every second (the map runs about 1 s behind the fix).
+- **Checked:** JVM 4178 tests, device suite 1187 tests (Pixel 8 Pro; in the full run seven tests were red, four of them because of an error in the test in landscape, now fixed and green individually; a second full run did not take place), lint without errors. The smoothing was measured on a recording from the Pixel (fading in before about 0.15 s with jumps every second, now about 0.56 s continuous).
+- **Not seen:** never with a real GPS fix and never on a ride; while it is shown, the HUD covers a larger part of the upper tile row than before.
+- **Unchanged:** package ID and signing key (an update from 1.48.0 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.48.0 (versionCode 172)
 
-**Neu: Nachfahren als Sitzung mit Roadbook-Anzeige und Auto-Zoom.** Du startest das Nachfahren auf der Seite eines Tracks und wechselst dann zum Dashboard: dort zeigt der Aufnahmeknopf das Nachfahren als **grünen Kreis mit kleinem Play-Dreieck**, und kurz vor einer bedeutsamen Richtungsänderung blendet sich eine dezente **Roadbook-Anzeige** ein.
+**New: following as a session with a roadbook display and auto-zoom.** You start following on a track's page and then switch to the dashboard: there the record button shows the following as a **green circle with a small play triangle**, and shortly before a significant change of direction a discreet **roadbook display** fades in.
 
-### Was sich ändert
+### What changes
 
-- **Das Nachfahren ist eine Sitzung, nur im Speicher** (ein Prozessende beendet sie): sie überlebt den Wechsel von der Kartenseite zum Dashboard. Das Dashboard bekommt **keinen weiteren Knopf, keine Karte und keine Track-Funktionen** — nur den grünen Knopf. Ein Tipp darauf öffnet einen Dialog mit „Zur Karte“ und „Nachfahren beenden“; ein Tipp daneben schließt ihn. Beim Start eines zweiten Tracks fragt die App, ob der laufende ersetzt werden soll. **Aufzeichnen und Nachfahren laufen nicht zugleich** (ein Hinweis sagt es an beiden Stellen).
-- **Roadbook-Anzeige:** vor einer bedeutsamen Richtungsänderung der Linie erscheint über dem Kachelraster (Querformat: 380 dp breit, Hochformat: über die Breite; rund 88 dp hoch) der **Abstand in Metern und als Balken**, ein **Pfeil** mit Art und Richtung („Rechts“, „Scharf links“, „Kehre“ …), ein **Ausschnitt des Tracks** als Mini-Karte (Kurs oben, Position unten, Scheitelpunkt markiert) und, wenn die nächste Änderung dicht folgt, eine Zeile „Danach …“. Die Einblendschwelle wächst mit der Geschwindigkeit (12 Sekunden Vorlauf, 150 bis 800 m); die Anzeige blendet sanft ein (200 ms) und aus (500 ms) und verschwindet, wenn die Änderung durchfahren ist. **Am Ziel** steht „Ziel“; die Sitzung bleibt bis zum Beenden. Ist ein **Alarm** aktiv, hat das Alarmband Vorrang und das Roadbook ist weg. Auf der Nachfahren-Seite gibt es eine kompakte Fassung ohne Mini-Karte.
-- **Beenden in der Kopfzeile:** auf der Nachfahren-Seite steht rechts oben eine Aktion „Beenden“ (zusätzlich zum Knopf unten); im Dashboard beendet der grüne Knopf mit seinem Dialog („Zur Karte | Nachfahren beenden“) die Sitzung.
-- **Keine Routenführung:** die App kennt nur die Form der Linie. Eine Kurve und eine Einmündung sind für sie nicht zu unterscheiden, und ein Weg mit vielen Kehren löst oft aus. Kein Ton, keine Ansage.
-- **Einstellungen (Dashboard & Anzeige):** „Roadbook anzeigen“ (Standard an) und „Empfindlichkeit“ mit drei Stufen — **Nur scharfe (90°)**, **Standard (60°)**, **Auch leichte (40°)**. Beide gehen im Sicherungspaket mit (jetzt 39 Einstellungen).
-- **Auto-Zoom in beiden Kartenansichten:** die Karte der Nachfahren-Seite zoomt nach der Geschwindigkeit — langsam nah, schnell weit (Spanne 150 bis 1500 m, geglättet, Totband 15 %, Animation 600 ms). Das gilt in **„Fahrtrichtung oben“** und in **„Norden oben“**; ein eigenes Verschieben oder Zoomen schaltet das Mitführen in „Norden oben“ ab, ein Doppeltipp und der mittlere Knopf holen es zurück.
-- **Ortung nur bei sichtbarer App:** die Position wird nur gelesen, solange das Dashboard oder die Nachfahren-Seite sichtbar ist (ein Fix je Sekunde, fünf Sekunden Nachlauf); es gibt **kein Nachfahren im Hintergrund** und keinen Vordergrunddienst dafür. Der Fortschritt auf der Linie bleibt dabei erhalten. Die Position wird weder gespeichert noch protokolliert.
-- **Geprüft:** JVM 4174 Tests, Geräte-Suite 1184 Tests (Pixel 8 Pro, Querformat) und Lint ohne Fehler; die Schwellen der Richtungsänderungen sind an drei echten GPX-Dateien des Nutzers abgestimmt (die Dateien liegen nicht im Repository), der Rest ist mit eingespielten Fixen getestet.
-- **Nicht gesehen:** nie mit einem echten GPS-Fix und nie auf einer Fahrt; die Schwellen (Erkennung, Einblendschwelle, Zoomkurve) sind Schätzungen; das HUD verdeckt, solange es steht, die oberen rund 100 dp des Kachelrasters (Beschriftungen, oberer Rand der Verläufe); der Akkuverbrauch eines Fixes je Sekunde bei sichtbarem Dashboard ist nicht gemessen; spanische Texte sind meine Übersetzung.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.47.2 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Following is a session, in memory only** (ending the process ends it): it survives the switch from the map page to the dashboard. The dashboard gets **no additional button, no map and no track functions** — only the green button. A tap on it opens a dialog with "Open map" and "End following"; a tap outside closes it. When a second track is started, the app asks whether the running one should be replaced. **Recording and following do not run at the same time** (a notice says so in both places).
+- **Roadbook display:** before a significant change of direction of the line, the **distance in metres and as a bar**, an **arrow** with type and direction ("Right", "Sharp left", "Hairpin" …), an **excerpt of the track** as a mini map (heading up, position at the bottom, apex marked) and, if the next change follows closely, a line "Then …" appear above the tile grid (landscape: 380 dp wide, portrait: across the width; about 88 dp high). The threshold at which it fades in grows with speed (12 seconds of lead time, 150 to 800 m); the display fades in gently (200 ms) and out (500 ms) and disappears when the change has been passed. **At the finish** it says "Finish"; the session remains until it is ended. If an **alarm** is active, the alarm banner takes precedence and the roadbook is gone. The following page has a compact version without the mini map.
+- **Ending in the header:** on the following page there is an "End" action at the top right (in addition to the button at the bottom); on the dashboard the green button with its dialog ("Open map | End following") ends the session.
+- **No route guidance:** the app only knows the shape of the line. A bend and a junction cannot be told apart, and a route with many hairpins often triggers it. No sound, no announcement.
+- **Settings (Dashboard & display):** "Roadbook while following" (default on) and "Sensitivity" with three levels — **Sharp only (90°)**, **Default (60°)**, **Slight too (40°)**. Both go into the backup package (now 39 settings).
+- **Auto-zoom in both map views:** the map on the following page zooms with the speed — close when slow, wide when fast (span 150 to 1500 m, smoothed, dead band 15 %, animation 600 ms). This applies in **"Heading up"** and in **"North up"**; panning or zooming yourself switches off the following in "North up", a double tap and the middle button bring it back.
+- **Positioning only while the app is visible:** the position is only read while the dashboard or the following page is visible (one fix per second, five seconds of overrun); there is **no following in the background** and no foreground service for it. The progress on the line is kept. The position is neither stored nor logged.
+- **Checked:** JVM 4174 tests, device suite 1184 tests (Pixel 8 Pro, landscape) and lint without errors; the thresholds for the changes of direction were tuned on three real GPX files of the project owner (the files are not in the repository), the rest is tested with injected fixes.
+- **Not seen:** never with a real GPS fix and never on a ride; the thresholds (detection, fade-in threshold, zoom curve) are estimates; while it is shown, the HUD covers the top roughly 100 dp of the tile grid (labels, upper edge of the graphs); the battery consumption of one fix per second with the dashboard visible has not been measured; Spanish texts are my translation.
+- **Unchanged:** package ID and signing key (an update from 1.47.2 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.47.2 (versionCode 171)
 
-**Verbessert: Die Karte beim Nachfahren zeigt deine Position farbig, lässt sich in Fahrtrichtung ausrichten, und zwei Darstellungsfehler sind behoben.**
+**Improved: The map while following shows your position in colour, can be oriented in the direction of travel, and two display bugs are fixed.**
 
-### Was sich ändert
+### What changes
 
-- **Fahrtrichtung oben:** auf der Nachfahren-Seite schaltet ein zusätzlicher Knopf (unten links im Bedienfeld) die Karte um. Die Karte dreht sich so, dass die **Richtung des Tracks an deiner Position** nach oben zeigt; deine Position steht unten in der Mitte (Bild: 65 % der Höhe), sodass mehr Strecke voraus zu sehen ist. Ein Finger verschiebt die Karte — und damit deine Position, die sich nie aus dem Bild schieben lässt —, zwei Finger zoomen um die Finger, der mittlere Knopf und ein Doppeltipp holen die Position zurück. Der Nordpfeil dreht mit. Ein zweiter Tipp auf den Knopf führt zur angepassten Ansicht mit Norden oben zurück; ohne Position bleibt es bei Norden oben. Die Drehung dauert 350 ms und nimmt den kürzeren Weg.
-- **Verschieben mit einem Finger:** in der Ansicht mit Norden oben gilt weiter die strenge Regel „der Track bleibt im Rahmen“ (Wunsch aus 1.47.1) — ein Finger verschiebt dort nur, wo der Track das Fenster in der Richtung überragt; bei „angepasst“ bewegt sich nichts. Die freie Ansicht gibt es in „Fahrtrichtung oben“.
-- **Deine Position in Farbe:** Pfeil, gestrichelte Abstandslinie und Fußpunkt sind blau (mit weißem Ring) und damit nicht mehr von der Zielmarke zu unterscheiden.
-- **Der Abstandstext verdeckt die Linie nicht mehr:** er steht neben der Linie, bevorzugt darüber, und wechselt die Seite oder rückt, wenn er sonst aus dem Bild ragte.
-- **„Vorwärts“ statt „Wie aufgezeichnet“:** das Wort war im Knopf nicht lesbar (Englisch „Forward“, Spanisch „Adelante“); die Auswahlsegmente zeigen keinen Haken mehr, und die Schrift schrumpft statt abgeschnitten zu werden.
-- **Kartenknöpfe als Symbole:** „Anpassen“ brach im Knopf zu „Anpasse“ um; alle Knöpfe sind jetzt Symbole mit Beschreibung für TalkBack.
-- **Geprüft:** JVM 4098 Tests, Geräte-Suite 1128 Tests (Pixel 8 Pro, Hochformat) und Lint ohne Fehler; die Zeichnung ist als Bildpunkte gelesen (Pfeil, Richtung, Abstandstext, Nordpfeil, Verschieben, Doppeltipp). **Mutationsproben:** 18 Änderungen, davon 4 zuerst nicht erkannt (Ankerlage der Position, Verhalten ohne Position, Abstand des Textes, Haken im Segment) — nach zusätzlichen Tests alle erkannt.
-- **Nicht gesehen:** nie mit einem echten GPS-Fix und nie auf einer Fahrt; die Karte wurde nicht von Hand am Telefon bedient (Geräte-Tests mit eingespielten Gesten und gerenderte Vorschauen); die Drehung folgt der **Richtung des Tracks**, nicht dem GPS-Kurs (bei Schleifen und Rückwegen kann sie an einer Stelle der falschen Hälfte folgen); die Bedienknöpfe (168 dp) können Position oder Track weiter verdecken; der Lauf wurde nur im Hochformat gemacht (das Telefon dreht der Nutzer); spanische Texte sind meine Übersetzung.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.47.1 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend, die Position wird weder gespeichert noch protokolliert.
+- **Heading up:** on the following page an additional button (bottom left of the control panel) switches the map. The map rotates so that the **direction of the track at your position** points up; your position sits at the bottom centre (in the view: 65 % of the height), so more of the route ahead is visible. One finger pans the map — and with it your position, which can never be pushed out of view —, two fingers zoom around the fingers, the middle button and a double tap bring the position back. The north arrow rotates with it. A second tap on the button returns to the fitted view with north up; without a position it stays north up. The rotation takes 350 ms and takes the shorter way.
+- **Panning with one finger:** in the north-up view the strict rule "the track stays inside the frame" still applies (wish from 1.47.1) — one finger pans only where the track extends beyond the window in that direction; with "fitted" nothing moves. The free view is in "Heading up".
+- **Your position in colour:** arrow, dashed distance line and foot point are blue (with a white ring) and are therefore no longer confused with the finish marker.
+- **The distance text no longer hides the line:** it sits next to the line, preferably above it, and switches sides or moves if it would otherwise stick out of the view.
+- **"Forward" instead of "As recorded":** the wording was not legible in the button (English "Forward", Spanish "Adelante"); the selection segments no longer show a check mark, and the text shrinks instead of being cut off.
+- **Map buttons as icons:** "Fit" (German "Anpassen") broke to "Anpasse" in the button; all buttons are now icons with a description for TalkBack.
+- **Checked:** JVM 4098 tests, device suite 1128 tests (Pixel 8 Pro, portrait) and lint without errors; the drawing is read as pixels (arrow, direction, distance text, north arrow, panning, double tap). **Mutation probes:** 18 changes, 4 of them not detected at first (anchor position of the position, behaviour without a position, distance of the text, check mark in the segment) — all detected after additional tests.
+- **Not seen:** never with a real GPS fix and never on a ride; the map was not operated by hand on the phone (device tests with injected gestures and rendered previews); the rotation follows the **direction of the track**, not the GPS course (with loops and return paths it may follow the wrong half at one point); the control buttons (168 dp) can cover the position or the track even more; the run was done in portrait only (the project owner rotates the phone); Spanish texts are my translation.
+- **Unchanged:** package ID and signing key (an update from 1.47.1 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only, the position is neither stored nor logged.
 
 ---
 
 ## Version 1.47.1 (versionCode 170)
 
-**Verbessert: Die Karte beim Nachfahren lässt sich zoomen, der Track bleibt im Rahmen, und eine Linie zeigt den Abstand zum Track.** Außerdem wird „Rückwärts“ jetzt richtig gezeichnet.
+**Improved: The map while following can be zoomed, the track stays inside the frame, and a line shows the distance to the track.** In addition, "Reverse" is now drawn correctly.
 
-### Was sich ändert
+### What changes
 
-- **Zoomen mit zwei Fingern:** die Karte (Track-Ansicht und Nachfahren) zoomt um den Mittelpunkt der beiden Finger; Ziehen mit einem Finger verschiebt, Doppeltipp passt wieder an, die Knöpfe bleiben. Eine Drehung der Finger wird ignoriert, Norden bleibt oben.
-- **Der Track bleibt im Rahmen:** weder Zoomen noch Verschieben schieben ihn aus dem Bild; herausgezoomt wird nur bis „angepasst“, und die Zeichnung wird am Rand der Karte abgeschnitten. Ist der Ausschnitt in einer Richtung größer als der Track, steht er dort mittig — der Punkt unter den Fingern bleibt deshalb nur in der Richtung stehen, in der noch Spielraum ist.
-- **Abstand zum Track in der Karte beim Nachfahren:** vom nächsten Punkt auf dem Track führt eine gestrichelte Linie zu deiner Position (dem Pfeil in Richtung des Tracks), mit dem Abstand daneben; liegst du außerhalb des Bildes, sitzt der Pfeil am Rand. Unter rund 28 dp Abstand wird keine Linie gezeichnet. Die Linie führt zum **nächsten Punkt des Tracks**; bei Schleifen und Rückwegen kann das ein anderer Teil sein als der, auf dem du gerade fährst.
-- **„Rückwärts“ wird richtig gezeichnet:** die Linie läuft in der gewählten Richtung, Start- und Zielmarke tauschen die Plätze.
-- **Geprüft:** JVM 4076 Tests, Geräte-Suite 1108 Tests (Pixel 8 Pro) und Lint ohne Fehler; die Zeichnung ist als Bildpunkte gelesen (Fußpunkt, Linie, Abstandstext, Zuschneiden, Zoom um die Finger), mit Mutationsproben abgesichert: von 30 Änderungen wurden 22 sofort erkannt, die übrigen 8 erst nach zusätzlichen Tests und dann alle.
-- **Nicht gesehen:** nie mit einem echten GPS-Fix und nie auf einer Fahrt; die Karte wurde nicht von Hand am Telefon bedient (nur Geräte-Tests mit eingespielten Gesten und gerenderte Vorschauen); die Bedienknöpfe unten rechts können den Start, das Ziel oder die eigene Position verdecken; die Abstandsangabe liegt auf der Mitte der Linie und deckt sie bei kurzem Abstand teilweise ab; spanische Texte unverändert (meine Übersetzung).
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.47.0 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend, die Position wird weder gespeichert noch protokolliert.
+- **Zooming with two fingers:** the map (track view and following) zooms around the midpoint of the two fingers; dragging with one finger pans, a double tap fits the view again, the buttons stay. A rotation of the fingers is ignored, north stays up.
+- **The track stays inside the frame:** neither zooming nor panning pushes it out of view; zooming out only goes as far as "fitted", and the drawing is clipped at the edge of the map. If the visible area is larger than the track in one direction, the track is centred there — so the point under the fingers stays in place only in the direction where there is still room.
+- **Distance to the track on the map while following:** a dashed line leads from the nearest point on the track to your position (the arrow pointing in the direction of the track), with the distance next to it; if you are outside the view, the arrow sits at the edge. Below about 28 dp of distance no line is drawn. The line leads to the **nearest point of the track**; with loops and return paths this can be a different part than the one you are riding on.
+- **"Reverse" is drawn correctly:** the line runs in the chosen direction, start and finish markers swap places.
+- **Checked:** JVM 4076 tests, device suite 1108 tests (Pixel 8 Pro) and lint without errors; the drawing is read as pixels (foot point, line, distance text, clipping, zoom around the fingers) and covered by mutation probes: of 30 changes, 22 were detected immediately, the other 8 only after additional tests and then all.
+- **Not seen:** never with a real GPS fix and never on a ride; the map was not operated by hand on the phone (only device tests with injected gestures and rendered previews); the control buttons at the bottom right can cover the start, the finish or your own position; the distance label sits at the middle of the line and partly covers it at short distances; Spanish texts unchanged (my translation).
+- **Unchanged:** package ID and signing key (an update from 1.47.0 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only, the position is neither stored nor logged.
 
 ---
 
 ## Version 1.47.0 (versionCode 169)
 
-**Neu: Tracks lassen sich einlesen, nachfahren und im Sicherungspaket mitnehmen.** Damit ist der Funktionsumfang „Tracks“ (F8) vollständig, bis auf einen Kartenhintergrund.
+**New: tracks can be imported, followed and taken along in the backup package.** This completes the "Tracks" feature set (F8), except for a map background.
 
-### Was sich ändert
+### What changes
 
-- **GPX einlesen:** das Symbol „Importieren“ in der Kopfleiste der Track-Liste öffnet die Seite „Daten sichern und wiederherstellen“ im Importmodus. Eine GPX-Datei (oder `tracks.gpx` in einem Paket) wird mit **Vorschau und einem Kästchen je Spur** eingelesen: Name, Strecke, Punkte, Spuren ohne Zeit, übersprungene Punkte. **Dubletten** (gleicher Name, gleiche Punktzahl, gleicher erster und letzter Punkt) werden nur gezählt und sind nie wählbar; „Alle auswählen“ und „Keine auswählen“ gibt es ab zwei neuen Spuren. Geschrieben wird erst nach „Importieren“, ganz oder gar nicht. Wegpunkte werden gelesen, aber nicht übernommen.
-- **Nachfahren:** in der Ansicht eines Tracks öffnet „Diesen Track nachfahren“ eine Seite mit der Karte und deiner **eigenen Position**, dem **Abstand zum Track**, dem Zurückgelegten und dem Rest, einem Fortschrittsbalken und der Wahl „Wie aufgezeichnet | Rückwärts“. **Keine Routenführung:** kein Ton, keine Ansage, keine Warnung bei Abweichung — die App zeigt nur, wo du stehst. Die Position wird nur auf dieser Seite verwendet und weder gespeichert noch protokolliert; der Bildschirm bleibt an, solange die Seite sichtbar ist.
-- **Tracks im Sicherungspaket:** auf der Seite „Daten sichern und wiederherstellen“ gibt es den Teil **Tracks** (`tracks.gpx`, ein `<trk>` je beendetem Track, älteste zuerst). Er ist **nie vorgewählt** und nur im Paket, nicht als CSV. **Die Datei enthält deine Wege** — ein Hinweis sagt es; wer das Paket bekommt, kennt deine Routen.
-- **Geprüft:** JVM 4054 Tests, Geräte-Suite 1092 Tests (Pixel 8 Pro) und Lint ohne Fehler, Mutationsproben an Kern, ViewModels, Exporter und Oberfläche (die Zeilen der Auswahl, des Nachfahrens und des Exports sind je mit Proben abgesichert).
-- **Nicht gesehen:** nie mit einem echten GPS-Fix und nie auf einer Fahrt; die Zuordnung bei Schleifen, Rückwegen und GPS-Sprüngen beruht auf geschätzten Werten, nicht auf echten Strecken; keine GPX-Datei aus einer fremden App (Garmin, Komoot, Karten-App) eingelesen und keine Datei dieser App dort geöffnet; Dateidialog und Teilen-Menü nicht von Hand bedient; der Akkuverbrauch eines Positionsfixes je Sekunde beim Nachfahren ist nicht gemessen; für sehr viele oder sehr lange Tracks gibt es im Export keinen Hinweis (der Import lehnt über 64 MiB oder 2 Millionen Punkte ab). Die spanischen Texte sind meine Übersetzung, nicht gegengelesen.
-- **Noch nicht da:** Kartenhintergrund.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.46.3 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1; ein neuer Eintrag `tracks.gpx`, ältere Apps ignorieren ihn), das Fahrzeug bleibt strikt lesend.
+- **Importing GPX:** the "Import" icon in the top bar of the track list opens the "Back up and restore" page in import mode. A GPX file (or `tracks.gpx` in a package) is imported with a **preview and a checkbox per track segment**: name, distance, points, segments without time, skipped points. **Duplicates** (same name, same number of points, same first and last point) are only counted and can never be selected; "Select all" and "Select none" appear from two new segments. Nothing is written until "Import", all or nothing. Waypoints are read but not taken over.
+- **Following:** in the view of a track, "Follow this track" opens a page with the map and your **own position**, the **distance to the track**, the distance covered and the remainder, a progress bar and the choice "As recorded | Reverse". **No route guidance:** no sound, no announcement, no warning when you deviate — the app only shows where you are. The position is used only on this page and is neither stored nor logged; the screen stays on while the page is visible.
+- **Tracks in the backup package:** on the "Back up and restore" page there is the part **Tracks** (`tracks.gpx`, one `<trk>` per finished track, oldest first). It is **never preselected** and only in the package, not as CSV. **The file contains your routes** — a note says so; whoever receives the package knows your routes.
+- **Checked:** JVM 4054 tests, device suite 1092 tests (Pixel 8 Pro) and lint without errors, mutation probes on the core, ViewModels, exporter and user interface (the rows of selection, following and export are each covered by probes).
+- **Not seen:** never with a real GPS fix and never on a ride; the assignment for loops, return paths and GPS jumps rests on estimated values, not on real routes; no GPX file from a third-party app (Garmin, Komoot, map app) imported and no file of this app opened there; file dialog and share sheet not operated by hand; the battery consumption of one position fix per second while following has not been measured; for very many or very long tracks the export gives no notice (the import rejects more than 64 MiB or 2 million points). The Spanish texts are my translation, not proofread.
+- **Not there yet:** map background.
+- **Unchanged:** package ID and signing key (an update from 1.46.3 is possible), database v7, package format of the backup (format 1; one new entry `tracks.gpx`, older apps ignore it), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.46.3 (versionCode 168)
 
-**Geändert: Die Nachtstufe der Helligkeit ist dunkler.** Auf deiner Fahrt im Dunkeln (Log: 21 lx) war die Nachtstufe mit 20 % noch zu hell, die Blendung war aber „viel besser“ als vorher. Die Nachtstufe steht jetzt auf 10 %.
+**Changed: The night level of the brightness is darker.** On a ride in the dark (log: 21 lx) the night level at 20 % was still too bright, although the glare was "much better" than before. The night level is now 10 %.
 
-### Was sich ändert
+### What changes
 
-- **Nachtstufe:** 10 % statt 20 % (Fensterwert 0,1 statt 0,2). Tag (100 %) und Dämmerung (50 %), die Schwellen (ab 1 200 lx Tag, unter 30 lx Nacht), die Glättung und der Schalter „Bei Dunkelheit dimmen“ bleiben.
-- **Warum 10 %:** der Systemwert des Pixels liegt in dunkler Umgebung bei etwa 0,09 bis 0,1 — die Nacht entspricht damit ungefähr dem, was das Telefon im Dunkeln von sich aus wählen würde. Das ist meine Wahl, nicht gemessen; ist es noch zu hell oder zu dunkel, ist es eine Konstante.
-- **Geprüft:** JVM 3932 Tests (Geräte-Suite und Lint nicht wiederholt: es ändert sich nur eine Konstante samt Tests und Doku).
-- **Nicht gesehen:** wie sich 10 % auf der Fahrt anfühlt und ob die Anzeige bei Gegenlicht (Straßenlampen) noch lesbar bleibt.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.46.2 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Night level:** 10 % instead of 20 % (window value 0.1 instead of 0.2). Day (100 %) and dusk (50 %), the thresholds (day from 1,200 lx, night below 30 lx), the smoothing and the "Dim in the dark" switch stay.
+- **Why 10 %:** the system value of the Pixel in a dark environment is about 0.09 to 0.1 — so the night level roughly matches what the phone would choose by itself in the dark. This is my choice, not measured; if it is still too bright or too dark, it is a single constant.
+- **Checked:** JVM 3932 tests (device suite and lint not repeated: only a constant changes, together with tests and docs).
+- **Not seen:** how 10 % feels on a ride and whether the display stays readable against backlight (street lamps).
+- **Unchanged:** package ID and signing key (an update from 1.46.2 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.46.2 (versionCode 167)
 
-**Neu: Ein Track lässt sich als GPX-Datei speichern oder teilen.** In der Ansicht eines Tracks stehen in der Kopfleiste „Als GPX speichern“ und „Als GPX teilen“. So lässt sich ein aufgezeichneter Weg in eine Karten-App oder ein anderes Gerät mitnehmen.
+**New: A track can be saved or shared as a GPX file.** In the view of a track, the top bar has "Save as GPX" and "Share as GPX". This lets a recorded route be taken to a map app or another device.
 
-### Was sich ändert
+### What changes
 
-- **Speichern und Teilen:** „Speichern“ öffnet den Dateidialog des Systems, „Teilen“ das Teilen-Menü. Die Datei heißt `track_<Name>_<Zeit>.gpx` (GPX 1.1, eine Spur mit Zeit und Höhe, soweit bekannt, ohne Geschwindigkeit). Der Name ist nie ein Pfad: Sonderzeichen werden zu Unterstrichen, höchstens 40 Zeichen.
-- **Die Datei enthält deine Wege:** jeder Punkt des Tracks samt Zeit. Wer sie bekommt, kennt den Weg; ein Hinweis unter den Kennzahlen sagt es. Die App sendet nichts von selbst.
-- **Nur mit Punkten:** ein Track ohne Punkte hat die Knöpfe nicht. Eine laufende Aufzeichnung wird mit den Punkten bis jetzt exportiert.
-- **Sicher geschrieben:** die Datei entsteht erst im Cache und geht erst bei Erfolg heraus; ein Fehler hinterlässt keine halbe Datei. Exporte im Cache werden nach einem Tag entfernt.
-- **Geprüft:** JVM 3932 Tests, Geräte-Suite 1038 Tests (Pixel 8 Pro), Lint ohne Fehler, Mutationsproben an Namenslogik, Exporter, ViewModel und Bildschirm. Auf dem Pixel wird die Datei mit echter Datenbank und echtem FileProvider geschrieben und mit dem Parser des Systems wieder gelesen.
-- **Nicht gesehen:** Dateidialog und Teilen-Menü des Systems von Hand; die Datei in einer fremden App (Karten-App, Garmin, Komoot); ein echter, unterwegs aufgezeichneter Track (nur erfundene Koordinaten); sehr lange Tracks mit hunderttausenden Punkten. Die spanischen Texte sind meine Übersetzung.
-- **Noch nicht da:** GPX-Import, Aufnahme der Tracks im Sicherungspaket, Nachfahren, Kartenhintergrund.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.46.1 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Saving and sharing:** "Save" opens the system's file dialog, "Share" the share sheet. The file is named `track_<name>_<time>.gpx` (GPX 1.1, one track segment with time and elevation where known, without speed). The name is never a path: special characters become underscores, at most 40 characters.
+- **The file contains your routes:** every point of the track including its time. Whoever receives it knows the route; a note below the figures says so. The app sends nothing by itself.
+- **Only with points:** a track without points does not have the buttons. A running recording is exported with the points up to now.
+- **Written safely:** the file is first created in the cache and is only released on success; an error leaves no half-written file. Exports in the cache are removed after one day.
+- **Checked:** JVM 3932 tests, device suite 1038 tests (Pixel 8 Pro), lint without errors, mutation probes on the naming logic, exporter, ViewModel and screen. On the Pixel the file is written with a real database and a real FileProvider and read back with the system's parser.
+- **Not seen:** the system's file dialog and share sheet by hand; the file in a third-party app (map app, Garmin, Komoot); a real track recorded on the road (only invented coordinates); very long tracks with hundreds of thousands of points. The Spanish texts are my translation.
+- **Not there yet:** GPX import, tracks in the backup package, following a track, map background.
+- **Unchanged:** package ID and signing key (an update from 1.46.1 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.46.1 (versionCode 166)
 
-**Neu: Die Helligkeit sinkt bei Dämmerung und Nacht.** Bisher stand der Bildschirm in der App immer auf voller Helligkeit; im Dunkeln spiegelte sich das Telefon im Visier. Jetzt wählt der Lichtsensor des Telefons eine von drei Stufen.
+**New: The brightness drops at dusk and at night.** Until now the screen in the app was always at full brightness; in the dark the phone reflected in the visor. Now the phone's light sensor picks one of three levels.
 
-### Was sich ändert
+### What changes
 
-- **Drei Stufen:** Tag 100 %, Dämmerung 50 %, Nacht 20 %. Die Stufe wechselt mit Abstand (ab 1 200 lx Tag, unter 800 lx wieder Dämmerung; unter 30 lx Nacht, ab 50 lx wieder Dämmerung) und folgt dem Median der letzten fünf Sekunden: ein kurzer Lichtblitz kippt sie nicht, ein echter Wechsel braucht rund drei Sekunden.
-- **Einstellung:** Einstellungen → Dashboard & Anzeige → „Bei Dunkelheit dimmen“, **standardmäßig an**. Aus heißt immer volle Helligkeit, wie bisher. Die Einstellung geht in das Sicherungspaket mit (jetzt 37 Einstellungen).
-- **Keine Berechtigung:** der Lichtsensor braucht keine; die App ändert weiter nur die Helligkeit ihres Fensters, solange sie im Vordergrund steht. Ohne Lichtsensor bleibt es bei voller Helligkeit.
-- **Log zum Abstimmen:** jeder Stufenwechsel steht mit dem gemessenen Lux-Wert im App-Log (`Brightness level DAY -> DUSK (median 85 lx)`).
-- **Geprüft:** JVM 3901 Tests, Geräte-Suite 1025 Tests (Pixel 8 Pro; beim ersten vollen Lauf waren 22 `BottomNavTest` rot wegen einer fehlenden Stub-Zeile im Test, danach die Klasse allein grün, kein zweiter voller Lauf), Lint ohne Fehler, Mutationsproben an der Logik und am Schalter. Am Pixel gesehen: im Zimmerlicht fordert die App 50 % an, auf dem Home-Bildschirm gilt der Systemwert.
-- **Nicht gesehen:** die Nachtstufe (kein dunkler Raum), die tatsächlich leuchtende Helligkeit (nur die angeforderte gelesen), die Wirkung am Motorrad und im Visier. **Die Schwellen und die Werte 0,5 und 0,2 sind geschätzt, nicht gemessen**; der Sensor kann am Lenker hinter dem Visier verfälscht werden. Beim Kaltstart im Dunkeln steht die Anzeige kurz auf 100 %, bis der erste Sensorwert da ist. Die spanischen Texte sind meine Übersetzung.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.46.0 ist möglich), Datenbank v7, Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Three levels:** day 100 %, dusk 50 %, night 20 %. The level changes with hysteresis (day from 1,200 lx, back to dusk below 800 lx; night below 30 lx, back to dusk from 50 lx) and follows the median of the last five seconds: a short flash of light does not tip it, a real change takes about three seconds.
+- **Setting:** Settings → Dashboard & display → "Dim in the dark", **on by default**. Off means full brightness always, as before. The setting goes into the backup package (now 37 settings).
+- **No permission:** the light sensor needs none; the app still only changes the brightness of its own window while it is in the foreground. Without a light sensor it stays at full brightness.
+- **Log for tuning:** every level change is in the app log with the measured lux value (`Brightness level DAY -> DUSK (median 85 lx)`).
+- **Checked:** JVM 3901 tests, device suite 1025 tests (Pixel 8 Pro; on the first full run 22 `BottomNavTest` were red because of a missing stub line in the test, afterwards the class alone was green, no second full run), lint without errors, mutation probes on the logic and on the switch. Seen on the Pixel: in room light the app requests 50 %, on the home screen the system value applies.
+- **Not seen:** the night level (no dark room), the brightness actually emitted (only the requested one was read), the effect on the motorcycle and in the visor. **The thresholds and the values 0.5 and 0.2 are estimates, not measured**; on the handlebars the sensor may be distorted by the visor. On a cold start in the dark the display briefly stays at 100 % until the first sensor value arrives. The Spanish texts are my translation.
+- **Unchanged:** package ID and signing key (an update from 1.46.0 is possible), database v7, package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.46.0 (versionCode 165)
 
-**Neu: Tracks. Die App zeichnet Wege auf und zeigt sie als Linie.** Das Symbol „Tracks“ in der Kopfleiste von „Fahrten“ öffnet die Liste; ein Aufnahmeknopf im Dashboard und ein Knopf in der Liste starten und beenden die Aufzeichnung. Es ist ein erster Stand: ein Weg lässt sich aufzeichnen, ansehen, umbenennen und löschen, aber noch nicht exportieren.
+**New: tracks. The app records routes and shows them as a line.** The "Tracks" icon in the top bar of "Drives" opens the list; a record button on the dashboard and a button in the list start and end the recording. This is a first version: a route can be recorded, viewed, renamed and deleted, but not yet exported.
 
-### Was sich ändert
+### What changes
 
-- **Aufzeichnen:** Die Aufzeichnung läuft auch ohne Adapter und nach dem Wegwischen der App weiter, im gemeinsamen Vordergrunddienst (Typ `location`, Benachrichtigung mit „Track beenden“). Sie braucht den genauen Standort; fehlt er, steht in der Liste ein Hinweis mit einem Knopf zu den App-Einstellungen. Beenden fragt vorher nach. Die App deklariert weiterhin keinen Hintergrund-Standort.
-- **Welche Punkte gespeichert werden:** nur Punkte mit einer Genauigkeit bis 30 m und in Bewegung (ab 2 km/h), mit Mindestabstand (5 m, nach 10 s 2 m). Die Zahlen sind meine Wahl und nicht am Fahrzeug gemessen.
-- **Liste und Ansicht:** je Track Name, Strecke und Dauer. Die Ansicht zeichnet den Weg als Linie **ohne Kartenhintergrund** mit Start- und Zielmarke, Maßstab und Nordpfeil. Zoom, Verschieben und „Anpassen“ gehen über Knöpfe (56 dp), Ziehen und Doppeltipp sind nur zusätzlich. Gezeichnet werden höchstens 2000 Punkte, Strecke und Grenzen rechnen aus allen.
-- **Verwalten:** Umbenennen; Löschen mit 10 Sekunden „Rückgängig“ (die laufende Aufzeichnung lässt sich nicht löschen). **Tracks werden nie automatisch gelöscht**, anders als Fahrten nach 90 Tagen.
-- **Datenbank v7:** zwei neue Tabellen für Tracks und Punkte; die vorhandenen Daten bleiben (Migration von Hand, getestet). Kein Rückweg auf ältere APKs ohne Löschen der App-Daten (wie schon seit v3).
-- **Datenschutz:** Positionen bleiben auf dem Gerät. Sie stehen nicht im App-Log und werden nicht übertragen; sie gehen auch nicht in das Sicherungspaket (noch nicht gebaut).
-- **Noch nicht da:** GPX-Export und -Import, Aufnahme der Tracks in das Sicherungspaket, Nachfahren (eigene Position auf dem Track), Kartenhintergrund. Die Bausteine für GPX (Leser und Schreiber) sind im Code, die Oberfläche fehlt noch.
-- **Geprüft:** JVM 3876 Tests, Geräte-Suite 1020 Tests (Pixel 8 Pro), Lint ohne Fehler; die reinen Teile mit Mutationsproben.
-- **Nicht gesehen:** die Oberfläche von Hand am Gerät, nie ein echter GPS-Fix, nie eine Fahrt mit Aufzeichnung am Motorrad; Akkuverbrauch einer langen Aufzeichnung und das Verhalten des Dienstes bei ausgeschaltetem Bildschirm sind nicht gemessen. Die spanischen Texte sind meine Übersetzung und nicht gegengelesen.
-- **Unverändert:** Paketkennung und Signaturschlüssel (ein Update von 1.45.5 ist möglich), Paketformat der Sicherung (Format 1), das Fahrzeug bleibt strikt lesend.
+- **Recording:** Recording also runs without an adapter and after the app has been swiped away, in the shared foreground service (type `location`, notification with "End track"). It needs precise location; if it is missing, the list shows a notice with a button to the app settings. Ending asks for confirmation first. The app still declares no background location.
+- **Which points are stored:** only points with an accuracy of up to 30 m and while moving (from 2 km/h), with a minimum distance (5 m, after 10 s 2 m). The numbers are my choice and have not been measured on the vehicle.
+- **List and view:** per track name, distance and duration. The view draws the route as a line **without a map background**, with start and finish markers, scale and north arrow. Zoom, panning and "Fit" work through buttons (56 dp); dragging and double tap are only additional. At most 2000 points are drawn; distance and bounds are computed from all of them.
+- **Managing:** rename; delete with a 10-second "Undo" (the running recording cannot be deleted). **Tracks are never deleted automatically**, unlike drives after 90 days.
+- **Database v7:** two new tables for tracks and points; existing data stays (migration written by hand, tested). No way back to older APKs without clearing the app data (as since v3).
+- **Privacy:** Positions stay on the device. They are not in the app log and are not transmitted; they also do not go into the backup package (not built yet).
+- **Not there yet:** GPX export and import, including tracks in the backup package, following a track (own position on the track), map background. The building blocks for GPX (reader and writer) are in the code, the user interface is still missing.
+- **Checked:** JVM 3876 tests, device suite 1020 tests (Pixel 8 Pro), lint without errors; the pure parts with mutation probes.
+- **Not seen:** the user interface by hand on the device, never a real GPS fix, never a drive with recording on the motorcycle; battery consumption of a long recording and the behaviour of the service with the screen off have not been measured. The Spanish texts are my translation and have not been proofread.
+- **Unchanged:** package ID and signing key (an update from 1.45.5 is possible), package format of the backup (format 1), the vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.45.5 (versionCode 164)
 
-**Qualitätsdurchsicht: neun Fehler behoben, die meisten selten oder nur im Querformat sichtbar.** Anlass war eine Durchsicht des Codes am 13. bis 15. November; neue Funktionen gibt es nicht. Nur Fehler, die sich als Ablauf im Code belegen oder in einem Test rot sehen ließen, sind behoben.
+**Quality review: nine bugs fixed, most of them rare or only visible in landscape.** Reason was a review of the code from 13 to 15 November; there are no new features. Only bugs that can be shown as a flow in the code or seen failing in a test are fixed.
 
-### Was sich ändert
+### What changes
 
-- **Doppeltipp beim Navigieren:** Ein zweiter Tipp auf eine Zeile der Einstellungen, der App-Info oder des Logbuchs öffnete die Unterseite zweimal; ein zweiter Tipp auf den Zurück-Pfeil ging zwei Ebenen zurück (von einer Unterseite der Einstellungen auf das Dashboard). Jetzt öffnet jeder Tipp die Seite einmal, und der Pfeil schließt nur seine eigene Seite. Am Pixel 8 Pro belegt: zwei neue Tests waren vorher rot.
-- **Logbuch:** Ein zweiter Tipp auf „Speichern“ (oder die Taste „Fertig“) legte denselben Eintrag doppelt an, solange die Seite noch ausgeblendet wurde. Nach einem gelungenen Speichern zählt kein weiterer Tipp mehr.
-- **Freeze-Frame:** Die Seite ließ sich nicht scrollen; im Querformat war der Rest der Liste abgeschnitten. Am Motorrad, an dem die App erprobt ist, ohne Wirkung (das Steuergerät beantwortet nur Modus 01); andere Fahrzeuge melden mehr Werte.
-- **Verbindung:** Trennte der Nutzer während eines Auto-Connects, startete der Fehlerpfad trotzdem bis zu fünf Verbindungsversuche. Ein Zeitlimit des Aufrufers wurde außerdem als „Adapter antwortet nicht“ gemeldet.
-- **Anzeige „Keine aktuellen Werte“:** Traf ein Zyklus genau zum Ende der 10-Sekunden-Frist ein, wurde er noch als veraltet gemeldet. Und nach einem Sitzungsfehler bei stehender Verbindung führte jeder GPS-Fix die letzten Werte wieder als aktuell zusammen.
-- **Zähler:** Tankzähler und Kilometerzähler des Logbuchs konnten in sehr seltenen Fällen (Lesefehler beim Start, zwei Logbuch-Meldungen in den ersten Millisekunden) einen gespeicherten Stand überschreiben oder die Strecke seit einem Zurücksetzen nicht mehr gedrosselt schreiben.
-- **Geprüft ohne Befund:** der größte Teil der App, darunter Alarme, Pipeline, Datenbank, Navigation, Einstellungen und die Sicherungsseite. Die Liste steht in `CLAUDE.md`.
-- **Nicht gemessen:** keiner der Fehler am Fahrzeug; mehrere sind abgeleitet und nicht nachgestellt (die Gründe stehen in `CLAUDE.md`). Offen und nicht geändert: Fehlercodes aus mehrzeiligen Antworten, ein Lesefehler der Einstellungen sieht für die Zähler wie „nichts gespeichert“ aus, und der Tankinhalt-Dialog bei Sprachen mit nicht-lateinischen Ziffern.
-- **Unverändert:** Aufzeichnung, Datenbank (bleibt **v6**), Paketformat (bleibt Format 1), Berechtigungen, Paketkennung und Signaturschlüssel (ein Update von 1.45.4 ist möglich). Das Fahrzeug bleibt rein lesend.
+- **Double tap while navigating:** A second tap on a row in Settings, App info or the logbook opened the subpage twice; a second tap on the back arrow went back two levels (from a Settings subpage to the dashboard). Now every tap opens the page once, and the arrow closes only its own page. Confirmed on the Pixel 8 Pro: two new tests were red before.
+- **Logbook:** A second tap on "Save" (or the "Done" key) created the same entry twice while the page was still fading out. After a successful save no further tap counts.
+- **Freeze frame:** The page could not be scrolled; in landscape the rest of the list was cut off. Without effect on the motorcycle the app has been tried on (the control unit only answers mode 01); other vehicles report more values.
+- **Connection:** If the user disconnected during an auto-connect, the error path still started up to five connection attempts. A timeout of the caller was also reported as "adapter does not respond".
+- **"No current values" display:** If a cycle arrived exactly at the end of the 10-second period, it was still reported as stale. And after a session error with the connection still up, every GPS fix merged the last values again as current.
+- **Counters:** The fuel counter and the logbook's kilometre counter could, in very rare cases (read error at start, two logbook reports within the first milliseconds), overwrite a stored value or stop writing the distance since a reset in a throttled way.
+- **Reviewed without findings:** most of the app, including alarms, pipeline, database, navigation, settings and the backup page. The list is in `CLAUDE.md`.
+- **Not measured:** none of the bugs on the vehicle; several are derived and have not been reproduced (the reasons are in `CLAUDE.md`). Open and unchanged: fault codes from multi-line responses, a read error of the settings looks like "nothing stored" to the counters, and the tank-capacity dialog for languages with non-Latin digits.
+- **Unchanged:** recording, database (stays at **v6**), package format (stays format 1), permissions, package ID and signing key (an update from 1.45.4 is possible). The vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.45.4 (versionCode 163)
 
-**Die Exportseite warnt, bevor die Fahrten zu groß für das Wiedereinlesen werden, und der Import nimmt mehr an.** Anlass: der Export der Fahrten kannte keine Grenze, der Import schon — die App hätte eine Sicherung schreiben können, die sie selbst nicht mehr einlesen kann.
+**The export page warns before the drives become too large to be imported again, and the import accepts more.** Reason: the drives export had no limit while the import did — the app could have written a backup that it can no longer read itself.
 
-### Was sich ändert
+### What changes
 
-- **Hinweis in zwei Stufen:** Sind Fahrten gewählt, zeigt die Exportseite ab 80 % der Import-Grenze eine gelbe Vorwarnung mit der Prozentzahl. Liegen die Fahrten über der Grenze, steht dort eine rote Warnung: die App kann die Fahrten dieser Datei nicht wieder einlesen, die übrigen Teile der Sicherung schon. Der Export bleibt in beiden Fällen möglich.
-- **Höhere Import-Grenze:** 4 Millionen Messwerte statt 1,5 Millionen. Die Dateigrenzen ziehen mit: Fahrten-CSV 256 MiB (vorher 96), Paket insgesamt 320 MiB (vorher 128).
-- **Die Grenze richtet sich nach dem Gerät:** Sie beträgt den App-Speicher des Geräts geteilt durch 64 Byte je Messwert, höchstens 4 Millionen. Auf dem Pixel 8 Pro gelten die vollen 4 Millionen, auf einem Gerät mit halb so viel App-Speicher gut 2 Millionen. Eine zu große Datei wird so abgelehnt, statt die App zu beenden; eine Sicherung von einem großen Gerät kann deshalb auf einem kleineren als „zu viele Zeilen“ abgelehnt werden.
-- **Gemessen, nicht geschätzt:** Auf dem Pixel 8 Pro (Debug-Build, erzeugte Dateien) belegt ein gelesener Messwert 15,6 Byte, in der Spitze rund das Doppelte. 4 Millionen Messwerte ließen sich einlesen und schreiben, auch mit 96 MiB anderweitig belegtem Speicher; Lesen rund 28 s, Schreiben rund 50 s (eine laufende Aufzeichnung wartet so lange). Nicht gemessen: eine echte Datei dieser Größe, der Release-Build und ein Gerät mit weniger Speicher.
-- **Robuster gegen präparierte Dateien:** Das Manifest eines Pakets und die Antwort des Wetterdienstes werden vor dem Lesen auf zu tiefe Verschachtelung geprüft (wie schon Einstellungen und Zähler). Eine solche Datei hätte die App beenden können; nachgestellt ist der Absturz nicht.
-- **Unverändert:** Aufzeichnung, Datenbank (bleibt **v6**), Berechtigungen, Paketformat (bleibt Format 1), Paketkennung und Signaturschlüssel (ein Update von 1.45.3 ist möglich). Das Fahrzeug bleibt rein lesend.
+- **A notice in two stages:** If drives are selected, the export page shows a yellow early warning with the percentage from 80 % of the import limit. If the drives are above the limit, a red warning appears: the app cannot import the drives of this file again, but the other parts of the backup it can. Exporting remains possible in both cases.
+- **Higher import limit:** 4 million readings instead of 1.5 million. The file limits move with it: drives CSV 256 MiB (before 96), package in total 320 MiB (before 128).
+- **The limit depends on the device:** It is the app memory of the device divided by 64 bytes per reading, at most 4 million. On the Pixel 8 Pro the full 4 million apply, on a device with half as much app memory a little over 2 million. A file that is too large is therefore rejected instead of ending the app; a backup from a large device can consequently be rejected as "too many rows" on a smaller one.
+- **Measured, not estimated:** On the Pixel 8 Pro (debug build, generated files) a reading that has been read occupies 15.6 bytes, at the peak about twice that. 4 million readings could be read and written, even with 96 MiB of memory otherwise occupied; reading about 28 s, writing about 50 s (a running recording waits that long). Not measured: a real file of this size, the release build and a device with less memory.
+- **More robust against crafted files:** The manifest of a package and the weather service's response are checked for excessive nesting before they are read (as settings and counters already were). Such a file could have ended the app; the crash has not been reproduced.
+- **Unchanged:** recording, database (stays at **v6**), permissions, package format (stays format 1), package ID and signing key (an update from 1.45.3 is possible). The vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.45.3 (versionCode 162)
 
-**Kein „Immer zulassen“ mehr.** Die App fragt den Hintergrund-Standort nicht mehr an. Die GPS-Geschwindigkeit läuft trotzdem weiter, solange der Adapter verbunden ist.
+**No more "Allow all the time".** The app no longer asks for background location. GPS speed keeps running as long as the adapter is connected.
 
-### Was sich ändert
+### What changes
 
-- **Berechtigung entfällt:** `ACCESS_BACKGROUND_LOCATION` steht nicht mehr im Manifest, und die App fragt nach dem Einschalten von „Geschwindigkeit per GPS“ nur noch nach dem genauen Standort. Eine früher erteilte „Immer zulassen“-Berechtigung hat keine Wirkung mehr.
-- **GPS bei Display aus oder einer anderen App davor:** Der Vordergrunddienst bekommt den Typ „Standort“, sobald „Geschwindigkeit per GPS“ an und ein Standort (genau oder ungefähr) erteilt ist. Damit liefert das System die Standortdaten weiter, auch wenn die App nicht mehr sichtbar ist — am Pixel 8 Pro geprüft: nach „Home“ blieb die Standort-Anmeldung aktiv, mit einem Dienst ohne diesen Typ wurde sie inaktiv.
-- **Text der Einstellung:** „Geschwindigkeit per GPS“ sagt jetzt, dass die Geschwindigkeit läuft, solange der Adapter verbunden ist, auch bei ausgeschaltetem Bildschirm oder einer anderen App davor (Englisch, Deutsch, Spanisch).
-- **Nicht geprüft:** Display aus (das Telefon ließ sich dafür nicht sperren) und der Neustart des Dienstes aus dem Hintergrund, wenn er vorher beendet war. Scheitert ein Start, bleibt die Verbindung bestehen und das App-Log nennt den Grund.
-- **Unverändert:** Funktionen, Aufzeichnung, Datenbank (bleibt **v6**), Paketkennung und Signaturschlüssel (ein Update von 1.45.2 ist möglich). Das Fahrzeug bleibt rein lesend.
+- **Permission removed:** `ACCESS_BACKGROUND_LOCATION` is no longer in the manifest, and after switching on "Speed from GPS" the app only asks for precise location. An "Allow all the time" permission granted earlier no longer has any effect.
+- **GPS with the display off or another app in front:** The foreground service gets the type "location" as soon as "Speed from GPS" is on and a location permission (precise or approximate) is granted. The system then keeps delivering location data even when the app is no longer visible — checked on a Pixel 8 Pro: after "Home" the location subscription stayed active, with a service without this type it became inactive.
+- **Setting text:** "Speed from GPS" now says that the speed keeps running as long as the adapter is connected, even with the screen off or another app in front (English, German, Spanish).
+- **Not checked:** display off (the phone could not be locked for this) and restarting the service from the background if it had ended before. If a start fails, the connection stays up and the app log names the reason.
+- **Unchanged:** features, recording, database (stays at **v6**), package ID and signing key (an update from 1.45.2 is possible). The vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.45.2 (versionCode 161)
 
-**Beim Einlesen einer Datei zeigt die App jetzt, welche Datei es war und warum es scheiterte.** Anlass: eine Meldung „Die Datei wurde nicht erkannt“ ließ sich nicht aufklären, weil weder der Dateiname noch die Ursache irgendwo standen.
+**When importing a file, the app now shows which file it was and why it failed.** Reason: a "The file was not recognised" message could not be investigated, because neither the file name nor the cause was recorded anywhere.
 
-### Was sich ändert
+### What changes
 
-- **Dateiname in der Fehlermeldung:** Scheitert das Einlesen, steht der Name der gewählten Datei („Datei: …“) über dem Grund. So fällt eine falsch gewählte Datei (anderer Ordner, ähnlicher Name) sofort auf. Den Ordner nennt die App nicht: der Systemdialog gibt keinen verlässlichen Pfad heraus.
-- **Ursache im App-Log:** Ein Fehler beim Prüfen oder Schreiben steht jetzt als eine WARN-Zeile im App-Log („Import check failed for 'name.zip': …“ mit Klasse und Meldung). Bisher blieb eine nicht lesbare Datei dort ohne Spur; nur gescheiterte Teile beim Schreiben wurden protokolliert.
-- **„Nicht erkannt“ nur noch für unbekannte Dateien:** Jeder andere Lesefehler (ein nie geschlossenes Anführungszeichen, zu viele Zeilen im Logbuch, ein Fehler im Programm) heißt jetzt „Die Datei ließ sich nicht lesen“. Vorher erschien auch ein Programmfehler als „nicht erkannt“ und schickte den Nutzer auf die falsche Spur.
-- **Unverändert:** Funktionen, Aufzeichnung, Datenbank (bleibt **v6**), Berechtigungen, Paketkennung und Signaturschlüssel (ein Update von 1.45.1 ist möglich). Das Fahrzeug bleibt rein lesend.
+- **File name in the error message:** If importing fails, the name of the chosen file ("File: …") is shown above the reason. A wrongly chosen file (another folder, a similar name) is noticed immediately. The app does not name the folder: the system dialog does not hand out a reliable path.
+- **Cause in the app log:** An error while checking or writing is now logged as a WARN line in the app log ("Import check failed for 'name.zip': …" with class and message). Until now an unreadable file left no trace there; only parts that failed while writing were logged.
+- **"Not recognised" only for unknown files:** Every other read error (a quotation mark that is never closed, too many logbook rows, a bug in the program) now says "The file could not be read". Before, a program error also appeared as "not recognised" and sent people down the wrong track.
+- **Unchanged:** features, recording, database (stays at **v6**), permissions, package ID and signing key (an update from 1.45.1 is possible). The vehicle stays strictly read-only.
 
 ---
 
 ## Version 1.45.1 (versionCode 160)
 
-**Neuer Signaturschlüssel.** Funktional ist diese Version gleich 1.45.0; geändert hat sich nur, womit die APK signiert ist.
+**New signing key.** Functionally this version is identical to 1.45.0; only the key the APK is signed with has changed.
 
-### Was sich ändert
+### What changes
 
-- **Neuer Schlüssel ohne Namen:** Die APK ist mit einem neuen Schlüssel signiert, dessen Zertifikat nur `CN=adv990de` trägt (kein Firmenname, keine Person). Der Fingerabdruck steht öffentlich in `scripts/release-cert.sha256` und im Installationsblock des GitHub-Releases.
-- **Ein Update von 1.45.0 ist nicht möglich:** Android spielt ein Update nur mit demselben Schlüssel ein, auch bei gleicher Paketkennung. Wer 1.45.0 mit dem alten Schlüssel installiert hat, geht so vor: in der alten App **„Daten sichern und wiederherstellen“ → Paket speichern** und die Datei außerhalb des Telefons ablegen, die App **deinstallieren**, 1.45.1 installieren, Berechtigungen (Bluetooth, Benachrichtigungen) neu erteilen, dann das Paket **einlesen**. Das Paket nimmt Fahrten, Logbuch, Einstellungen, Zähler und Fehlerhistorie mit. **Nicht dabei:** der gekoppelte Adapter (neu wählen), Berechtigungen und der Absturzbericht-Schalter.
-- **Ab dieser Version bleibt der Schlüssel:** Spätere Versionen werden mit demselben Schlüssel signiert und lassen sich über 1.45.1 einspielen.
-- **Release-Skript:** `scripts/release.sh --publish` legt das GitHub-Release an (feste Dateinamen `OBD-Dashboard.apk` und `OBD-Dashboard.apk.sha256`, Prüfsumme und Zertifikat im Text); `--publish --dry-run` prüft alles, ohne etwas anzulegen. Veröffentlicht wird nur nach einer ausdrücklichen Bestätigung der Version.
-- **Unverändert:** Funktionen, Aufzeichnung, Datenbank (bleibt **v6**), Berechtigungen und die Paketkennung. Das Fahrzeug bleibt rein lesend.
+- **New key without a name:** The APK is signed with a new key whose certificate carries only `CN=adv990de` (no company name, no person). The fingerprint is public in `scripts/release-cert.sha256` and in the installation block of the GitHub release.
+- **An update from 1.45.0 is not possible:** Android only installs an update signed with the same key, even with the same package ID. If you installed 1.45.0 with the old key, proceed like this: in the old app use **"Back up and restore" → save a package** and keep the file outside the phone, **uninstall** the app, install 1.45.1, grant the permissions (Bluetooth, notifications) again, then **import** the package. The package carries drives, logbook, settings, counters and fault history. **Not included:** the paired adapter (choose it again), permissions and the crash-report switch.
+- **From this version on the key stays:** later versions are signed with the same key and can be installed over 1.45.1.
+- **Release script:** `scripts/release.sh --publish` creates the GitHub release (fixed file names `OBD-Dashboard.apk` and `OBD-Dashboard.apk.sha256`, checksum and certificate in the text); `--publish --dry-run` checks everything without creating anything. A release is only published after the version has been confirmed explicitly.
+- **Unchanged:** features, recording, database (stays at **v6**), permissions and the package ID. The vehicle stays strictly read-only.
 
 ---
 

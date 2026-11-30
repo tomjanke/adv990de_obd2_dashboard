@@ -1432,6 +1432,8 @@ Bei Unsicherheit: **Material 3 default gewinnt**, aber wir biegen es Richtung Co
 
 ## Release
 
+**Sprache der Release Notes (seit 2026-11-30, Auftrag des Nutzers):** neue Einträge in `RELEASE_NOTES.md` werden **auf Englisch** geschrieben — sie sind zugleich der Text des GitHub-Releases (`compose_release_notes` nimmt den Abschnitt der Version unverändert; der Installationsblock dahinter ist zweisprachig). Die 29 Einträge von 1.45.1 bis 1.52.1 sind übersetzt (meine Übersetzung aus dem Deutschen, vom Nutzer nicht gegengelesen; „der Nutzer“ heißt dort „the project owner“, Namen der Oberfläche folgen `values/strings.xml`); **die älteren Einträge bis 1.45.0 bleiben deutsch** (nie veröffentlicht, Variante 1 der Entscheidung). Struktur und Überschriften (`## Version X (versionCode N)`, `### What changes`) bleiben die, die `release_notes_section` und `ReleaseDocsConsistencyTest` erwarten.
+
 Der Ablauf steht in `scripts/release.sh` (Beschreibung in `docs/README.de.md` und `docs/README.en.md`, Abschnitt „Release-Ablauf“ bzw. „Release procedure“; Signatur-Prüfungen s. „Release-Signatur und Geheimnisse“ oben; das Veröffentlichen mit `--publish` s. „APK als GitHub-Release“ unten und seit 2026-11-08 im Release-Ablauf der READMEs). Die eine Regel dahinter: **erst die Version bumpen und
 committen, dann bauen** — sonst trägt das APK eine Revision, die nicht der des Tags entspricht (B32). die Zeilen „Aktuelle Version“ (`docs/README.de.md`) und „Current version“ (`docs/README.en.md`), oberster
 `RELEASE_NOTES.md`-Eintrag und `app/build.gradle.kts` müssen dieselbe Version nennen (`ReleaseDocsConsistencyTest`). Die JVM-Tests laufen unter `de_DE`
