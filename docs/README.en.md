@@ -449,16 +449,16 @@ All UI strings are resolved through `stringResource()`. View models use the `UiT
 | Area | Library / version |
 |---|---|
 | Language | Kotlin 2.4.21 |
-| Build | Android Gradle Plugin 9.5.0 (built-in Kotlin) · Gradle 9.8.2 · KSP 2.3.13 |
-| UI | Jetpack Compose (BOM 2026.09.00, Compose 1.12.x) · Material 3 (1.4.0) · Material Icons 1.7.8 (explicit) |
+| Build | Android Gradle Plugin 9.5.3 (built-in Kotlin) · Gradle 9.9.3 · KSP 2.3.13 |
+| UI | Jetpack Compose (BOM 2026.11.01, Compose 1.13.x) · Material 3 (1.5.0) · Material Icons 1.7.8 (explicit) |
 | Typography | Space Grotesk (UI text) · IBM Plex Mono (live values, tabular numerals) |
 | Navigation | androidx.navigation:navigation-compose 2.10.2 |
 | DI | Hilt 2.60.1 |
 | Persistence | Room 2.8.5 (with Paging 3 integration) · DataStore Preferences 1.3.0 |
 | Coroutines | kotlinx-coroutines 1.11.0 |
-| Lifecycle | androidx.lifecycle 2.11.0 |
-| Crash reporting | Sentry Android 8.62.0 |
-| Tests | JUnit 4 · MockK 1.14.11 · Compose UI Test · Room Testing · Hilt Testing |
+| Lifecycle | androidx.lifecycle 2.11.1 |
+| Crash reporting | Sentry Android 8.66.0 |
+| Tests | JUnit 4 · MockK 1.14.12 · Compose UI Test · Room Testing · Hilt Testing |
 
 ---
 
