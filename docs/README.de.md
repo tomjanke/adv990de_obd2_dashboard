@@ -4,7 +4,7 @@ Ausführliche Fassung auf Deutsch · [English version](README.en.md) · [Kurzfas
 
 **OBD Dashboard** ist eine Android-App, die **Fahrt- und OBD-Daten** live als Dashboard zeigt. Ich habe sie in erster Linie für meine **KTM 990 Adventure** geschrieben (daher der Repository-Name `adv990de_obd2_dashboard`). Die OBD-Daten kommen über einen OBD2-Adapter (ELM327 über klassisches Bluetooth), die Fahrtdaten (Geschwindigkeit, Höhe, Steigung, Peilung) vom GPS und Drucksensor des Handys. Sie liest Live-Sensordaten, zeigt Fehlercodes (DTCs), speichert Fahrt-Sessions lokal und visualisiert konfigurierbare Dashboards in Jetpack Compose.
 
-> Aktuelle Version: **1.52.2** (versionCode 189) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37**
+> Aktuelle Version: **1.52.2** (versionCode 189) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37.1**
 
 ---
 
@@ -104,7 +104,7 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 
 ### Voraussetzungen
 - JDK **21** von JetBrains (die Daemon-JVM-Kriterien in `gradle/gradle-daemon-jvm.properties`; Android Studio bringt die JetBrains Runtime mit, auch `~/.gradle/jdks` wird gefunden). Gradle lädt **kein** JDK nach — s. „Prüfsummen“
-- **Android SDK** mit der Plattform 37 (`compileSdk 37`). Android Studio legt die Datei `local.properties` mit `sdk.dir` beim Öffnen des Projekts selbst an (sie steht in der `.gitignore`); auf der Kommandozeile stattdessen die Umgebungsvariable `ANDROID_HOME` auf das SDK setzen. Fehlt die Plattform, installiert man sie mit dem SDK Manager von Android Studio.
+- **Android SDK** mit der Plattform 37.1 (`compileSdk 37.1`). Android Studio legt die Datei `local.properties` mit `sdk.dir` beim Öffnen des Projekts selbst an (sie steht in der `.gitignore`); auf der Kommandozeile stattdessen die Umgebungsvariable `ANDROID_HOME` auf das SDK setzen. Fehlt die Plattform, installiert man sie mit dem SDK Manager von Android Studio.
 - Android Studio Ladybug oder neuer (für Compose Preview / Layout Inspector)
 - Optional: ADB im `PATH` für Command-Line-Installation
 

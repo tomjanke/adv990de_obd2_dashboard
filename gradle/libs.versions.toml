@@ -5,7 +5,7 @@ sentry = "8.66.0"
 # Compose 1.12 (BOM 2026.09.00) verlangt compileSdk 37 und damit AGP 9.4 + Gradle 9.6 (seit v1.26.0: AGP 9.4.1, Gradle 9.6.1, compileSdk 37).
 # Kotlin 2.4.21 ist offiziell bis Gradle 9.7.0 und AGP 9.3.1 freigegeben (kotlinlang.org, Abfrage 2026-10-12); AGP 9.4 ist darueber hinaus —
 # der Build laeuft, ein Kotlin-Update bringt voraussichtlich die Freigabe fuer AGP 9.4 nach.
-compose-bom = "2026.09.00"
+compose-bom = "2026.11.01"
 # `kotlin` steht auch im buildscript-Block des Root-build.gradle.kts (kotlin-gradle-plugin-Pin) — beide gemeinsam aendern (BuildIntegrityTest).
 hilt = "2.60.1"
 room = "2.8.5"

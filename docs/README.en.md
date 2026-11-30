@@ -4,7 +4,7 @@ Detailed version in English · [Deutsche Fassung](README.de.md) · [Short versio
 
 **OBD Dashboard** is an Android app that shows **ride and OBD data** live as a dashboard. I wrote it first of all for my **KTM 990 Adventure** (hence the repository name `adv990de_obd2_dashboard`). The OBD data come through an OBD2 adapter (ELM327 over classic Bluetooth), the ride data (speed, altitude, gradient, heading) from the phone's GPS and pressure sensor. It reads live sensor data, shows fault codes (DTCs), stores drive sessions locally and visualises configurable dashboards in Jetpack Compose.
 
-> Current version: **1.52.2** (versionCode 189) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37**
+> Current version: **1.52.2** (versionCode 189) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37.1**
 
 ---
 
@@ -104,7 +104,7 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 
 ### Prerequisites
 - JDK **21** from JetBrains (the daemon JVM criteria in `gradle/gradle-daemon-jvm.properties`; Android Studio ships the JetBrains Runtime, `~/.gradle/jdks` is found as well). Gradle does **not** download a JDK — see "Checksums"
-- **Android SDK** with platform 37 (`compileSdk 37`). Android Studio creates the file `local.properties` with `sdk.dir` itself when the project is opened (it is in the `.gitignore`); on the command line set the environment variable `ANDROID_HOME` to the SDK instead. If the platform is missing, install it with the SDK Manager of Android Studio.
+- **Android SDK** with platform 37.1 (`compileSdk 37.1`). Android Studio creates the file `local.properties` with `sdk.dir` itself when the project is opened (it is in the `.gitignore`); on the command line set the environment variable `ANDROID_HOME` to the SDK instead. If the platform is missing, install it with the SDK Manager of Android Studio.
 - Android Studio Ladybug or newer (for Compose Preview / Layout Inspector)
 - Optional: ADB in the `PATH` for command-line installation
 

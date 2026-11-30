@@ -14,7 +14,9 @@ val coverageEnabled = providers.gradleProperty("coverageReport").isPresent
 
 android {
     namespace = "de.adv990de.obd2"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     val appVersionCode = 189
     val appVersionName = "1.52.2"

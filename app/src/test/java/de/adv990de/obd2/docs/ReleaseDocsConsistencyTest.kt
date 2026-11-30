@@ -48,7 +48,9 @@ class ReleaseDocsConsistencyTest {
         // targetSdk/compileSdk stehen in beiden ausfuehrlichen READMEs ("targetSdk **37** (Android 17) · compileSdk **37**") und CLAUDE.md ("targetSdk 37 / compileSdk 37").
         // Der Sprung auf compileSdk 37 (v1.26.0) und auf targetSdk 37 haette in allen Dateien sonst stillschweigend alt weiterbehauptet.
         val gradle = read("app/build.gradle.kts")
-        val compile = Regex("""compileSdk = (\d+)""").find(gradle)?.groupValues?.get(1)
+        // compileSdk steht seit der Compose-BOM 2026.11.01 als `release(37) { minorApiLevel = 1 }` (= 37.1) im Build; die alte Form `compileSdk = 37` gilt weiter.
+        val compile = Regex("""release\((\d+)\)\s*\{\s*minorApiLevel = (\d+)""").find(gradle)?.let { "${it.groupValues[1]}.${it.groupValues[2]}" }
+            ?: Regex("""compileSdk = (\d+)""").find(gradle)?.groupValues?.get(1)
         val target = Regex("""targetSdk = (\d+)""").find(gradle)?.groupValues?.get(1)
         assertNotNull("compileSdk in build.gradle.kts", compile)
         assertNotNull("targetSdk in build.gradle.kts", target)
@@ -56,10 +58,10 @@ class ReleaseDocsConsistencyTest {
         for ((path, label) in listOf(ReadmeFiles.DE to "Aktuelle Version", ReadmeFiles.EN to "Current version")) {
             val readme = read(path).lineSequence().first { it.contains("$label:") }
             assertEquals("targetSdk in $path", target, Regex("""targetSdk \*\*(\d+)\*\*""").find(readme)?.groupValues?.get(1))
-            assertEquals("compileSdk in $path", compile, Regex("""compileSdk \*\*(\d+)\*\*""").find(readme)?.groupValues?.get(1))
+            assertEquals("compileSdk in $path", compile, Regex("""compileSdk \*\*(\d+(?:\.\d+)?)\*\*""").find(readme)?.groupValues?.get(1))
         }
 
-        val claude = Regex("""targetSdk (\d+) / compileSdk (\d+)""").find(read("CLAUDE.md"))
+        val claude = Regex("""targetSdk (\d+) / compileSdk (\d+(?:\.\d+)?)""").find(read("CLAUDE.md"))
         assertNotNull("CLAUDE.md braucht 'targetSdk N / compileSdk N' im Projekt-Kontext", claude)
         assertEquals("CLAUDE.md targetSdk", target, claude!!.groupValues[1])
         assertEquals("CLAUDE.md compileSdk", compile, claude.groupValues[2])
