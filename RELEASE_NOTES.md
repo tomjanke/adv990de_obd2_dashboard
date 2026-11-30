@@ -1,5 +1,21 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.52.3 (versionCode 190)
+
+**Maintenance: the build tools and several libraries are updated. No new feature; the app should look and behave as before, but the Material 3 update (1.4.0 to 1.5.0) has not been compared screen by screen.**
+
+### What changes
+
+- **Build tools:** Gradle 9.8.2 to 9.9.3 (checksum confirmed from two official sources) and Android Gradle Plugin 9.5.0 to 9.5.3.
+- **Compose:** the Compose BOM 2026.09.00 to 2026.11.01, which brings Compose 1.12 to 1.13 and **Material 3 1.4.0 to 1.5.0**. Compose 1.13 needs compileSdk 37.1 (before: 37); the build now uses it, the target SDK stays 37.
+- **Libraries:** lifecycle 2.11.0 to 2.11.1, Sentry 8.62.0 to 8.66.0 (crash reports are still not active in the published versions, there is no access key built in), kotlinx-serialization 1.12.0 to 1.13.0, and the test library MockK 1.14.11 to 1.14.12.
+- **Warnings:** Material 3 1.5.0 marks the old forms of `ListItem`, `Slider` and `rememberModalBottomSheetState` as deprecated. That adds 40 compiler warnings (54 instead of 14), no errors; the code was not changed for it.
+- **Checked:** JVM 4630 tests (fresh, 0 failures), device suite in full 1290 tests on the Pixel 8 Pro in portrait (0 failures, 1 skipped: the simulated ride), lint debug and release without findings.
+- **Not verified:** whether Material 3 1.5.0 draws anything differently from 1.4.0 (the device tests read pixels, sizes and touch targets, but not every screen; I looked at nothing by hand); Kotlin 2.4.21 is officially approved only up to Gradle 9.7.0 and AGP 9.3.1, the build runs without a toolchain warning.
+- **Unchanged:** package ID and signing key (an update from 1.52.2 is possible), database v8, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
+
+---
+
 ## Version 1.52.2 (versionCode 189)
 
 **Documentation only: the short README now has a Spanish part, and the release notes of the published versions are in English. The app itself does not change.**
