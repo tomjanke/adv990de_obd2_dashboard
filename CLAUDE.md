@@ -1497,7 +1497,7 @@ Anlass: der Befund der QS-Durchsicht (der Export der Fahrten kennt keine Grenze,
 ## Build & Test (lokal)
 
 ```bash
-./gradlew :app:testDebugUnitTest          # 4629 JVM-Unit-Tests
+./gradlew :app:testDebugUnitTest          # 4630 JVM-Unit-Tests
 ./gradlew :app:connectedDebugAndroidTest  # 1290 Instrumentation-Tests (Gerät nötig)
 ./gradlew assembleDebug                    # APK
 ./gradlew assembleRelease                  # signiert via env-vars (s. README)

@@ -1,5 +1,21 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.52.2 (versionCode 189)
+
+**Documentation only: the short README now has a Spanish part, and the release notes of the published versions are in English. The app itself does not change.**
+
+### What changes
+
+- **Spanish README (short version):** `README.md` gets a third part "Español" after the German one, with the same seven screenshots (dashboard, drive details, logbook, consumption, track with map, following, roadbook display) in `docs/images/es`. It says that it is my translation, not proofread by a native speaker, and that the detailed READMEs exist only in English and German.
+- **English release notes:** `RELEASE_NOTES.md` and the texts of the GitHub releases are written in English from now on. The 29 entries from 1.45.1 to 1.52.1 were translated (my translation from the German, not proofread; "the user" became "the project owner"); the older entries up to 1.45.0 stay German. The GitHub texts of those 29 releases were replaced; tags, APKs and checksums are unchanged.
+- **Tests:** a new test holds the Spanish part together (warnings, AI notice, links, images, KTM 990 Adventure); the tests that split the short README by language now stop the German part before the Spanish one. Three mutation probes against the new test were detected.
+- **Checked:** JVM 4630 tests (fresh, 0 failures). Not run for this version: the device suite and lint (no code changed since 1.52.1, where the device suite ran with 1290 tests and lint reported 0 errors).
+- **Also seen by hand on the Pixel (debug app, real Protomaps source, invented track), no change needed:** loading a map by hand, switching Wi-Fi off in the middle of a download and on again (the download starts over and finishes with 7.0 MB), and "Update map" with a Wi-Fi loss (the old map file stays unchanged and in use). A Wi-Fi with a captive portal counts as not validated, so the app waits and sends nothing.
+- **Not verified:** a metered network (mobile data) was not tried; the Spanish texts are not proofread.
+- **Unchanged:** package ID and signing key (an update from 1.52.1 is possible), database v8, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
+
+---
+
 ## Version 1.52.1 (versionCode 188)
 
 **"Load track maps" is now off by default: the app no longer sends anything to Protomaps until you switch it on yourself.**
