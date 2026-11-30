@@ -305,6 +305,8 @@ class LogbookScreenDeviceTest {
 
         // Die Liste ist neueste zuerst: der Papierkorb der untersten Zeile gehoert zum aeltesten Eintrag (ids[0]).
         scrollToRow(ids[0])
+        // Wie beim Test unten: im Querformat sitzt die unterste Zeile nach „in den Bildschirm scrollen“ unter dem „Eintrag“-Knopf, der Tipp auf den Papierkorb traefe ihn. Bis ans Ende der Liste schieben (dort steht der Platz fuer den Knopf frei).
+        scrollListBy(600f)
         composeRule.onAllNodes(hasContentDescription(string(R.string.logbook_cd_delete))).onLast().performClick()
         composeRule.waitForIdle()
 
