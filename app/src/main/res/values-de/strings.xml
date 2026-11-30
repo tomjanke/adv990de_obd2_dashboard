@@ -315,7 +315,7 @@
     <string name="settings_dim_in_dark">Bei Dunkelheit dimmen</string>
     <string name="settings_dim_in_dark_desc">Senkt die Bildschirmhelligkeit in der Dämmerung und bei Nacht, damit sich das Display nicht im Visier spiegelt. Nutzt den Lichtsensor; bei Tageslicht bleibt die Helligkeit voll.</string>
     <string name="settings_track_maps">Karten der Tracks laden</string>
-    <string name="settings_track_maps_desc">Lädt die Karte jedes Tracks von Protomaps, nur im WLAN. Dabei gehen die Nummern der Kartenkacheln deines Tracks (grob die Gegend) an Protomaps. Aus: Es wird nichts gesendet; Tracks erscheinen ohne Karte, solange du keine selbst lädst. Schon gespeicherte Karten bleiben.</string>
+    <string name="settings_track_maps_desc">Aus (Standard): Es wird nichts gesendet; Tracks erscheinen ohne Karte, solange du keine selbst lädst. An: Lädt die Karte jedes Tracks von Protomaps, nur im WLAN. Dabei gehen die Nummern der Kartenkacheln deines Tracks (grob die Gegend) an Protomaps. Beim Einschalten werden auch die Karten aller Tracks nachgeladen, die noch keine haben, das können mehrere GB sein. Schon gespeicherte Karten bleiben beim Ausschalten.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>

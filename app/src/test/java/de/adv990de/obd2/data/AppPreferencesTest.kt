@@ -237,8 +237,8 @@ class AppPreferencesTest {
     // ── trackMapsEnabled (2026-11-30) ─────────────────────────────────────────
 
     @Test
-    fun `trackMapsEnabled defaults to true - existing installs keep loading their maps`() = runTest {
-        assertEquals(true, makePreferences().trackMapsEnabled.first())
+    fun `trackMapsEnabled defaults to false - nothing goes to Protomaps until the user switches it on`() = runTest {
+        assertEquals(false, makePreferences().trackMapsEnabled.first())
     }
 
     @Test

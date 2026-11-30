@@ -20,7 +20,7 @@ Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU
 - Live dashboard with configurable tiles (RPM, speed, temperatures, voltage), a virtual gear indicator and a virtual fuel gauge, next to ride data from the phone (GPS speed, altitude, gradient, heading)
 - Reads fault codes (DTCs) with descriptions and keeps a local fault history
 - Records drives on the device, with CSV export and import
-- Records tracks (GPX import and export, waypoints as points on the map, export of a single track from the list), follows a track with a roadbook hint for the next turn, and draws them on a map that the app loads for each track by itself on Wi-Fi (Protomaps, OpenStreetMap data; switchable in the settings)
+- Records tracks (GPX import and export, waypoints as points on the map, export of a single track from the list), follows a track with a roadbook hint for the next turn, and draws them on a map that the app loads from Protomaps (OpenStreetMap data) on Wi-Fi once you switch on "Load track maps" in the settings (off by default)
 - Maintenance logbook with consumption analysis and "due in N km" reminders
 - Alarms for voltage, coolant temperature and new fault codes
 - Available in English, German and Spanish; Android 8.0 or newer
@@ -32,7 +32,7 @@ Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU
 - **Written with AI assistance:** most of the code, the tests and the documentation were written with Claude (Anthropic) in Claude Code. The requirements, the decisions and the testing on the motorcycle are mine. Automated tests and the AI's own checks are no substitute for an independent review of the code.
 - **Do not operate it while riding or driving.** Gear, fuel gauge, range, the oil-temperature strip and the maintenance due-dates are estimates, not measurements.
 - **No warranty** (Apache License 2.0), use at your own risk. Not affiliated with ELM Electronics, KTM or any other vehicle manufacturer.
-- **Privacy:** drives, tracks (positions), logbook and settings stay on the device unless you export them. The network is used only for the optional outside temperature (rounded location sent to Open-Meteo) and for the maps of your tracks (the numbers of the tiles a track touches go to Protomaps, only on Wi-Fi, switch in the settings); no crash reports unless the app was built with a Sentry key.
+- **Privacy:** drives, tracks (positions), logbook and settings stay on the device unless you export them. The network is used only for the optional outside temperature (rounded location sent to Open-Meteo) and for the maps of your tracks (only if you switch it on in the settings, off by default: the numbers of the tiles a track touches go to Protomaps, only on Wi-Fi); no crash reports unless the app was built with a Sentry key.
 
 **Download**
 
@@ -71,7 +71,7 @@ Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten 
 - Live-Dashboard mit frei belegbaren Kacheln (Drehzahl, Geschwindigkeit, Temperaturen, Spannung), virtueller Gang- und Tankanzeige, dazu Fahrtdaten vom Handy (GPS-Geschwindigkeit, Höhe, Steigung, Peilung)
 - Liest Fehlercodes (DTCs) mit Beschreibung und führt eine lokale Fehlerhistorie
 - Zeichnet Fahrten auf dem Gerät auf, mit CSV-Export und -Import
-- Zeichnet Tracks auf (GPX-Import und -Export, Wegpunkte als Punkte auf der Karte, Export eines einzelnen Tracks aus der Liste), fährt einen Track mit Roadbook-Hinweis zur nächsten Richtungsänderung nach und zeigt sie auf einer Karte, die die App für jeden Track selbst im WLAN lädt (Protomaps, OpenStreetMap-Daten; in den Einstellungen abschaltbar)
+- Zeichnet Tracks auf (GPX-Import und -Export, Wegpunkte als Punkte auf der Karte, Export eines einzelnen Tracks aus der Liste), fährt einen Track mit Roadbook-Hinweis zur nächsten Richtungsänderung nach und zeigt sie auf einer Karte, die die App im WLAN von Protomaps lädt (OpenStreetMap-Daten), sobald du „Karten der Tracks laden“ in den Einstellungen einschaltest (Standard: aus)
 - Wartungslogbuch mit Verbrauchsauswertung und Erinnerungen „fällig in N km“
 - Alarme für Spannung, Kühlmitteltemperatur und neue Fehlercodes
 - Auf Englisch, Deutsch und Spanisch; ab Android 8.0
@@ -83,7 +83,7 @@ Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten 
 - **Mit KI-Hilfe entstanden:** Der Großteil des Codes, der Tests und der Dokumentation wurde mit Claude (Anthropic) in Claude Code geschrieben. Die Anforderungen, die Entscheidungen und die Erprobung am Motorrad stammen von mir. Automatische Tests und die Prüfungen der KI ersetzen keine unabhängige Durchsicht des Codes.
 - **Nicht während der Fahrt bedienen.** Gang, Tankanzeige, Reichweite, die Öltemperatur-Leiste und die Wartungsfälligkeit sind Schätzungen, keine Messwerte.
 - **Keine Gewähr** (Apache License 2.0), Nutzung auf eigene Verantwortung. Keine Verbindung zu ELM Electronics, KTM oder einem anderen Fahrzeughersteller.
-- **Datenschutz:** Fahrten, Tracks (Positionen), Logbuch und Einstellungen bleiben auf dem Gerät, bis Sie sie exportieren. Das Netz nutzt die App nur für die optionale Außentemperatur (gerundeter Standort an Open-Meteo) und für die Karten deiner Tracks (die Nummern der Kacheln, die ein Track berührt, gehen an Protomaps, nur im WLAN, Schalter in den Einstellungen); keine Absturzberichte, wenn die App nicht mit einem Sentry-Schlüssel gebaut wurde.
+- **Datenschutz:** Fahrten, Tracks (Positionen), Logbuch und Einstellungen bleiben auf dem Gerät, bis Sie sie exportieren. Das Netz nutzt die App nur für die optionale Außentemperatur (gerundeter Standort an Open-Meteo) und für die Karten deiner Tracks (nur wenn du es in den Einstellungen einschaltest, Standard aus: die Nummern der Kacheln, die ein Track berührt, gehen an Protomaps, nur im WLAN); keine Absturzberichte, wenn die App nicht mit einem Sentry-Schlüssel gebaut wurde.
 
 **Herunterladen**
 

@@ -326,7 +326,7 @@
     <string name="settings_dim_in_dark">Atenuar en la oscuridad</string>
     <string name="settings_dim_in_dark_desc">Reduce el brillo de la pantalla al atardecer y de noche para que no se refleje en la visera. Usa el sensor de luz; con luz diurna el brillo se mantiene al máximo.</string>
     <string name="settings_track_maps">Cargar mapas de los tracks</string>
-    <string name="settings_track_maps_desc">Carga el mapa de cada track desde Protomaps, solo con Wi-Fi. Los números de las teselas del mapa que toca tu track (más o menos la zona) se envían a Protomaps. Desactivado: no se envía nada; los tracks se muestran sin mapa mientras no cargues uno tú. Los mapas ya guardados se conservan.</string>
+    <string name="settings_track_maps_desc">Desactivado (predeterminado): no se envía nada; los tracks se muestran sin mapa mientras no cargues uno tú. Activado: carga el mapa de cada track desde Protomaps, solo con Wi-Fi. Los números de las teselas del mapa que toca tu track (más o menos la zona) se envían a Protomaps. Al activarlo también se cargan los mapas de todos los tracks que aún no tienen uno, lo que pueden ser varios GB. Los mapas ya guardados se conservan al desactivarlo.</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>

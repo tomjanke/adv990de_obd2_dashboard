@@ -99,8 +99,8 @@ class TrackMapDownloader internal constructor(
     private var currentJob: Job? = null
     private var lostNetwork = false
 
-    /** Der zuletzt gesehene Stand des Schalters „Karten laden“ (vor dem ersten Lesen gilt „an“). Wird unter [queueLock] geschrieben. */
-    @Volatile private var automatic = true
+    /** Der zuletzt gesehene Stand des Schalters „Karten laden“ (vor dem ersten Lesen gilt „aus“, wie der Standard). Wird unter [queueLock] geschrieben. */
+    @Volatile private var automatic = false
 
     /** Tracks, deren Karte der Nutzer selbst angestossen hat (Karte laden, Aktualisieren, neuer Versuch): das Ausschalten des Schalters laesst sie in Ruhe. Nur unter [queueLock]. */
     private val manual = HashSet<Long>()

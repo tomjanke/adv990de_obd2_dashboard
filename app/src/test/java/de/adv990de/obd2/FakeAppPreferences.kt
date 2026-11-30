@@ -24,7 +24,7 @@ internal fun fakeAppPreferences(
     hideNavOnDrive: Boolean = false,
     dimInDark: Boolean = true,
     roadbookEnabled: Boolean = true,
-    trackMapsEnabled: Boolean = true,
+    trackMapsEnabled: Boolean = false,
     roadbookSensitivity: Int = 2,
     crashReportsEnabled: Boolean = true,
     useGpsSpeed: Boolean = false,

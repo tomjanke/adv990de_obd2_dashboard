@@ -180,10 +180,11 @@ class AppPreferences @Inject constructor(
     }
 
     /**
-     * Ob die App die Karte eines Tracks selbst aus Protomaps laedt (nur im WLAN; Standard **an**, Entscheidung des Nutzers 2026-11-30). Aus heisst: es geht nichts an Protomaps, ausser der Nutzer
-     * loest es fuer einen Track selbst aus („Karte laden“, „Aktualisieren“); vorhandene Karten bleiben. Der Schluessel ist persistierter Zustand — nie umbenennen.
+     * Ob die App die Karte eines Tracks selbst aus Protomaps laedt (nur im WLAN; Standard **aus** seit 2026-11-30 auf Entscheidung des Nutzers: Einschalten ist die Einwilligung, dass die Nummern der Kartenkacheln an Protomaps gehen —
+     * bis 1.52.0 war der Standard an). Aus heisst: es geht nichts an Protomaps, ausser der Nutzer loest es fuer einen Track selbst aus („Karte laden“, „Aktualisieren“); vorhandene Karten bleiben.
+     * Wer den Schalter schon einmal bedient hat, behaelt seinen Wert (der Schluessel steht dann im Speicher); alle anderen haben jetzt „aus“. Der Schluessel ist persistierter Zustand — nie umbenennen.
      */
-    val trackMapsEnabled: Flow<Boolean> = data.map { prefs -> prefs[KEY_TRACK_MAPS_ENABLED] ?: true }
+    val trackMapsEnabled: Flow<Boolean> = data.map { prefs -> prefs[KEY_TRACK_MAPS_ENABLED] ?: false }
 
     suspend fun setTrackMapsEnabled(enabled: Boolean) {
         dataStore.edit { it[KEY_TRACK_MAPS_ENABLED] = enabled }

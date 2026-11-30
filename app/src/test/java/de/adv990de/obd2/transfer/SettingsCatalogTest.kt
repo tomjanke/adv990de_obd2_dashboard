@@ -86,7 +86,7 @@ class SettingsCatalogTest {
         val a = AlarmSettings()
         val defaults = mapOf<String, Any>(
             "theme" to AppPreferences.THEME_SYSTEM,
-            "use_imperial" to false, "hide_nav_on_drive" to false, "dim_in_dark" to true, "roadbook_enabled" to true, "track_maps_enabled" to true, "roadbook_sensitivity" to 2, "use_gps_speed" to false, "rpm_dynamic_threshold" to false,
+            "use_imperial" to false, "hide_nav_on_drive" to false, "dim_in_dark" to true, "roadbook_enabled" to true, "track_maps_enabled" to false, "roadbook_sensitivity" to 2, "use_gps_speed" to false, "rpm_dynamic_threshold" to false,
             "rpm_blink_threshold" to 0,
             "slot_pids" to AppPreferences.DEFAULT_SLOT_PIDS.joinToString(","),
             "show_all_bt_devices" to false, "log_only_dtc_sessions" to false,

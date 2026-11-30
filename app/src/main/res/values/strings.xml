@@ -315,7 +315,7 @@
     <string name="settings_dim_in_dark">Dim in the dark</string>
     <string name="settings_dim_in_dark_desc">Lowers the screen brightness at dusk and at night, so the display does not mirror in your visor. Uses the light sensor; in daylight the brightness stays full.</string>
     <string name="settings_track_maps">Load track maps</string>
-    <string name="settings_track_maps_desc">Loads the map of every track from Protomaps, over Wi-Fi only. The numbers of the map tiles your track touches (roughly the area) go to Protomaps. Off: nothing is sent; tracks show without a map unless you load one yourself. Maps already stored stay.</string>
+    <string name="settings_track_maps_desc">Off (default): nothing is sent; tracks show without a map unless you load one yourself. On: loads the map of every track from Protomaps, over Wi-Fi only. The numbers of the map tiles your track touches (roughly the area) go to Protomaps. Switching on also loads the maps of all tracks that have none yet, which can be several GB. Maps already stored stay when you switch off.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
