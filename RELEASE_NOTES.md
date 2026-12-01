@@ -1,5 +1,24 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.53.0 (versionCode 191)
+
+**New: the name of the road you are on is shown while you follow a track — on the follow page, in the road book on the dashboard and, if it fits on one line, in the status row.**
+
+### What changes
+
+- **Where it stands:** the road number as a sign ("B 8") and the name next to it.
+  - **Follow page:** the first line of the control block. The place is reserved as soon as the track has a map; without a name it shows "–".
+  - **Road book (dashboard):** left under the arrow and the distance, full version only. It does **not** make the road book taller and is not part of its screen-reader description (every change of road would otherwise be announced).
+  - **Status row:** **only if it stays on one line**, "Hanauer Landstraße · 12.4 km" replaces "On track · 12.4 km"; otherwise the track status stays as before. "Off track", "Destination reached" and "Waiting for GPS" never show a road.
+- **Off the track** (more than 30 m away) the name disappears at once.
+- **Where the names come from:** the track's own map file (the Protomaps `roads` layer), so no network and no new permission. For every 25 m section of the track the app looks for the nearest named road within 30 m whose direction deviates at most 35° from the track's (both directions count), remembers the answer and calculates the next 2000 m ahead. A new name counts after two fixes in a row; without a hit the last name stays for 10 s. Rail lines (they carry names in the data too), service lanes, footways and paths are not used.
+- **Checked with real tiles:** an invented 13 km route near Frankfurt (211 tiles, 7 MB, loaded through the app's own download): on zoom 14 and 15 nearly all residential, main and minor roads carry a name (1813 of 1832 residential roads), about a third of the service lanes. That holds for one area and one build.
+- **Tests:** JVM 4693 tests (fresh, 0 failures), device suite in full 1315 tests on the Pixel 8 Pro in portrait (0 failures), lint debug and release without findings. 33 mutation probes against index, search, cache, sections, stability and session: seven survived at first and led to sharper tests, one stays equivalent.
+- **Not verified:** never with a real GPS fix, never on a ride, never with the owner's own tracks; the device tests ran in portrait only. The limits (30 m, 35°, 25 m, two fixes, 10 s) are estimates. Roads of the same direction side by side (carriageways) can win wrongly, unnamed ways show "–", and the names are those of the map (OpenStreetMap, local language), not of the road sign. The new texts are not proofread; the Spanish ones are my translation.
+- **Unchanged:** package ID and signing key (an update from 1.52.3 is possible), database v8, package format of the backup (format 1), no new network use, no new permission, the position is neither stored nor logged, the vehicle stays strictly read-only.
+
+---
+
 ## Version 1.52.3 (versionCode 190)
 
 **Maintenance: the build tools and several libraries are updated. No new feature; the app should look and behave as before, but the Material 3 update (1.4.0 to 1.5.0) has not been compared screen by screen.**
