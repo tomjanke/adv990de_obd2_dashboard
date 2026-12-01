@@ -876,6 +876,8 @@
     <string name="roadbook_kind_destination">destination</string>
     <string name="roadbook_desc">In %1$s: %2$s</string>
     <string name="roadbook_then">then %1$s · %2$s</string>
+    <string name="street_line_desc">Street: %1$s</string>
+    <string name="street_line_unknown">Street unknown</string>
     <string name="roadbook_map_cd">Track ahead</string>
     <string name="settings_roadbook">Roadbook while following</string>
     <string name="settings_roadbook_desc">Shows an arrow, the distance and a map excerpt before a significant turn of the track, on the dashboard and on the map page. It only knows the shape of the track, not the roads: every tight bend can trigger it.</string>

@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import de.adv990de.obd2.R
 import de.adv990de.obd2.map.MapTiles
+import de.adv990de.obd2.map.StreetName
 import de.adv990de.obd2.map.TrackMapState
 import de.adv990de.obd2.track.FollowDirection
 import de.adv990de.obd2.track.FollowReading
@@ -234,8 +235,10 @@ private fun ReadyContent(
     val drawn = remember(track.drawn, direction) { if (direction == FollowDirection.REVERSE) track.drawn.asReversed() else track.drawn }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val following = reading as? FollowReading.Following
+    // Die Strassenzeile steht, sobald der Track eine Karte hat (der Platz ist dann fest, auch ohne Namen: nichts springt).
+    val showStreet = mapState is TrackMapState.Ready
     val panel: @Composable (Modifier) -> Unit = { modifier ->
-        FollowPanel(direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, modifier)
+        FollowPanel(direction, reading, permissionMissing, onDirection, onOpenSettings, onStop, modifier, showStreet, following?.streetName)
     }
     // Die Karte mit dem kompakten HUD obenauf (mittig, ohne den Bedienblock unten rechts zu beruehren).
     val map: @Composable (Modifier) -> Unit = { modifier ->
@@ -266,8 +269,11 @@ private fun FollowPanel(
     onOpenSettings: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier,
+    showStreet: Boolean = false,
+    street: StreetName? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (showStreet) StreetNameLine(street)
         DirectionChoice(direction, onDirection)
         if (permissionMissing) {
             PermissionHintRow(

@@ -915,6 +915,8 @@
     <string name="roadbook_kind_destination">destino</string>
     <string name="roadbook_desc">En %1$s: %2$s</string>
     <string name="roadbook_then">luego %1$s · %2$s</string>
+    <string name="street_line_desc">Calle: %1$s</string>
+    <string name="street_line_unknown">Calle desconocida</string>
     <string name="roadbook_map_cd">Tramo siguiente</string>
     <string name="settings_roadbook">Roadbook al seguir</string>
     <string name="settings_roadbook_desc">Muestra una flecha, la distancia y un fragmento del mapa antes de un cambio de dirección importante de la ruta, en el panel y en la página del mapa. Solo conoce la forma de la ruta, no las carreteras: cualquier curva cerrada puede activarlo.</string>

@@ -13,8 +13,11 @@ import java.io.File
 class StreetNameSourceTest {
     private fun source(path: String) = File(projectRoot, "app/src/main/java/de/adv990de/obd2/$path").readText()
 
-    /** Der Quelltext ohne Kommentare (in ihnen steht das Wort „Log“ als Zusage). */
-    private fun code(path: String) = source(path).replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), "")
+    /**
+     * Der Quelltext ohne **Kommentarzeilen** (in ihnen steht das Wort „Log“ als Zusage). Es faellt nur weg, was mit zwei Schraegstrichen, Schraegstrich-Stern oder einem Stern beginnt: Code in derselben
+     * Zeile wie ein String mit einer Web-Adresse wird so nie versehentlich ausgeblendet.
+     */
+    private fun code(path: String) = source(path).lines().filterNot { l -> l.trimStart().let { it.startsWith("//") || it.startsWith("/*") || it.startsWith("*") } }.joinToString("\n")
 
     private val parts = listOf(
         "map/RoadIndex.kt", "map/StreetLocator.kt", "map/StreetIndexCache.kt",

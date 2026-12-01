@@ -30,6 +30,9 @@ private const val WEB_MERCATOR_RADIUS_M = 6_378_137.0
 /** Der Name einer Strasse: [name] (lokale Sprache der Karte) und/oder [ref] („B 8“); mindestens eines ist gesetzt. */
 data class StreetName(val name: String?, val ref: String?) {
     val isEmpty: Boolean get() = name.isNullOrBlank() && ref.isNullOrBlank()
+
+    /** „B 8 · Hanauer Landstraße“: so steht es in der Beschreibung fuer TalkBack. */
+    val text: String get() = listOfNotNull(ref?.takeIf { it.isNotBlank() }, name?.takeIf { it.isNotBlank() }).joinToString(" · ")
 }
 
 /** Die Lage von (Breite, Laenge) in den Koordinaten der Kachel [key] mit der Kantenlaenge [extent]; ausserhalb der Kachel sind die Werte kleiner 0 oder groesser [extent]. */

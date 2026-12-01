@@ -876,6 +876,8 @@
     <string name="roadbook_kind_destination">Ziel</string>
     <string name="roadbook_desc">In %1$s: %2$s</string>
     <string name="roadbook_then">danach %1$s · %2$s</string>
+    <string name="street_line_desc">Straße: %1$s</string>
+    <string name="street_line_unknown">Straße unbekannt</string>
     <string name="roadbook_map_cd">Streckenausschnitt voraus</string>
     <string name="settings_roadbook">Roadbook beim Nachfahren</string>
     <string name="settings_roadbook_desc">Zeigt vor einer bedeutsamen Richtungsänderung des Tracks Pfeil, Entfernung und Kartenausschnitt, im Dashboard und auf der Kartenseite. Es kennt nur die Form des Tracks, nicht die Straßen: jede enge Kurve kann es auslösen.</string>
