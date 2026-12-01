@@ -3,6 +3,9 @@ package de.adv990de.obd2.ui.tracks
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getBoundsInRoot
@@ -67,12 +70,24 @@ class RoadbookHudStreetDeviceTest {
         return MapTiles(archive!!, MapInfo("Testkarte", null, 9.0, 49.0, 11.0, 51.0, 12, 12, 1))
     }
 
+    private class Config(val street: StreetName?, val compact: Boolean, val withMap: Boolean, val tall: Boolean, val widthDp: Int)
+
+    private var config by mutableStateOf<Config?>(null)
+    private var contentSet = false
+    private val tilesOnce by lazy { tiles() }
+
+    /** Das erste Aufrufen setzt den Inhalt (nur einmal je Test erlaubt), jedes weitere aendert nur den Zustand. */
     private fun show(street: StreetName?, compact: Boolean = false, withMap: Boolean = true, tall: Boolean = false, widthDp: Int = 448) {
-        val tiles = if (withMap) tiles() else null
-        composeRule.setContent {
-            AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
-                val layer = rememberMapTileLayer(tiles, MapProfile.HUD, HUD_TILE_CACHE_SIZE)
-                Box(Modifier.requiredWidth(widthDp.dp)) { RoadbookHudView(hud, compact = compact, tall = tall, mapLayer = layer, street = street) }
+        config = Config(street, compact, withMap, tall, widthDp)
+        if (!contentSet) {
+            contentSet = true
+            val tiles = tilesOnce
+            composeRule.setContent {
+                val c = config!!
+                AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
+                    val layer = rememberMapTileLayer(if (c.withMap) tiles else null, MapProfile.HUD, HUD_TILE_CACHE_SIZE)
+                    Box(Modifier.requiredWidth(c.widthDp.dp)) { RoadbookHudView(hud, compact = c.compact, tall = c.tall, mapLayer = layer, street = c.street) }
+                }
             }
         }
         composeRule.waitForIdle()

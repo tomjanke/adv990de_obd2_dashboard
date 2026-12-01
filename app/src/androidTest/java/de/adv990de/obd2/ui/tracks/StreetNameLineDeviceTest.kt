@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -49,12 +52,23 @@ class StreetNameLineDeviceTest {
 
     @Before fun setup() { hiltRule.inject() }
 
+    private class Config(val street: StreetName?, val widthDp: Int, val fontScale: Float)
+
+    private var config by mutableStateOf<Config?>(null)
+    private var contentSet = false
+
+    /** Das erste Aufrufen setzt den Inhalt (nur einmal je Test erlaubt), jedes weitere aendert nur den Zustand. */
     private fun show(street: StreetName?, widthDp: Int = 320, fontScale: Float = 1f) {
-        composeRule.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
-                    Box(Modifier.requiredWidth(widthDp.dp)) { StreetNameLine(street) }
+        config = Config(street, widthDp, fontScale)
+        if (!contentSet) {
+            contentSet = true
+            composeRule.setContent {
+                val c = config!!
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, c.fontScale)) {
+                    AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
+                        Box(Modifier.requiredWidth(c.widthDp.dp)) { StreetNameLine(c.street) }
+                    }
                 }
             }
         }

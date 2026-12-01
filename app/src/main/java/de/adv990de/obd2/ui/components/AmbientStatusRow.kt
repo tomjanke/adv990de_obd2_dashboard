@@ -250,6 +250,18 @@ private fun PreviewAmbientStatusRowOnTrack() {
     }
 }
 
+@Preview(name = "AmbientStatusRow · following, street name (amber)", showBackground = true, widthDp = 900)
+@Composable
+private fun PreviewAmbientStatusRowStreet() {
+    MaterialTheme(colorScheme = amberColorScheme, typography = AppTypography) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.requiredWidth(900.dp)) {
+                AmbientStatusRow(outsideTempC = 18.4f, useImperial = false, followStatus = FollowStatus.OnTrack(12_400.0), followStreet = StreetName("Hanauer Landstraße", "B 8"))
+            }
+        }
+    }
+}
+
 @Preview(name = "AmbientStatusRow · following, off the track (amber)", showBackground = true, widthDp = 900)
 @Composable
 private fun PreviewAmbientStatusRowOffTrack() {

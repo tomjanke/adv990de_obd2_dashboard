@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -262,20 +264,32 @@ class AmbientStatusRowDeviceTest {
     }
 
     @Test
-    fun offTheTrackAndAtTheDestinationNoStreetNameIsShown() {
+    fun offTheTrackNoStreetNameIsShown() {
         show(FollowStatus.OffTrack(85.0), street = StreetName("Hanauer Landstraße", null))
         composeRule.onNodeWithText(text(R.string.follow_status_off_track, formatFollowDistance(85.0, locale))).assertExists()
+    }
+
+    @Test
+    fun atTheDestinationNoStreetNameIsShown() {
         show(FollowStatus.Arrived, street = StreetName("Hanauer Landstraße", null))
         composeRule.onNodeWithText(text(R.string.follow_status_arrived)).assertExists()
     }
 
     @Test
     fun theStreetNameNeverChangesTheHeightOfTheRowOrPushesOutTheTemperature() {
-        show(FollowStatus.OnTrack(12_400.0), street = null)
-        val plain = composeRule.onNodeWithTag(ROW_TAG).getBoundsInRoot().let { it.bottom - it.top }
-        show(FollowStatus.OnTrack(12_400.0), street = StreetName("Hanauer Landstraße", null))
-        val withStreet = composeRule.onNodeWithTag(ROW_TAG).getBoundsInRoot().let { it.bottom - it.top }
+        // Zwei Zeilen untereinander (nur ein setContent je Test): ohne und mit Strassenname.
+        composeRule.setContent {
+            MaterialTheme(colorScheme = blueColorScheme, typography = AppTypography) {
+                androidx.compose.foundation.layout.Column(Modifier.requiredWidth(900.dp)) {
+                    Box(Modifier.testTag("row_plain")) { AmbientStatusRow(outsideTempC = 18.4f, useImperial = false, followStatus = FollowStatus.OnTrack(12_400.0)) }
+                    Box(Modifier.testTag("row_street")) { AmbientStatusRow(outsideTempC = 18.4f, useImperial = false, followStatus = FollowStatus.OnTrack(12_400.0), followStreet = StreetName("Hanauer Landstraße", null)) }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val plain = composeRule.onNodeWithTag("row_plain").getBoundsInRoot().let { it.bottom - it.top }
+        val withStreet = composeRule.onNodeWithTag("row_street").getBoundsInRoot().let { it.bottom - it.top }
         assertEquals(plain.value, withStreet.value, 0.5f)
-        composeRule.onNodeWithText("18 °C").assertExists()
+        composeRule.onAllNodesWithText("18 °C").assertCountEquals(2)
     }
 }
