@@ -13,6 +13,9 @@ import java.io.File
 class StreetNameSourceTest {
     private fun source(path: String) = File(projectRoot, "app/src/main/java/de/adv990de/obd2/$path").readText()
 
+    /** Der Quelltext ohne Kommentare (in ihnen steht das Wort „Log“ als Zusage). */
+    private fun code(path: String) = source(path).replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), "")
+
     private val parts = listOf(
         "map/RoadIndex.kt", "map/StreetLocator.kt", "map/StreetIndexCache.kt",
         "track/StreetTrack.kt", "track/StreetNameStability.kt", "track/StreetSource.kt", "data/TrackMapStreetSource.kt",
@@ -21,14 +24,14 @@ class StreetNameSourceTest {
     @Test
     fun `no part of the street name logs`() {
         for (p in parts) {
-            val s = source(p)
+            val s = code(p)
             assertFalse("$p ruft ein Log auf", Regex("""\bLog\.|AppLog|println\(|Timber|\.log\(""").containsMatchIn(s))
         }
     }
 
     @Test
     fun `the session builds the name in one place and never logs`() {
-        val s = source("track/FollowSession.kt")
+        val s = code("track/FollowSession.kt")
         assertTrue(s.contains("streetNameFor(p, trackId, result, fix.elapsedMs)"))
         assertFalse(Regex("""\bLog\.|AppLog|println\(|Timber|\.log\(""").containsMatchIn(s))
     }
