@@ -23,6 +23,14 @@ class StreetNameStabilityTest {
         assertEquals(a, sut.update(s(b), 5.0, 5_000))
     }
 
+    @Test fun twoDifferentNewNamesInARowDoNotAddUp() {
+        val c = StreetName("Dritte", null)
+        sut.update(s(a), 5.0, 1_000); sut.update(s(a), 5.0, 2_000)
+        assertEquals(a, sut.update(s(b), 5.0, 3_000))
+        assertEquals(a, sut.update(s(c), 5.0, 4_000))
+        assertEquals(c, sut.update(s(c), 5.0, 5_000))
+    }
+
     @Test fun twoFixesInARowWithAnotherNameSwitch() {
         sut.update(s(a), 5.0, 1_000); sut.update(s(a), 5.0, 2_000)
         sut.update(s(b), 5.0, 3_000)

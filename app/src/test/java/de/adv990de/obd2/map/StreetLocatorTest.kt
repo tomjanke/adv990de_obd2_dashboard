@@ -68,6 +68,29 @@ class StreetLocatorTest {
         assertNull(nearestStreet(idx(short), key, lat, lon, 90.0))
     }
 
+    @Test fun aRoadMoreThanThirtyFiveDegreesOffIsNotTakenButThirtyIs() {
+        // Linie 40 Grad gegen Ost gedreht (Suedost): Fahrtrichtung Ost passt nicht, 30 Grad passen.
+        val dx = m(100.0)
+        val dy = (dx * Math.tan(Math.toRadians(40.0))).toInt()
+        val steep = road("Steil", null, c - dx to c - dy, c + dx to c + dy)
+        assertNull(nearestStreet(idx(steep), key, lat, lon, 90.0))
+        assertEquals("Steil", nearestStreet(idx(steep), key, lat, lon, 90.0 + 40.0)?.name)
+    }
+
+    @Test fun theDirectionOfADiagonalRoadIsNotMirrored() {
+        // Linie von Suedwest nach Nordost (Tile-y waechst nach Sueden): Peilung 45 Grad passt, 135 Grad (Suedost) nicht.
+        val d = m(100.0)
+        val ne = road("Nordost", null, c - d to c + d, c + d to c - d)
+        assertEquals("Nordost", nearestStreet(idx(ne), key, lat, lon, 45.0)?.name)
+        assertNull(nearestStreet(idx(ne), key, lat, lon, 135.0))
+    }
+
+    @Test fun theEndOfALineCountsAsItsEndNotAsAnInfiniteLine() {
+        // Die Linie endet 25 m vor dem Punkt und liegt 20 m seitlich: die Luftlinie zum Ende sind rund 32 m, die Senkrechte zur verlaengerten Linie nur 20 m.
+        val end = road("Kurz", null, 0 to c + m(20.0), c - m(25.0) to c + m(20.0))
+        assertNull(nearestStreet(idx(end), key, lat, lon, 90.0))
+    }
+
     @Test fun anEmptyIndexAndNonFiniteInputsGiveNull() {
         assertNull(nearestStreet(RoadIndex.EMPTY, key, lat, lon, 90.0))
         assertNull(nearestStreet(idx(eastWest("A")), key, Double.NaN, lon, 90.0))

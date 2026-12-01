@@ -797,4 +797,25 @@ class FollowSessionTest {
         assertEquals("no new tile for the same stretch", loads, streets.loads)
         job.cancel()
     }
+
+    @Test
+    fun `after the collectors left and came back the name has to be confirmed again`() = runTest {
+        val location = FakeLocation()
+        val v = vm(location = location, streets = FakeStreets())
+        runCurrent()
+        val first = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 4)
+        assertNotNull((v.reading.value as FollowReading.Following).streetName)
+        first.cancel()
+        advanceTimeBy(6_000)
+        runCurrent()
+        val second = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 300.0, 1)
+        assertNull("the first fix after coming back shows no old name", (v.reading.value as FollowReading.Following).streetName)
+        driveNorth(location, 310.0, 3)
+        assertNotNull((v.reading.value as FollowReading.Following).streetName)
+        second.cancel()
+    }
 }

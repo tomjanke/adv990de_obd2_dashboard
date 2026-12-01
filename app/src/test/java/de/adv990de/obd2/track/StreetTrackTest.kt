@@ -49,6 +49,16 @@ class StreetTrackTest {
         assertEquals(StreetLookup.Street(StreetName("Nordstraße", null)), st.streetAt(700.0))
     }
 
+    @Test fun theChangeAtTheTileBoundaryIsResolvedToTheSection() = runTest {
+        tiles[south] = index(northSouthRoad("Südstraße"))
+        tiles[north] = index(northSouthRoad("Nordstraße"))
+        val st = StreetTrack(line(1200), indexOf)
+        st.precompute(0.0, 1200.0)
+        // Die Kante liegt rund 393 m nach dem Start: 25-m-Abschnitte trennen 370 m und 420 m, 250-m-Abschnitte nicht.
+        assertEquals(StreetLookup.Street(StreetName("Südstraße", null)), st.streetAt(370.0))
+        assertEquals(StreetLookup.Street(StreetName("Nordstraße", null)), st.streetAt(420.0))
+    }
+
     @Test fun precomputeLooksAheadButNotBeyond() = runTest {
         tiles[south] = index(northSouthRoad("Süd"))
         tiles[north] = index(northSouthRoad("Nord"))

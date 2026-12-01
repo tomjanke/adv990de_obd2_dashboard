@@ -1,6 +1,7 @@
 package de.adv990de.obd2.track
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -146,5 +147,14 @@ class FollowStatusTest {
     fun `an unusable distance shows as zero`() {
         assertEquals("0 m", formatFollowDistance(Double.NaN, Locale.GERMANY))
         assertEquals("0 m", formatFollowDistance(-5.0, Locale.GERMANY))
+    }
+
+    @Test
+    fun `the street label prefers the name, falls back to the number and is null without both`() {
+        assertEquals("Hauptstraße", streetStatusLabel(de.adv990de.obd2.map.StreetName("Hauptstraße", "B 8")))
+        assertEquals("B 8", streetStatusLabel(de.adv990de.obd2.map.StreetName(null, "B 8")))
+        assertEquals("B 8", streetStatusLabel(de.adv990de.obd2.map.StreetName("  ", "B 8")))
+        assertNull(streetStatusLabel(de.adv990de.obd2.map.StreetName(null, null)))
+        assertNull(streetStatusLabel(null))
     }
 }
