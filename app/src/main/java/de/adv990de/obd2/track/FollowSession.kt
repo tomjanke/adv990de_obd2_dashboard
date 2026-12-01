@@ -6,6 +6,8 @@ import de.adv990de.obd2.di.ApplicationScope
 import de.adv990de.obd2.location.LocationSpeedProvider
 import de.adv990de.obd2.location.positionUpdates
 import de.adv990de.obd2.location.toPoint
+import de.adv990de.obd2.map.StreetIndexCache
+import de.adv990de.obd2.map.StreetName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +82,8 @@ sealed interface FollowReading {
         val speedKmh: Float? = null,
         val autoSpanM: Double? = null,
         val hud: RoadbookHud? = null,
+        /** Die Strasse des Tracks an dieser Stelle (aus der Karte des Tracks); `null`, solange es keine gibt: ohne Karte, abseits des Tracks oder ohne benannte Strasse. */
+        val streetName: StreetName? = null,
     ) : FollowReading
 }
 
@@ -100,6 +104,7 @@ class FollowSession @Inject constructor(
     private val location: LocationSpeedProvider,
     private val appPreferences: AppPreferences,
     @ApplicationScope private val scope: CoroutineScope,
+    private val streets: StreetSource = StreetSource.None,
 ) {
     private val _trackId = MutableStateFlow<Long?>(null)
     private val _track = MutableStateFlow<FollowTrackState?>(null)
@@ -184,7 +189,14 @@ class FollowSession @Inject constructor(
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), FollowReading.Searching)
 
     /** Verfolger und Roadbook einer Linie in einer Richtung; ueberleben ein Abmelden der Sammler (der Fortschritt geht nicht verloren). */
-    private class Prepared(val points: List<TrackPoint>, val direction: FollowDirection, val tracker: FollowTracker, val roadbook: RoadbookTracker)
+    private class Prepared(val points: List<TrackPoint>, val direction: FollowDirection, val line: FollowLine, val tracker: FollowTracker, val roadbook: RoadbookTracker) {
+        /** Die Strassen entlang der Linie; werden neu gebaut, wenn sich die Karte des Tracks aendert ([StreetSource.mapRevision]). */
+        var street: StreetState? = null
+    }
+
+    private class StreetState(val revision: Int, val track: StreetTrack, val stability: StreetNameStability) {
+        var job: Job? = null
+    }
 
     @Volatile private var prepared: Prepared? = null
 
@@ -193,7 +205,7 @@ class FollowSession @Inject constructor(
         val line = FollowLine.of(ready.points, direction)
         // Die Erkennung der Richtungsaenderungen laeuft einmal je Linie und Richtung, nicht auf dem Haupt-Thread.
         val maneuvers = withContext(computeDispatcher) { detectManeuvers(line) }
-        return Prepared(ready.points, direction, FollowTracker(line), RoadbookTracker(maneuvers, line)).also { prepared = it }
+        return Prepared(ready.points, direction, line, FollowTracker(line), RoadbookTracker(maneuvers, line)).also { prepared = it }
     }
 
     private fun readingFlow(track: FollowTrackState?, direction: FollowDirection, granted: Boolean): Flow<FollowReading> {
@@ -203,20 +215,54 @@ class FollowSession @Inject constructor(
             emit(FollowReading.Searching)
             val p = preparedFor(ready, direction)
             val zoom = AutoZoom()
-            location.positionUpdates(FOLLOW_MIN_INTERVAL_MS).collect { fix ->
-                if (fix == null) {
-                    emit(FollowReading.Searching)
-                    return@collect
+            val trackId = _trackId.value
+            p.street?.stability?.reset()
+            try {
+                location.positionUpdates(FOLLOW_MIN_INTERVAL_MS).collect { fix ->
+                    if (fix == null) {
+                        emit(FollowReading.Searching)
+                        return@collect
+                    }
+                    val accuracy = fix.accuracyM
+                    if (accuracy != null && accuracy > FOLLOW_MAX_ACCURACY_M) return@collect
+                    val point = fix.toPoint()
+                    val result = p.tracker.update(point) ?: return@collect
+                    val span = zoom.update(fix.speedKmh, fix.elapsedMs)
+                    val hud = if (roadbookEnabled) p.roadbook.update(result, point, fix.speedKmh, fix.elapsedMs, roadbookMinTurnDeg) else null
+                    val street = if (trackId != null) streetNameFor(p, trackId, result, fix.elapsedMs) else null
+                    emit(FollowReading.Following(point, result, fix.speedKmh, span, hud, street))
                 }
-                val accuracy = fix.accuracyM
-                if (accuracy != null && accuracy > FOLLOW_MAX_ACCURACY_M) return@collect
-                val point = fix.toPoint()
-                val result = p.tracker.update(point) ?: return@collect
-                val span = zoom.update(fix.speedKmh, fix.elapsedMs)
-                val hud = if (roadbookEnabled) p.roadbook.update(result, point, fix.speedKmh, fix.elapsedMs, roadbookMinTurnDeg) else null
-                emit(FollowReading.Following(point, result, fix.speedKmh, span, hud))
+            } finally {
+                p.street?.job?.cancel()
             }
         }
+    }
+
+    /**
+     * Der Strassenname an der Stelle [result]: aus den gemerkten Abschnitten ([StreetTrack.streetAt], ein Zugriff) und beruhigt ([StreetNameStability]). Die Strassen der naechsten Meter
+     * rechnet ein Hintergrund-Auftrag voraus (ein Auftrag zugleich); ohne Karte des Tracks gibt es keinen Namen. **Nichts davon wird geloggt.**
+     */
+    private fun streetNameFor(p: Prepared, trackId: Long, result: FollowResult, nowMs: Long): StreetName? {
+        val revision = streets.mapRevision(trackId)
+        var state = p.street
+        if (state != null && state.revision != revision) {
+            state.job?.cancel()
+            state = null
+        }
+        if (revision < 0) {
+            p.street = null
+            return null
+        }
+        if (state == null) {
+            val cache = StreetIndexCache(CoroutineScope(scope.coroutineContext + computeDispatcher)) { key -> streets.roadIndex(trackId, key) }
+            state = StreetState(revision, StreetTrack(p.line) { key -> cache.get(key) }, StreetNameStability())
+            p.street = state
+        }
+        if (state.job?.isActive != true) {
+            val track = state.track
+            state.job = scope.launch(computeDispatcher) { track.precompute(result.alongM) }
+        }
+        return state.stability.update(state.track.streetAt(result.alongM), result.distanceToTrackM, nowMs)
     }
 
     /**

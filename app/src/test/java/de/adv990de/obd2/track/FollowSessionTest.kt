@@ -5,6 +5,11 @@ import de.adv990de.obd2.location.LocationSpeedProvider
 import de.adv990de.obd2.location.TrackFix
 import de.adv990de.obd2.location.positionUpdates
 import de.adv990de.obd2.fakeAppPreferences
+import de.adv990de.obd2.map.RoadIndex
+import de.adv990de.obd2.map.RoadSegment
+import de.adv990de.obd2.map.StreetName
+import de.adv990de.obd2.map.TileKey
+import de.adv990de.obd2.map.pointInTile
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -103,13 +108,14 @@ class FollowSessionTest {
         loadPoints: suspend () -> List<TrackPoint> = { points },
         tracksFlow: MutableStateFlow<List<TrackSummary>> = MutableStateFlow(tracks),
         waypoints: List<Waypoint> = emptyList(),
+        streets: StreetSource = StreetSource.None,
     ): FollowSession {
         val repo = mockk<TrackRepository> {
             every { this@mockk.tracks } returns tracksFlow
             coEvery { points(any()) } coAnswers { loadPoints() }
             coEvery { waypoints(any()) } returns waypoints
         }
-        return FollowSession(repo, location, fakeAppPreferences(roadbookEnabled = roadbookEnabled, roadbookSensitivity = roadbookSensitivity), scope)
+        return FollowSession(repo, location, fakeAppPreferences(roadbookEnabled = roadbookEnabled, roadbookSensitivity = roadbookSensitivity), scope, streets)
             .also { s ->
                 s.computeDispatcher = testDispatcher
                 if (id != null) s.start(id)
@@ -664,6 +670,131 @@ class FollowSessionTest {
         val hud = (v.reading.value as FollowReading.Following).hud
         assertNotNull(hud)
         assertTrue("right becomes left when driven the other way", !hud!!.maneuver.isRight)
+        job.cancel()
+    }
+
+    // ── Strassenname ──────────────────────────────────────────────────────────
+
+    /** Eine Karte, auf der ueber der Laenge 10,0 E eine Nord-Sued-Strasse laeuft (der Track der Tests liegt dort). */
+    private class FakeStreets(var revision: Int = 1, private val name: String = "Teststraße", private val ref: String? = "L 3001") : StreetSource {
+        var loads = 0
+        override suspend fun roadIndex(trackId: Long, key: TileKey): RoadIndex? {
+            loads++
+            val x = pointInTile(key, 50.0, 10.0, 4096).first.toInt()
+            return RoadIndex(4096, listOf(RoadSegment(name, ref, listOf(intArrayOf(x, 0, x, 4096)), x, 0, x, 4096)))
+        }
+        override fun mapRevision(trackId: Long) = revision
+    }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.driveNorth(location: FakeLocation, from: Double, fixes: Int, eastM: Double = 0.0) {
+        for (i in 0 until fixes) {
+            location.emit(fix(from + i * 10.0, eastM = eastM))
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `the street name appears after two fixes on a street of the map`() = runTest {
+        val location = FakeLocation()
+        val v = vm(location = location, streets = FakeStreets())
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 1)
+        assertNull((v.reading.value as FollowReading.Following).streetName)
+        driveNorth(location, 260.0, 3)
+        assertEquals(StreetName("Teststraße", "L 3001"), (v.reading.value as FollowReading.Following).streetName)
+        job.cancel()
+    }
+
+    @Test
+    fun `the street name also shows when driving the track the other way`() = runTest {
+        val location = FakeLocation()
+        val v = vm(location = location, streets = FakeStreets())
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        v.setDirection(FollowDirection.REVERSE)
+        runCurrent()
+        driveNorth(location, 800.0, 4)
+        assertEquals("Teststraße", (v.reading.value as FollowReading.Following).streetName?.name)
+        job.cancel()
+    }
+
+    @Test
+    fun `off the track the street name is gone and returns after two fixes`() = runTest {
+        val location = FakeLocation()
+        val v = vm(location = location, streets = FakeStreets())
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 4)
+        assertNotNull((v.reading.value as FollowReading.Following).streetName)
+        driveNorth(location, 300.0, 1, eastM = 100.0)
+        assertNull((v.reading.value as FollowReading.Following).streetName)
+        driveNorth(location, 310.0, 1)
+        assertNull((v.reading.value as FollowReading.Following).streetName)
+        driveNorth(location, 320.0, 1)
+        assertNotNull((v.reading.value as FollowReading.Following).streetName)
+        job.cancel()
+    }
+
+    @Test
+    fun `without a map of the track there is no street name`() = runTest {
+        val location = FakeLocation()
+        val v = vm(location = location, streets = FakeStreets(revision = -1))
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 5)
+        assertNull((v.reading.value as FollowReading.Following).streetName)
+        job.cancel()
+    }
+
+    @Test
+    fun `a map that arrives while following gives names from then on`() = runTest {
+        val location = FakeLocation()
+        val streets = FakeStreets(revision = -1)
+        val v = vm(location = location, streets = streets)
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 3)
+        assertNull((v.reading.value as FollowReading.Following).streetName)
+        streets.revision = 1
+        driveNorth(location, 280.0, 4)
+        assertNotNull((v.reading.value as FollowReading.Following).streetName)
+        job.cancel()
+    }
+
+    @Test
+    fun `a replaced map is read again`() = runTest {
+        val location = FakeLocation()
+        val streets = FakeStreets()
+        val v = vm(location = location, streets = streets)
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 3)
+        val before = streets.loads
+        streets.revision = 2
+        driveNorth(location, 280.0, 3)
+        assertTrue("the new map is asked for its tiles", streets.loads > before)
+        job.cancel()
+    }
+
+    @Test
+    fun `the tiles of the map are read once for the whole stretch`() = runTest {
+        val location = FakeLocation()
+        val streets = FakeStreets()
+        val v = vm(location = location, streets = streets)
+        runCurrent()
+        val job = backgroundScope.launch { v.reading.collect { } }
+        runCurrent()
+        driveNorth(location, 250.0, 6)
+        val loads = streets.loads
+        driveNorth(location, 310.0, 6)
+        assertEquals("no new tile for the same stretch", loads, streets.loads)
         job.cancel()
     }
 }
