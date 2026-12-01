@@ -3,6 +3,7 @@ package de.adv990de.obd2.ui.tracks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.adv990de.obd2.map.StreetName
 import de.adv990de.obd2.track.FollowInfo
 import de.adv990de.obd2.track.FollowReading
 import de.adv990de.obd2.track.FollowSession
@@ -14,6 +15,7 @@ import de.adv990de.obd2.track.TrackRecorder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -36,6 +38,12 @@ class FollowStatusViewModel @Inject constructor(
     /** Das Roadbook-HUD, solange eines anzuzeigen ist. Das Sammeln startet den Ortungsdienst, wenn eine Sitzung laeuft (und haelt ihn nach dem Abmelden fuenf Sekunden). */
     val hud: StateFlow<RoadbookHud?> = session.reading
         .map { (it as? FollowReading.Following)?.hud }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Die Strasse des Tracks an der Position (aus der Karte des Tracks), `null` ohne Karte, abseits oder ohne Namen. Sie folgt derselben Position wie das HUD und laeuft nur, solange jemand sammelt. */
+    val street: StateFlow<StreetName?> = session.reading
+        .map { (it as? FollowReading.Following)?.streetName }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**

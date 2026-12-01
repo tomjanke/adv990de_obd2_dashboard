@@ -22,12 +22,15 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import de.adv990de.obd2.R
+import de.adv990de.obd2.map.StreetName
 import de.adv990de.obd2.track.FollowStatus
+import de.adv990de.obd2.track.streetStatusLabel
 import de.adv990de.obd2.track.formatFollowDistance
 import de.adv990de.obd2.ui.theme.StatusColors
 import java.util.Locale
@@ -85,7 +88,7 @@ const val FOLLOW_STATUS_TEST_TAG = "ambient_follow_status"
 val FOLLOW_STATUS_MIN_ROW_WIDTH: Dp = 720.dp
 
 @Composable
-fun AmbientStatusRow(outsideTempC: Float?, useImperial: Boolean, followStatus: FollowStatus? = null) {
+fun AmbientStatusRow(outsideTempC: Float?, useImperial: Boolean, followStatus: FollowStatus? = null, followStreet: StreetName? = null) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         // Tick genau auf den Minutenwechsel (die Anzeige hat keine Sekunden) statt in festem
@@ -144,9 +147,15 @@ fun AmbientStatusRow(outsideTempC: Float?, useImperial: Boolean, followStatus: F
                     )
                     if (showFollowStatus && followStatus != null) {
                         // Die Mitte nimmt den Rest der Zeile; ein zu langer Text endet mit Auslassung, statt Datum oder Temperatur zu verdraengen.
-                        Box(Modifier.weight(1f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                            val style = MaterialTheme.typography.titleLarge.asLiveValue()
+                            val measurer = rememberTextMeasurer()
+                            val available = constraints.maxWidth
+                            // Auf dem Track steht der Name der Strasse statt „Auf dem Track“, aber nur, wenn „Name · Rest“ auf einer Zeile bleibt; sonst der bisherige Trackstatus.
+                            val streetText = if (followStatus is FollowStatus.OnTrack) streetStatusLabel(followStreet)?.let { stringResource(R.string.follow_status_street, it, formatFollowDistance(followStatus.remainingM, locale)) } else null
+                            val text = if (streetText != null && measurer.measure(streetText, style, maxLines = 1, softWrap = false).size.width <= available) streetText else followStatusText(followStatus, locale)
                             LiveValueText(
-                                value = followStatusText(followStatus, locale),
+                                value = text,
                                 modifier = Modifier.testTag(FOLLOW_STATUS_TEST_TAG),
                                 style = MaterialTheme.typography.titleLarge.asLiveValue(),
                                 color = followStatusColor(followStatus),

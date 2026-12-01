@@ -194,6 +194,7 @@ class BottomNavTest {
     private fun makeFollowVm(status: FollowStatus?): FollowStatusViewModel =
         mockk(relaxed = true) {
             every { this@mockk.status } returns MutableStateFlow(status)
+            every { this@mockk.street } returns MutableStateFlow(null)
         }
 
     /** Real [ExitAppViewModel], mocked [ObdRepository]/[Context] — same pattern as [makeVm]:

@@ -100,6 +100,7 @@ fun DashboardScreen(
     // Dashboard sichtbar ist (und startet dann den Ortungsdienst einer laufenden Sitzung); das Alarmband hat Vorrang vor ihm.
     val followInfo by followVm.info.collectAsStateWithLifecycle()
     val roadbookHud by followVm.hud.collectAsStateWithLifecycle()
+    val streetName by followVm.street.collectAsStateWithLifecycle()
     // Die Karte der Mini-Karte gibt es nur, solange nachgefahren wird (danach ist die Ablage frei).
     val hudMapLayer = followInfo?.let { rememberHudMapLayer(it.trackId) }
     var followMenu: Boolean by rememberSaveable { mutableStateOf(false) }
@@ -300,6 +301,7 @@ fun DashboardScreen(
                     compact = false,
                     tall = isLandscape,
                     mapLayer = hudMapLayer,
+                    street = streetName,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = if (isLandscape) 4.dp else 8.dp, start = 8.dp, end = 8.dp).then(if (isLandscape) Modifier.width(624.dp) else Modifier.fillMaxWidth()),
                 )
                 alarms.firstOrNull()?.let { alarm ->

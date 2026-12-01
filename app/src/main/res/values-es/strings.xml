@@ -934,6 +934,7 @@
     <string name="follow_status_waiting">Ruta: esperando GPS</string>
     <string name="follow_status_no_location">Ruta: sin ubicación</string>
     <string name="follow_status_arrived">Destino alcanzado</string>
+    <string name="follow_status_street">%1$s · %2$s</string>
     <string name="track_cd_export_save">Guardar como GPX</string>
     <string name="track_cd_export_share">Compartir como GPX</string>
     <string name="track_export_chooser">Compartir ruta (GPX)</string>

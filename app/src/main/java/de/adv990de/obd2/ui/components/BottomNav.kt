@@ -125,7 +125,8 @@ fun BottomNav(
             val outsideTempC by weatherVm.outsideTempC.collectAsStateWithLifecycle()
             // Wie die Temperatur nur hier gesammelt: ohne Statuszeile (kein Nachfahren) liest nichts die Position.
             val followStatus by followVm.status.collectAsStateWithLifecycle()
-            AmbientStatusRow(outsideTempC = outsideTempC, useImperial = useImperial, followStatus = followStatus)
+            val followStreet by followVm.street.collectAsStateWithLifecycle()
+            AmbientStatusRow(outsideTempC = outsideTempC, useImperial = useImperial, followStatus = followStatus, followStreet = followStreet)
         } else {
             Column {
                 HorizontalDivider()

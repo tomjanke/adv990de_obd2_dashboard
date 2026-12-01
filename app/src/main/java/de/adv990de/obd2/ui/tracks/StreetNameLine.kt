@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,14 +42,15 @@ val STREET_LINE_MIN_HEIGHT = 40.dp
 /**
  * Die aktuelle Strasse beim Nachfahren: links die Nummer (`ref`, „B 8“) als Schild mit Rahmen in `primary`, daneben der Name in einer Zeile. Er schrumpft bis 12 sp, statt abgeschnitten zu
  * werden, und kuerzt erst dann mit „…“. Ohne Strasse steht „–“ in gedaempfter Farbe (der Platz bleibt, nichts springt). Beim Wechsel blendet der Text in 180 ms ueber, ohne Federn.
- * Keine Schaltflaeche, keine Beruehrung; eine Beschreibung fuer TalkBack nennt die Strasse.
+ * Keine Schaltflaeche, keine Beruehrung; eine Beschreibung fuer TalkBack nennt die Strasse — ausser mit [announce] = false (im HUD: sein Text wuerde bei jedem Strassenwechsel neu angesagt).
  */
 @Composable
-fun StreetNameLine(street: StreetName?, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun StreetNameLine(street: StreetName?, modifier: Modifier = Modifier, compact: Boolean = false, announce: Boolean = true) {
     val description = if (street != null && !street.isEmpty) stringResource(R.string.street_line_desc, street.text) else stringResource(R.string.street_line_unknown)
     val style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
     Row(
-        modifier.fillMaxWidth().heightIn(min = STREET_LINE_MIN_HEIGHT).testTag(STREET_LINE_TEST_TAG).semantics(mergeDescendants = true) { contentDescription = description },
+        modifier.fillMaxWidth().heightIn(min = STREET_LINE_MIN_HEIGHT).testTag(STREET_LINE_TEST_TAG)
+            .then(if (announce) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier.clearAndSetSemantics { }),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -95,7 +95,7 @@ class MapLayerWiringSourceTest {
     @Test
     fun `the hud hands the map layer through to the mini map and the mini map draws it behind the line`() {
         val s = source("RoadbookHud.kt")
-        assertTrue(s.contains("RoadbookHudView(shown, compact, tall = tall, mapLayer = mapLayer)"))
+        assertTrue(s.contains("RoadbookHudView(shown, compact, tall = tall, mapLayer = mapLayer, street = street)"))
         assertTrue(s.contains("RoadbookMiniMap(hud, sizes.mapWidth!!, sizes.mapHeight!!, Modifier.testTag(ROADBOOK_MAP_TEST_TAG), sizes.mapScale, mapLayer)"))
         assertTrue(s.contains("mapLayer.RequestTiles(visible)"))
         val draw = s.indexOf("drawMapTiles(mapLayer, visible, map.trackView(")

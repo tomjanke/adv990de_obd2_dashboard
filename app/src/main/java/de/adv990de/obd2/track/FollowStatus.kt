@@ -14,6 +14,13 @@ internal const val FOLLOW_STATUS_ON_TRACK_M = 20.0
 /** Wer auf dem Track ist, bleibt es bis zu diesem Abstand (Meter): die Totzone gegen Flackern an der Grenze. */
 internal const val FOLLOW_STATUS_OFF_TRACK_M = 30.0
 
+/**
+ * Der Strassenname fuer die Statuszeile: der Name, sonst die Nummer („B 8“); `null`, wenn es keine gibt. Er steht nur beim Status [FollowStatus.OnTrack] in der Zeile und nur, wenn er dort
+ * auf **einer** Zeile bleibt; sonst gilt der Trackstatus (Entscheidung des Nutzers 2026-12-01).
+ */
+fun streetStatusLabel(street: de.adv990de.obd2.map.StreetName?): String? =
+    street?.name?.takeIf { it.isNotBlank() } ?: street?.ref?.takeIf { it.isNotBlank() }
+
 /** Was die Statuszeile zeigt. */
 sealed interface FollowStatus {
     /** Die Standortberechtigung fehlt. */

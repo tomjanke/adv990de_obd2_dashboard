@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.adv990de.obd2.R
+import de.adv990de.obd2.map.StreetName
 import de.adv990de.obd2.track.Maneuver
 import de.adv990de.obd2.track.ManeuverKind
 import de.adv990de.obd2.track.RoadbookHud
@@ -124,7 +125,7 @@ internal fun maneuverKindText(maneuver: Maneuver): String = stringResource(
  * Es ist kein Knopf und nimmt keine Beruehrung an. [compact] ist die kleine Fassung der Kartenseite, [tall] die hoehere des Querformats.
  */
 @Composable
-internal fun FadingRoadbookHud(hud: RoadbookHud?, compact: Boolean, modifier: Modifier = Modifier, tall: Boolean = false, mapLayer: MapTileLayerState? = null) {
+internal fun FadingRoadbookHud(hud: RoadbookHud?, compact: Boolean, modifier: Modifier = Modifier, tall: Boolean = false, mapLayer: MapTileLayerState? = null, street: StreetName? = null) {
     var last by remember { mutableStateOf<RoadbookHud?>(null) }
     if (hud != null && last !== hud) last = hud
     AnimatedVisibility(
@@ -144,7 +145,7 @@ internal fun FadingRoadbookHud(hud: RoadbookHud?, compact: Boolean, modifier: Mo
                 label = "roadbookManeuver",
             ) { key ->
                 val shown = if (key == latest.maneuver.apexAlongM) latest else frozen[key]
-                if (shown != null) RoadbookHudView(shown, compact, tall = tall, mapLayer = mapLayer)
+                if (shown != null) RoadbookHudView(shown, compact, tall = tall, mapLayer = mapLayer, street = street)
             }
         }
     }
@@ -156,7 +157,7 @@ internal fun FadingRoadbookHud(hud: RoadbookHud?, compact: Boolean, modifier: Mo
  * solange die Richtungsaenderung weit weg ist ([RoadbookHud.alpha]).
  */
 @Composable
-internal fun RoadbookHudView(hud: RoadbookHud, compact: Boolean, modifier: Modifier = Modifier, tall: Boolean = false, mapLayer: MapTileLayerState? = null) {
+internal fun RoadbookHudView(hud: RoadbookHud, compact: Boolean, modifier: Modifier = Modifier, tall: Boolean = false, mapLayer: MapTileLayerState? = null, street: StreetName? = null) {
     val locale = LocalLocale.current.platformLocale
     val distance = formatRoadbookDistance(hud.distanceM, locale)
     val kind = maneuverKindText(hud.maneuver)
@@ -174,25 +175,32 @@ internal fun RoadbookHudView(hud: RoadbookHud, compact: Boolean, modifier: Modif
     ) {
         val sizes = if (compact) COMPACT_SIZES else if (tall) TALL_SIZES else FULL_SIZES
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(sizes.gap), verticalAlignment = Alignment.CenterVertically) {
-            ManeuverArrow(hud.maneuver, Modifier.size(sizes.arrow).testTag(ROADBOOK_ARROW_TEST_TAG))
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LiveValueText(
-                    distance,
-                    style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall.copy(fontSize = sizes.distanceSize, lineHeight = sizes.distanceSize * 1.15f)).asLiveValue(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    minFontSize = if (compact) TextUnit.Unspecified else sizes.distanceMinSize,
-                    modifier = Modifier.testTag(ROADBOOK_DISTANCE_TEST_TAG),
-                )
-                ProgressBar(hud.progress, Modifier.fillMaxWidth().height(sizes.bar).testTag(ROADBOOK_BAR_TEST_TAG))
-                val next = hud.next
-                if (!compact && next != null && hud.nextDistanceM != null) {
-                    Text(
-                        stringResource(R.string.roadbook_then, maneuverKindText(next), formatRoadbookDistance(hud.nextDistanceM, locale)),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag(ROADBOOK_NEXT_TEST_TAG),
-                    )
+            // Links Pfeil und Zahlen, darunter die Strassenzeile (nur in der vollen Fassung und nur, wenn der Track eine Karte hat): sie nutzt die Hoehe, die die Mini-Karte ohnehin vorgibt,
+            // das HUD wird dadurch nicht hoeher.
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(sizes.gap), verticalAlignment = Alignment.CenterVertically) {
+                    ManeuverArrow(hud.maneuver, Modifier.size(sizes.arrow).testTag(ROADBOOK_ARROW_TEST_TAG))
+                    Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LiveValueText(
+                            distance,
+                            style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall.copy(fontSize = sizes.distanceSize, lineHeight = sizes.distanceSize * 1.15f)).asLiveValue(),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            minFontSize = if (compact) TextUnit.Unspecified else sizes.distanceMinSize,
+                            modifier = Modifier.testTag(ROADBOOK_DISTANCE_TEST_TAG),
+                        )
+                        ProgressBar(hud.progress, Modifier.fillMaxWidth().height(sizes.bar).testTag(ROADBOOK_BAR_TEST_TAG))
+                        val next = hud.next
+                        if (!compact && next != null && hud.nextDistanceM != null) {
+                            Text(
+                                stringResource(R.string.roadbook_then, maneuverKindText(next), formatRoadbookDistance(hud.nextDistanceM, locale)),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag(ROADBOOK_NEXT_TEST_TAG),
+                            )
+                        }
+                    }
                 }
+                if (!compact && mapLayer != null) StreetNameLine(street, compact = true, announce = false)
             }
             if (!compact) RoadbookMiniMap(hud, sizes.mapWidth!!, sizes.mapHeight!!, Modifier.testTag(ROADBOOK_MAP_TEST_TAG), sizes.mapScale, mapLayer)
         }

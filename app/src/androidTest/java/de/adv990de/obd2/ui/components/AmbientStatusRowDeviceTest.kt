@@ -24,6 +24,7 @@ import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.idleObdRepository
+import de.adv990de.obd2.map.StreetName
 import de.adv990de.obd2.track.FollowStatus
 import de.adv990de.obd2.track.formatFollowDistance
 import de.adv990de.obd2.ui.theme.AppTypography
@@ -59,13 +60,14 @@ class AmbientStatusRowDeviceTest {
         widthDp: Int = 900,
         temperature: Float? = 18.4f,
         fontScale: Float = 1f,
+        street: StreetName? = null,
     ) {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 MaterialTheme(colorScheme = blueColorScheme, typography = AppTypography) {
                     Box(Modifier.requiredWidth(widthDp.dp).testTag(ROW_TAG)) {
-                        AmbientStatusRow(outsideTempC = temperature, useImperial = false, followStatus = status)
+                        AmbientStatusRow(outsideTempC = temperature, useImperial = false, followStatus = status, followStreet = street)
                     }
                 }
             }
@@ -228,5 +230,52 @@ class AmbientStatusRowDeviceTest {
 
     private companion object {
         const val ROW_TAG = "ambient_row"
+    }
+
+    // ── Strassenname in der Mitte (nur wenn er einzeilig bleibt) ────────────────
+
+    private fun streetText(name: String, remainingM: Double) = text(R.string.follow_status_street, name, formatFollowDistance(remainingM, locale))
+
+    @Test
+    fun onTheTrackAShortStreetNameReplacesTheStatusWordsAndKeepsTheRest() {
+        show(FollowStatus.OnTrack(12_400.0), street = StreetName("Hanauer Landstraße", "B 8"))
+        composeRule.onNodeWithText(streetText("Hanauer Landstraße", 12_400.0)).assertExists()
+        composeRule.onNodeWithText(text(R.string.follow_status_on_track, formatFollowDistance(12_400.0, locale))).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRoadWithOnlyANumberShowsTheNumber() {
+        show(FollowStatus.OnTrack(900.0), street = StreetName(null, "L 3001"))
+        composeRule.onNodeWithText(streetText("L 3001", 900.0)).assertExists()
+    }
+
+    @Test
+    fun aNameThatDoesNotFitOnOneLineLeavesTheNormalStatus() {
+        show(FollowStatus.OnTrack(12_400.0), widthDp = 720, street = StreetName("Bürgermeister-Ludwig-Hartmann-Allee-Süd", null))
+        composeRule.onNodeWithText(text(R.string.follow_status_on_track, formatFollowDistance(12_400.0, locale))).assertExists()
+    }
+
+    @Test
+    fun withLargeSystemTextAMiddleLengthNameFallsBackToTheStatus() {
+        show(FollowStatus.OnTrack(12_400.0), widthDp = 900, fontScale = 1.8f, street = StreetName("Frankfurter Landstraße", null))
+        composeRule.onNodeWithText(text(R.string.follow_status_on_track, formatFollowDistance(12_400.0, locale))).assertExists()
+    }
+
+    @Test
+    fun offTheTrackAndAtTheDestinationNoStreetNameIsShown() {
+        show(FollowStatus.OffTrack(85.0), street = StreetName("Hanauer Landstraße", null))
+        composeRule.onNodeWithText(text(R.string.follow_status_off_track, formatFollowDistance(85.0, locale))).assertExists()
+        show(FollowStatus.Arrived, street = StreetName("Hanauer Landstraße", null))
+        composeRule.onNodeWithText(text(R.string.follow_status_arrived)).assertExists()
+    }
+
+    @Test
+    fun theStreetNameNeverChangesTheHeightOfTheRowOrPushesOutTheTemperature() {
+        show(FollowStatus.OnTrack(12_400.0), street = null)
+        val plain = composeRule.onNodeWithTag(ROW_TAG).getBoundsInRoot().let { it.bottom - it.top }
+        show(FollowStatus.OnTrack(12_400.0), street = StreetName("Hanauer Landstraße", null))
+        val withStreet = composeRule.onNodeWithTag(ROW_TAG).getBoundsInRoot().let { it.bottom - it.top }
+        assertEquals(plain.value, withStreet.value, 0.5f)
+        composeRule.onNodeWithText("18 °C").assertExists()
     }
 }

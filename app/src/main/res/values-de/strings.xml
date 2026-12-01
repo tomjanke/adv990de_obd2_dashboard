@@ -895,6 +895,7 @@
     <string name="follow_status_waiting">Track: warte auf GPS</string>
     <string name="follow_status_no_location">Track: kein Standort</string>
     <string name="follow_status_arrived">Ziel erreicht</string>
+    <string name="follow_status_street">%1$s · %2$s</string>
     <string name="track_cd_export_save">Als GPX speichern</string>
     <string name="track_cd_export_share">Als GPX teilen</string>
     <string name="track_export_chooser">Track teilen (GPX)</string>

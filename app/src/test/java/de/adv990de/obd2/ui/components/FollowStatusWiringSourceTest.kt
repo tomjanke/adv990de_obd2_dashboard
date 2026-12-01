@@ -24,7 +24,22 @@ class FollowStatusWiringSourceTest {
     @Test
     fun `the bottom nav hands the status to the row`() {
         val s = source("ui/components/BottomNav.kt")
-        assertTrue(Regex("""AmbientStatusRow\([^\n]*followStatus = followStatus\)""").containsMatchIn(s))
+        assertTrue(Regex("""AmbientStatusRow\([^\n]*followStatus = followStatus, followStreet = followStreet\)""").containsMatchIn(s))
+    }
+
+    @Test
+    fun `the bottom nav collects the street only in the branch that shows the row`() {
+        val s = source("ui/components/BottomNav.kt")
+        assertEquals(1, Regex("""followVm\.street\.collectAsStateWithLifecycle\(\)""").findAll(s).count())
+        val hiddenBranch = s.substringAfter("if (hidden) {").substringBefore("} else {")
+        assertTrue("die Strasse wird nicht im Zweig der Zeile gesammelt", hiddenBranch.contains("followVm.street.collectAsStateWithLifecycle()"))
+    }
+
+    @Test
+    fun `the dashboard hands the street of the session to the hud`() {
+        val s = source("ui/dashboard/DashboardScreen.kt")
+        assertTrue(s.contains("followVm.street.collectAsStateWithLifecycle()"))
+        assertTrue(s.contains("street = streetName,"))
     }
 
     @Test
