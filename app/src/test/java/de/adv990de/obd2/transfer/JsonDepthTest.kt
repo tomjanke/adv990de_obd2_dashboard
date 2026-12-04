@@ -48,4 +48,23 @@ class JsonDepthTest {
         val e = assertThrows(IllegalArgumentException::class.java) { parseCountersJson("[".repeat(50_000)) }
         assertEquals("not a counters file: nested too deeply", e.message)
     }
+
+    @Test
+    fun `a comment cannot hide the quote that would blind the counter`() {
+        // Androids JSONTokener skips // , # and /* */ comments and reads 'single quoted' strings. A quote inside a comment must not start a string for the counter.
+        assertFalse(jsonDepthWithin("/*\"*/" + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("// \"\n" + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("# \"\n" + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("{'a':'\"','b':" + "[".repeat(100_000)))
+    }
+
+    @Test
+    fun `slash, hash and apostrophe inside strings stay fine`() {
+        assertTrue(jsonDepthWithin("""{"a":"x // y # z /* ' */","b":"it's"}"""))
+    }
+
+    @Test
+    fun `a settings file with a hidden deep nesting is an IllegalArgumentException`() {
+        assertThrows(IllegalArgumentException::class.java) { parseSettingsJson("/*\"*/" + "[".repeat(50_000)) }
+    }
 }
