@@ -59,6 +59,33 @@ class JsonDepthTest {
     }
 
     @Test
+    fun `a bare literal cannot swallow the quote that would blind the counter`() {
+        // JSONTokener.readLiteral ends only at {}[]/\:,=;# space tab \f - not at a quote, not at \n or \r: in [x",[[[ the parser reads x" as a literal and then recurses.
+        assertFalse(jsonDepthWithin("[x\"," + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("{\"a\":x\"," + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("[x\n\"," + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("[x\r\"," + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("[1\"," + "[".repeat(100_000)))
+        assertFalse(jsonDepthWithin("[\"a\"x\"," + "[".repeat(100_000)))
+    }
+
+    @Test
+    fun `characters outside the JSON alphabet are rejected outside strings`() {
+        // = ; _ backslash, non-ASCII and form feed are separators or literal characters for the lenient tokenizer.
+        for (bad in listOf("[a=b]", "[a;b]", "[a_b]", "[\\u0041]", "[ä]", "[ ]", "[1\u000c2]", "{\"a\"=>1}", "{a=1}")) {
+            assertFalse(bad, jsonDepthWithin(bad))
+        }
+    }
+
+    @Test
+    fun `strict JSON of every shape passes`() {
+        assertTrue(jsonDepthWithin("{\"a\": 1.5e-3, \"b\": true, \"c\": null, \"d\": [1, -2, 3E+4, false], \"e\": \"x\"}"))
+        assertTrue(jsonDepthWithin("{\n  \"a\": [\n    1,\n    2\n  ],\r\n  \"b\": \"ä \"\n}\n"))
+        assertTrue(jsonDepthWithin("\t[ ]  "))
+        assertTrue(jsonDepthWithin(""))
+    }
+
+    @Test
     fun `slash, hash and apostrophe inside strings stay fine`() {
         assertTrue(jsonDepthWithin("""{"a":"x // y # z /* ' */","b":"it's"}"""))
     }
