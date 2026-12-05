@@ -1,5 +1,20 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.53.1 (versionCode 192)
+
+**Hardening: importing a backup package or a settings file can no longer crash the app through deeply nested or specially written JSON. No new feature.**
+
+### What changes
+
+- **What was wrong:** before a JSON file from a backup package is read, the app counts how deeply it is nested, because Android's JSON parser recurses without a limit and a very deep file ends the app with a stack overflow that nothing can catch. That counter could be fooled: Android's parser is lenient (comments, single-quoted strings, unquoted words), and a crafted file such as `[x",[[[` is read differently by the parser than by the counter, so the nesting was not counted.
+- **The fix:** outside of strings the counter now accepts only what real JSON uses (`{ } [ ] , :`, blanks, line breaks, digits, letters of `true`/`false`/`null` and number signs) and rejects the file at anything else, instead of copying the parser's leniency. Valid JSON always passes. A rejected file is shown as "could not be read", like any other damaged part; the other parts of the package are not affected.
+- **Where it applies:** the settings, counters, manifest and fault history of a backup package, and the weather response.
+- **Tests:** JVM 4699 tests (fresh, 0 failures), device suite in full 1315 tests on the Pixel 8 Pro (0 failures, 1 skipped), lint debug and release without errors (one hint: a newer Compose BOM, 2026.12.00, is available; not taken).
+- **Not verified:** with a real backup from another phone, and on a ride; the new check is covered by JVM tests only.
+- **Unchanged:** package ID and signing key (an update from 1.53.0 is possible), database v8, package format of the backup (format 1), no new network use, no new permission, the vehicle stays strictly read-only.
+
+---
+
 ## Version 1.53.0 (versionCode 191)
 
 **New: the name of the road you are on is shown while you follow a track — on the follow page, in the road book on the dashboard and, if it fits on one line, in the status row.**
