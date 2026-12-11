@@ -67,7 +67,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.adv990de.obd2.ui.navigation.openSubPage
 import de.adv990de.obd2.ui.theme.PreviewTheme
 
-/** The two views of the DTC page: what the vehicle reports now, and what it has reported before. The switch between them lives in `TripsAndFaultsScreen`. */
+/** The two views of the DTC page: what the vehicle reports now, and what it has reported before. The switch between them lives in `VehicleScreen`. */
 private enum class DtcView { Current, History }
 
 /** Glove-friendly touch size of the segments and the buttons (CLAUDE.md design principle 4). */
@@ -110,7 +110,7 @@ fun DtcScreen(
     val undoBatchId by vm.undoBatchId.collectAsStateWithLifecycle()
     val undoCount by vm.undoCount.collectAsStateWithLifecycle()
     val confirmationVisible by vm.deleteAllConfirmationVisible.collectAsStateWithLifecycle()
-    // Welche Ansicht gilt, entscheidet der Umschalter des Hosts (TripsAndFaultsScreen) — er kommt als [header] in den Inhalt.
+    // Welche Ansicht gilt, entscheidet der Umschalter des Hosts (VehicleScreen) — er kommt als [header] in den Inhalt.
     val view = if (showHistory) DtcView.History else DtcView.Current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }

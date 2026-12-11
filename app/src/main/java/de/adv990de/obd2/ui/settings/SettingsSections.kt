@@ -71,14 +71,6 @@ internal fun LazyListScope.vehicleSection(
         )
         HorizontalDivider()
     }
-    item {
-        SettingsLinkRow(
-            title = stringResource(R.string.settings_vehicle_info),
-            summary = stringResource(R.string.settings_vehicle_info_summary),
-            onClick = { navController.openSubPage(Screen.VehicleInfo.route) },
-        )
-        HorizontalDivider()
-    }
 }
 
 

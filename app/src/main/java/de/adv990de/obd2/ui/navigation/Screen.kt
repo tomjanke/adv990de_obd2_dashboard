@@ -7,8 +7,9 @@ import de.adv990de.obd2.ui.transfer.TransferMode
 sealed class Screen(val route: String) {
     object Dashboard : Screen("dashboard")
     object FreezeFrame : Screen("freeze_frame")
-    object VehicleInfo : Screen("vehicle_info")
-    /** Der eine Reiter "Fahrten" (seit 1.33.0): die Fahrten und die Fehlercodes unter einem Umschalter. */
+    /** Der Reiter "Fahrzeug": Fehlercodes (aktuell und Historie), Logbuch und Fahrzeug-Info unter einem Umschalter. */
+    object Vehicle : Screen("vehicle")
+    /** Der Reiter "Fahrten" (seit 1.33.0): die Fahrtenliste; die Tracks kommen als Bereich dazu. */
     object TripsAndFaults : Screen("trips_faults")
     object Settings : Screen("settings")
     object AppInfo : Screen("app_info")

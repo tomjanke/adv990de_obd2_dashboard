@@ -234,6 +234,7 @@ class BottomNavTest {
             navController = rememberNavController()
             NavHost(navController = navController, startDestination = startDestination) {
                 composable(Screen.Dashboard.route) { Text(DASHBOARD_MARKER) }
+                composable(Screen.Vehicle.route) { Text(VEHICLE_MARKER) }
                 composable(Screen.TripsAndFaults.route) { Text(TRIPS_MARKER) }
                 composable(Screen.Settings.route) { Text(SETTINGS_MARKER) }
                 composable(Screen.AppLogs.route) { Text(APP_LOGS_MARKER) }
@@ -267,6 +268,7 @@ class BottomNavTest {
         private const val BOTTOM_AREA_TAG = "BOTTOM_AREA"
         private const val DASHBOARD_MARKER = "DASHBOARD_DESTINATION_MARKER"
         private const val TRIPS_MARKER = "TRIPS_DESTINATION_MARKER"
+        private const val VEHICLE_MARKER = "VEHICLE_DESTINATION_MARKER"
         private const val SETTINGS_MARKER = "SETTINGS_DESTINATION_MARKER"
         private const val APP_LOGS_MARKER = "APP_LOGS_DESTINATION_MARKER"
         private const val FREEZE_FRAME_MARKER = "FREEZE_FRAME_DESTINATION_MARKER"
@@ -298,10 +300,11 @@ class BottomNavTest {
     }
 
     @Test
-    fun onTheFreezeFramePage_theTripsItemStaysSelected() {
+    fun onTheFreezeFramePage_theVehicleItemStaysSelected() {
         launchBottomNav(isMoving = false, hideNavOnDrive = false, startDestination = Screen.FreezeFrame.route)
 
-        composeRule.onNodeWithText(label(R.string.nav_trips)).assertIsSelected()
+        composeRule.onNodeWithText(label(R.string.nav_vehicle)).assertIsSelected()
+        composeRule.onNodeWithText(label(R.string.nav_trips)).assertIsNotSelected()
         composeRule.onNodeWithText(label(R.string.settings_title)).assertIsNotSelected()
     }
 
@@ -341,16 +344,16 @@ class BottomNavTest {
     }
 
     @Test
-    fun reTappingTheTripsItem_onTheFreezeFramePage_returnsToTheTripsStartPage() {
-        launchBottomNav(isMoving = false, hideNavOnDrive = false, startDestination = Screen.TripsAndFaults.route)
+    fun reTappingTheVehicleItem_onTheFreezeFramePage_returnsToTheVehicleStartPage() {
+        launchBottomNav(isMoving = false, hideNavOnDrive = false, startDestination = Screen.Vehicle.route)
         composeRule.runOnUiThread { navController.navigate(Screen.FreezeFrame.route) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(FREEZE_FRAME_MARKER).assertIsDisplayed()
 
-        composeRule.onNodeWithText(label(R.string.nav_trips)).performClick()
+        composeRule.onNodeWithText(label(R.string.nav_vehicle)).performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(TRIPS_MARKER).assertIsDisplayed()
+        composeRule.onNodeWithText(VEHICLE_MARKER).assertIsDisplayed()
     }
 
     @Test
@@ -365,11 +368,11 @@ class BottomNavTest {
     }
 
     @Test
-    fun theMenuHasFourItems_andDtcsAndHistoryAreNoTabsAnyMore() {
-        // Seit 1.33.0 sind "DTCs" und "Verlauf" der eine Punkt "Fahrten".
+    fun theBarHasFiveItems_andDtcsAndHistoryAreNoTabsAnyMore() {
+        // Live, Fahrten, Fahrzeug, Einstellungen, Beenden; "DTCs" und "Verlauf" sind keine Punkte der Leiste.
         launchBottomNav(isMoving = false, hideNavOnDrive = false)
 
-        for (item in listOf(R.string.nav_live, R.string.nav_trips, R.string.settings_title, R.string.nav_exit)) {
+        for (item in listOf(R.string.nav_live, R.string.nav_trips, R.string.nav_vehicle, R.string.settings_title, R.string.nav_exit)) {
             composeRule.onNodeWithText(label(item)).assertIsDisplayed()
         }
         for (gone in listOf("DTCs", "Verlauf", "History")) composeRule.onAllNodesWithText(gone).assertCountEquals(0)

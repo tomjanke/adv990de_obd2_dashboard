@@ -5,12 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -26,12 +22,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.components.LiveValueText
-import de.adv990de.obd2.ui.navigation.rememberClosePage
 import de.adv990de.obd2.ui.theme.asLiveValue
 
+/**
+ * Der Bereich "Info" des Reiters "Fahrzeug" (vorher eine Unterseite der Einstellungen): die FIN aus dem Steuergeraet. Kein Zurueckpfeil — der
+ * Umschalter des Hosts ([header]) steht ueber dem Inhalt. [navController] bleibt im Aufruf, damit alle Bereiche dieselbe Form haben.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VehicleInfoScreen(navController: NavController, vm: VehicleInfoViewModel = hiltViewModel()) {
+fun VehicleInfoScreen(
+    @Suppress("UNUSED_PARAMETER") navController: NavController,
+    header: @Composable () -> Unit = {},
+    vm: VehicleInfoViewModel = hiltViewModel(),
+) {
     val vin by vm.vin.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val isLoading by vm.isLoading.collectAsStateWithLifecycle()
@@ -41,42 +44,36 @@ fun VehicleInfoScreen(navController: NavController, vm: VehicleInfoViewModel = h
     LaunchedEffect(isConnected) { vm.load() }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.vehicle_info_title)) },
-                navigationIcon = {
-                    IconButton(onClick = rememberClosePage(navController)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back_desc))
-                    }
-                }
-            )
-        },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.vehicle_info_title)) }) },
     ) { padding ->
-        Column(
-            Modifier.padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(stringResource(R.string.vehicle_info_label_vin), style = MaterialTheme.typography.labelLarge)
-            val currentError = error
-            when {
-                // Nothing was read — "no VIN available" would claim an answer the vehicle never gave.
-                !isConnected -> Text(
-                    stringResource(R.string.not_connected),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                currentError != null -> {
-                    Text(currentError.asString(), color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { vm.load() }) { Text(stringResource(R.string.retry)) }
+        Column(Modifier.padding(padding)) {
+            header()
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.vehicle_info_label_vin), style = MaterialTheme.typography.labelLarge)
+                val currentError = error
+                when {
+                    // Nothing was read — "no VIN available" would claim an answer the vehicle never gave.
+                    !isConnected -> Text(
+                        stringResource(R.string.not_connected),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    currentError != null -> {
+                        Text(currentError.asString(), color = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.height(8.dp))
+                        Button(onClick = { vm.load() }) { Text(stringResource(R.string.retry)) }
+                    }
+                    isLoading -> Text(stringResource(R.string.vehicle_info_loading))
+                    vin.isNotEmpty() -> LiveValueText(
+                        value = vin,
+                        style = MaterialTheme.typography.titleLarge.asLiveValue(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        animated = true,
+                    )
+                    else -> Text(stringResource(R.string.vehicle_info_empty))
                 }
-                isLoading -> Text(stringResource(R.string.vehicle_info_loading))
-                vin.isNotEmpty() -> LiveValueText(
-                    value = vin,
-                    style = MaterialTheme.typography.titleLarge.asLiveValue(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    animated = true,
-                )
-                else -> Text(stringResource(R.string.vehicle_info_empty))
             }
         }
     }

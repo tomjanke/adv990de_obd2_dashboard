@@ -15,20 +15,29 @@ class ParentTabTest {
     @Test
     fun `each tab owns its own route`() {
         assertEquals(Screen.Dashboard, parentTab(Screen.Dashboard.route))
+        assertEquals(Screen.Vehicle, parentTab(Screen.Vehicle.route))
         assertEquals(Screen.TripsAndFaults, parentTab(Screen.TripsAndFaults.route))
         assertEquals(Screen.Settings, parentTab(Screen.Settings.route))
     }
 
     @Test
-    fun `the freeze frame page belongs to the Fahrten tab`() {
-        assertEquals(Screen.TripsAndFaults, parentTab(Screen.FreezeFrame.route))
+    fun `the freeze frame page belongs to the Fahrzeug tab`() {
+        assertEquals(Screen.Vehicle, parentTab(Screen.FreezeFrame.route))
     }
 
     @Test
-    fun `the logbook entry page belongs to the Fahrten tab - under the route pattern the NavController reports`() {
+    fun `freeze frame, log entry and logbook stats belong to the vehicle tab`() {
+        assertEquals("vehicle", Screen.Vehicle.route)
+        for (route in listOf(Screen.FreezeFrame.route, Screen.LogEntry.route, Screen.LogbookStats.route)) {
+            assertEquals("route $route", Screen.Vehicle, parentTab(route))
+        }
+    }
+
+    @Test
+    fun `the logbook entry page belongs to the Fahrzeug tab - under the route pattern the NavController reports`() {
         // `destination.route` liefert das MUSTER mit dem Platzhalter, nicht die geoeffnete Adresse.
         assertEquals("logbook_entry?id={id}", Screen.LogEntry.route)
-        assertEquals(Screen.TripsAndFaults, parentTab(Screen.LogEntry.route))
+        assertEquals(Screen.Vehicle, parentTab(Screen.LogEntry.route))
     }
 
     @Test
@@ -44,9 +53,9 @@ class ParentTabTest {
     }
 
     @Test
-    fun `the analysis page of the logbook belongs to the trips tab and is opened with the kind in the route`() {
+    fun `the analysis page of the logbook belongs to the vehicle tab and is opened with the kind in the route`() {
         assertEquals("logbook_stats/{type}", Screen.LogbookStats.route)
-        assertEquals(Screen.TripsAndFaults, parentTab(Screen.LogbookStats.route))
+        assertEquals(Screen.Vehicle, parentTab(Screen.LogbookStats.route))
         assertEquals("logbook_stats/FUEL", Screen.LogbookStats.routeFor(LogType.FUEL))
         assertEquals("logbook_stats/OIL", Screen.LogbookStats.routeFor(LogType.OIL))
         assertEquals("logbook_stats/COOLANT", Screen.LogbookStats.routeFor(LogType.COOLANT))
@@ -77,7 +86,6 @@ class ParentTabTest {
     @Test
     fun `every settings sub-page belongs to the Settings tab`() {
         for (route in listOf(
-            Screen.VehicleInfo.route,
             Screen.AppInfo.route,
             Screen.AppLogs.route,
             Screen.GearSettings.route,
@@ -105,15 +113,16 @@ class ParentTabTest {
      *  decided which tab owns it — so it cannot silently be left without a highlight. */
     private fun expectedParent(screen: Screen): Screen = when (screen) {
         Screen.Dashboard -> Screen.Dashboard
-        Screen.TripsAndFaults, Screen.FreezeFrame, Screen.LogEntry, Screen.LogbookStats, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow -> Screen.TripsAndFaults
-        Screen.Settings, Screen.VehicleInfo, Screen.AppInfo, Screen.AppLogs,
+        Screen.Vehicle, Screen.FreezeFrame, Screen.LogEntry, Screen.LogbookStats -> Screen.Vehicle
+        Screen.TripsAndFaults, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow -> Screen.TripsAndFaults
+        Screen.Settings, Screen.AppInfo, Screen.AppLogs,
         Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.DataTransfer -> Screen.Settings
     }
 
     @Test
     fun `parentTab matches the documented parent of every screen`() {
         val all = listOf(
-            Screen.Dashboard, Screen.TripsAndFaults, Screen.FreezeFrame, Screen.VehicleInfo,
+            Screen.Dashboard, Screen.Vehicle, Screen.TripsAndFaults, Screen.FreezeFrame,
             Screen.Settings, Screen.AppInfo, Screen.AppLogs, Screen.GearSettings,
             Screen.Licenses, Screen.LogEntry, Screen.LogbookStats, Screen.MaintenanceIntervals, Screen.DataTransfer, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow,
         )

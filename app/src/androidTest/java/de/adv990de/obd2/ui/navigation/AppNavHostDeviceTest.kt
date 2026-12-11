@@ -2,6 +2,8 @@ package de.adv990de.obd2.ui.navigation
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,8 +37,8 @@ import de.adv990de.obd2.ui.transfer.TRANSFER_PICK_TEST_TAG
 import de.adv990de.obd2.ui.transfer.TRANSFER_SAVE_TEST_TAG
 import de.adv990de.obd2.ui.transfer.TransferMode
 import de.adv990de.obd2.transfer.DataPart
-import de.adv990de.obd2.ui.trips.TripsSection
-import de.adv990de.obd2.ui.trips.tripsSectionTestTag
+import de.adv990de.obd2.ui.vehicle.VehicleSection
+import de.adv990de.obd2.ui.vehicle.vehicleSectionTestTag
 import io.mockk.every
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -89,7 +91,7 @@ class AppNavHostDeviceTest {
     private fun routeToOpen(screen: Screen): String = when (screen) {
         Screen.Dashboard -> Screen.Dashboard.route
         Screen.FreezeFrame -> Screen.FreezeFrame.route
-        Screen.VehicleInfo -> Screen.VehicleInfo.route
+        Screen.Vehicle -> Screen.Vehicle.route
         Screen.TripsAndFaults -> Screen.TripsAndFaults.route
         Screen.Settings -> Screen.Settings.route
         Screen.AppInfo -> Screen.AppInfo.route
@@ -111,8 +113,9 @@ class AppNavHostDeviceTest {
         when (screen) {
             Screen.Dashboard -> composeRule.onNodeWithTag(OIL_BAR_STRIP_TEST_TAG).assertIsDisplayed()
             Screen.FreezeFrame -> composeRule.onNodeWithText(string(R.string.freeze_frame_title)).assertIsDisplayed()
-            Screen.VehicleInfo -> composeRule.onNodeWithText(string(R.string.vehicle_info_title)).assertIsDisplayed()
-            Screen.TripsAndFaults -> composeRule.onNodeWithTag(tripsSectionTestTag(TripsSection.Trips)).assertIsDisplayed()
+            Screen.Vehicle -> composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Logbook)).assertIsDisplayed()
+            // Der Fahrten-Reiter zeigt vorlaeufig nur die Liste (der Umschalter kommt mit den Tracks zurueck): ihr Titel ist das Merkmal.
+            Screen.TripsAndFaults -> composeRule.onNodeWithText(string(R.string.history_title)).assertIsDisplayed()
             Screen.Settings -> composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG).assertIsDisplayed()
             Screen.AppInfo -> composeRule.onNodeWithText(string(R.string.app_info_title)).assertIsDisplayed()
             Screen.AppLogs -> composeRule.onNodeWithText(string(R.string.app_logs_title)).assertIsDisplayed()
@@ -129,7 +132,7 @@ class AppNavHostDeviceTest {
     }
 
     private val allScreens = listOf(
-        Screen.Dashboard, Screen.FreezeFrame, Screen.VehicleInfo, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo,
+        Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo,
         Screen.AppLogs, Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats,
         Screen.DataTransfer, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow,
     )
@@ -173,6 +176,22 @@ class AppNavHostDeviceTest {
 
         assertEquals(Screen.Settings.route, navController.currentDestination?.route)
         assertShows(Screen.Settings)
+    }
+
+    @Test
+    fun backFromTheFreezeFrameReturnsToTheSectionItCameFrom() {
+        showHost()
+        navigateTo(Screen.Vehicle.route)
+        composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Current)).performClick()
+        composeRule.waitForIdle()
+        navigateTo(Screen.FreezeFrame.route)
+        assertShows(Screen.FreezeFrame)
+
+        composeRule.runOnUiThread { navController.popBackStack() }
+        composeRule.waitForIdle()
+
+        assertEquals(Screen.Vehicle.route, navController.currentDestination?.route)
+        composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Current)).assertIsSelected()
     }
 
     @Test

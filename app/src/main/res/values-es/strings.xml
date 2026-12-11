@@ -45,12 +45,10 @@
     <string name="settings_paired_devices">Dispositivos emparejados</string>
     <string name="bluetooth_device_unnamed">Dispositivo sin nombre</string>
     <string name="settings_no_paired_devices">No se ha encontrado ningún dispositivo OBD2 emparejado.\nEmpareja primero el adaptador en los ajustes Bluetooth del sistema.</string>
-    <string name="settings_vehicle_info">Info del vehículo</string>
     <string name="settings_app_info">Info de la app</string>
     <string name="settings_group_vehicle">Vehículo</string>
     <string name="settings_group_info">Información y mantenimiento</string>
     <string name="settings_gear_ratios_summary">Circunferencia de la rueda y relaciones para el indicador de marcha</string>
-    <string name="settings_vehicle_info_summary">VIN y datos del vehículo de la centralita</string>
     <string name="settings_app_logs_summary">El registro de eventos de la app</string>
     <string name="settings_app_info_summary">Versión, licencias y créditos</string>
     <string name="settings_last_connected_desc">Última conexión</string>

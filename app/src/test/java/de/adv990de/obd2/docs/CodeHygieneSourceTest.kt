@@ -60,7 +60,8 @@ class CodeHygieneSourceTest {
         "ui/theme/AppTheme.kt" to "der Rahmen um die App (Theme und Mindestgroesse der Touch-Ziele), nichts Eigenes zu zeigen",
         "ui/theme/PreviewSupport.kt" to "der Rahmen der Vorschauen selbst",
         "ui/theme/SystemBars.kt" to "ein Effekt auf die Statusleiste des Fensters, ohne eigene Darstellung",
-        "ui/trips/TripsAndFaultsScreen.kt" to "braucht hiltViewModel() (HistoryScreen, DtcScreen, LogbookScreen); der Umschalter hat seine Vorschau in SectionSwitch.kt",
+        "ui/trips/TripsAndFaultsScreen.kt" to "braucht hiltViewModel() (HistoryScreen); der Umschalter hat seine Vorschau in SectionSwitch.kt",
+        "ui/vehicle/VehicleScreen.kt" to "braucht hiltViewModel() (DtcScreen, LogbookScreen, VehicleInfoScreen); der Umschalter hat seine Vorschau in SectionSwitch.kt",
         "ui/vehicleinfo/VehicleInfoScreen.kt" to "braucht hiltViewModel() und hat keinen zustandslosen Teil",
     )
 

@@ -45,12 +45,10 @@
     <string name="settings_paired_devices">Gekoppelte Geräte</string>
     <string name="bluetooth_device_unnamed">Unbenanntes Gerät</string>
     <string name="settings_no_paired_devices">Keine gekoppelten OBD2-Geräte gefunden.\nBitte Adapter zuerst in den System-Bluetooth-Einstellungen koppeln.</string>
-    <string name="settings_vehicle_info">Fahrzeuginfo</string>
     <string name="settings_app_info">App-Info</string>
     <string name="settings_group_vehicle">Fahrzeug</string>
     <string name="settings_group_info">Info &amp; Wartung</string>
     <string name="settings_gear_ratios_summary">Radumfang und Übersetzungen für die Ganganzeige</string>
-    <string name="settings_vehicle_info_summary">FIN und Fahrzeugdaten aus dem Steuergerät</string>
     <string name="settings_app_logs_summary">Ereignisprotokoll der App</string>
     <string name="settings_app_info_summary">Version, Lizenzen und Quellen</string>
     <string name="settings_last_connected_desc">Zuletzt verbunden</string>

@@ -175,7 +175,7 @@ fun HistoryScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
-        // Der Umschalter des Hosts (TripsAndFaultsScreen) steht ueber der Liste, wie auf der DTC-Seite.
+        // Der Umschalter des Hosts (VehicleScreen, spaeter auch TripsAndFaultsScreen) steht ueber der Liste, wie auf der DTC-Seite.
         Column(Modifier.fillMaxSize().padding(padding)) {
             header()
             Box(Modifier.weight(1f).fillMaxWidth()) {

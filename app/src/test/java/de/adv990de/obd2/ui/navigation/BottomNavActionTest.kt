@@ -15,7 +15,7 @@ class BottomNavActionTest {
 
     @Test
     fun `tapping the tab you are on at its start page does nothing`() {
-        for (tab in listOf(Screen.Dashboard, Screen.TripsAndFaults, Screen.Settings)) {
+        for (tab in listOf(Screen.Dashboard, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings)) {
             assertEquals("tab ${tab.route}", BottomNavAction.Ignore, bottomNavAction(tab.route, tab))
         }
     }
@@ -23,7 +23,6 @@ class BottomNavActionTest {
     @Test
     fun `tapping the Settings tab on a settings sub-page returns to the Settings start page`() {
         for (route in listOf(
-            Screen.VehicleInfo.route,
             Screen.AppInfo.route,
             Screen.AppLogs.route,
             Screen.GearSettings.route,
@@ -34,8 +33,14 @@ class BottomNavActionTest {
     }
 
     @Test
-    fun `tapping the Fahrten tab on the freeze frame page returns to its start page`() {
-        assertEquals(BottomNavAction.PopToTabRoot, bottomNavAction(Screen.FreezeFrame.route, Screen.TripsAndFaults))
+    fun `tapping the Fahrzeug tab on the freeze frame page returns to its start page`() {
+        assertEquals(BottomNavAction.PopToTabRoot, bottomNavAction(Screen.FreezeFrame.route, Screen.Vehicle))
+        assertEquals(BottomNavAction.Ignore, bottomNavAction(Screen.Vehicle.route, Screen.Vehicle))
+    }
+
+    @Test
+    fun `tapping the Fahrten tab on the freeze frame page switches tabs - the page belongs to Fahrzeug`() {
+        assertEquals(BottomNavAction.SwitchTab, bottomNavAction(Screen.FreezeFrame.route, Screen.TripsAndFaults))
     }
 
     @Test

@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 private val navItems: List<Triple<Screen, ImageVector, Int>> = listOf(
     Triple(Screen.Dashboard, Icons.Default.Home,     R.string.nav_live),
     Triple(Screen.TripsAndFaults, Icons.AutoMirrored.Filled.List, R.string.nav_trips),
+    Triple(Screen.Vehicle, AppIcons.TwoWheeler, R.string.nav_vehicle),
     Triple(Screen.Settings,  Icons.Default.Settings, R.string.settings_title),
 )
 

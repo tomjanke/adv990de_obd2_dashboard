@@ -32,7 +32,7 @@ import de.adv990de.obd2.ui.tracks.TrackDetailScreen
 import de.adv990de.obd2.ui.tracks.TrackFollowScreen
 import de.adv990de.obd2.ui.tracks.TracksScreen
 import de.adv990de.obd2.ui.logbook.LogbookStatsScreen
-import de.adv990de.obd2.ui.vehicleinfo.VehicleInfoScreen
+import de.adv990de.obd2.ui.vehicle.VehicleScreen
 
 @Composable
 fun AppNavHost(navController: NavHostController) {
@@ -52,7 +52,7 @@ fun AppNavHost(navController: NavHostController) {
         ) {
             composable(Screen.Dashboard.route) { DashboardScreen(navController) }
             composable(Screen.FreezeFrame.route) { FreezeFrameScreen(navController) }
-            composable(Screen.VehicleInfo.route) { VehicleInfoScreen(navController) }
+            composable(Screen.Vehicle.route) { VehicleScreen(navController) }
             composable(Screen.TripsAndFaults.route) { TripsAndFaultsScreen(navController) }
             composable(Screen.Settings.route) { SettingsScreen(navController) }
             composable(Screen.AppLogs.route) { AppLogsScreen(navController) }
