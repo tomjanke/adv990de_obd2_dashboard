@@ -1,36 +1,37 @@
 package de.adv990de.obd2.ui.components
 
-import android.content.res.Configuration
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.material3.DividerDefaults
-import java.util.Locale
-import androidx.compose.runtime.CompositionLocalProvider
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -63,6 +64,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 
 /**
  * Compose UI tests for [BottomNav] — previously untested (no JVM or androidTest file existed for
@@ -234,6 +236,7 @@ class BottomNavTest {
         followStatus: FollowStatus? = null,
         rowWidthDp: Int? = null,
         localeState: State<Locale>? = null,
+        fontScale: Float = 1f,
     ) {
         val content: @androidx.compose.runtime.Composable () -> Unit = {
             val vm = remember { makeVm(isMoving = isMoving, hideNavOnDrive = hideNavOnDrive) }
@@ -284,7 +287,11 @@ class BottomNavTest {
                 }
             }
         } else hostedInContext
-        if (restoration != null) restoration.setContent(hosted) else composeRule.setContent(hosted)
+        // Eine groessere Systemschrift: nur der Skalierungsfaktor der Schrift aendert sich, die dp-Dichte bleibt (die Beschriftungen sind sp).
+        val scaled: @androidx.compose.runtime.Composable () -> Unit = if (fontScale != 1f) {
+            { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) { hosted() } }
+        } else hosted
+        if (restoration != null) restoration.setContent(scaled) else composeRule.setContent(scaled)
         composeRule.waitForIdle()
     }
 
@@ -299,15 +306,52 @@ class BottomNavTest {
 
     private val navLabelResources = listOf(R.string.nav_live, R.string.nav_trips, R.string.nav_vehicle, R.string.nav_more, R.string.nav_exit)
 
-    /** Zeilenzahl des Beschriftungstextes (ungemergter Knoten, damit es der `Text` selbst ist, nicht der zusammengefasste Leistenpunkt). */
-    private fun lineCountOf(text: String): Int {
+    /** Das Textlayout des Beschriftungstextes (ungemergter Knoten, damit es der `Text` selbst ist, nicht der zusammengefasste Leistenpunkt). */
+    private fun textLayoutOf(text: String): TextLayoutResult {
         val node = composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
         composeRule.runOnUiThread {
             node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         }
         assertTrue("Kein Textlayout fuer „$text“ gelesen", results.isNotEmpty())
-        return results.first().lineCount
+        return results.first()
+    }
+
+    /** Zeilenzahl des Beschriftungstextes. */
+    private fun lineCountOf(text: String): Int = textLayoutOf(text).lineCount
+
+    /**
+     * Was an den fuenf Beschriftungen der Leiste in [locale] nicht passt (leer = alles passt): der Text steht innerhalb seines Leistenpunkts (dem zusammengefassten Knoten),
+     * dieser innerhalb der Leistenflaeche, der Text liegt nicht unter dem 64-dp-Rahmen, und der gesetzte Text ist weder breiter noch hoeher als sein Knoten, nicht gekuerzt und einzeilig.
+     */
+    private fun labelFitProblems(locale: Locale): List<String> {
+        val density = composeRule.activity.resources.displayMetrics.density
+        val area = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).fetchSemanticsNode().boundsInRoot
+        // Trennlinie + 64-dp-Leistenrahmen; darunter liegt nur noch der Inset der Systemleiste.
+        val barBottom = area.top + (DividerDefaults.Thickness.value + 64f) * density
+        val tolerance = 0.5f
+        val problems = mutableListOf<String>()
+        for (res in navLabelResources) {
+            val text = label(res, locale)
+            val bounds = composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val cell = composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            val layout = textLayoutOf(text)
+            fun fail(why: String) { problems += "${locale.language}: „$text“ $why" }
+            if (bounds.left < cell.left - tolerance || bounds.right > cell.right + tolerance) fail("ragt seitlich aus seinem Leistenpunkt ($bounds gegen $cell)")
+            if (bounds.top < cell.top - tolerance || bounds.bottom > cell.bottom + tolerance) fail("ragt oben oder unten aus seinem Leistenpunkt ($bounds gegen $cell)")
+            if (cell.left < area.left - tolerance || cell.right > area.right + tolerance) fail("sein Leistenpunkt ragt seitlich aus der Leiste ($cell gegen $area)")
+            if (bounds.bottom > barBottom + tolerance) fail("liegt unter dem Leistenrahmen (${bounds.bottom} px gegen $barBottom px)")
+            // `didOverflowWidth`/`didOverflowHeight` des Layouts sind hier unbrauchbar: sie meldeten am Pixel 8 Pro fuer jede der fuenf Beschriftungen true, auch fuer „Live“ bei 1,0 facher
+            // Schrift. Deshalb wird die tatsaechliche Ausdehnung des gesetzten Textes gegen die Knotengroesse gehalten.
+            val lastLine = layout.lineCount - 1
+            var widest = 0f
+            for (line in 0..lastLine) widest = maxOf(widest, layout.getLineRight(line) - layout.getLineLeft(line))
+            if (widest > bounds.width + tolerance) fail("ist als Text breiter ($widest px) als sein Knoten (${bounds.width} px)")
+            if (layout.getLineBottom(lastLine) > bounds.height + tolerance) fail("ist als Text hoeher (${layout.getLineBottom(lastLine)} px) als sein Knoten (${bounds.height} px)")
+            if ((0..lastLine).any { layout.isLineEllipsized(it) }) fail("ist gekuerzt (Auslassung)")
+            if (layout.lineCount != 1) fail("bricht um (${layout.lineCount} Zeilen)")
+        }
+        return problems
     }
 
     companion object {
@@ -559,13 +603,13 @@ class BottomNavTest {
 
     // --- 12-sp-Beschriftungen: Umbruch und Abschneiden in drei Sprachen (Redesign Phase 1, Entscheidung 3) ---
 
-    private val checkedLocales = listOf(Locale.ENGLISH, Locale.GERMAN, Locale("es"))
+    private val checkedLocales = listOf(Locale.ENGLISH, Locale.GERMAN, Locale.forLanguageTag("es"))
 
     @Test
     fun theLocalizedTestContext_reallyResolvesTheTargetLanguage() {
         // Schutz gegen einen Test, der nur im Englischen laeuft: die Beschriftung "Fahrzeug" ist deutsch und gleicht nicht der englischen.
         assertTrue(label(R.string.nav_vehicle, Locale.GERMAN) == "Fahrzeug")
-        assertTrue(label(R.string.nav_vehicle, Locale("es")) == "Vehículo")
+        assertTrue(label(R.string.nav_vehicle, Locale.forLanguageTag("es")) == "Vehículo")
         launchBottomNav(isMoving = false, hideNavOnDrive = false, rowWidthDp = 360, localeState = mutableStateOf(Locale.GERMAN))
         composeRule.onNodeWithText("Fahrzeug", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithText("Mehr", useUnmergedTree = true).assertExists()
@@ -588,25 +632,30 @@ class BottomNavTest {
     }
 
     @Test
-    fun theLabelsAreNotClippedByTheBar() {
-        val density = composeRule.activity.resources.displayMetrics.density
+    fun theLabelsFitTheirCellsAndTheBar_at360dp_inEnglishGermanAndSpanish() {
         val selected = mutableStateOf(checkedLocales.first())
         launchBottomNav(isMoving = false, hideNavOnDrive = false, rowWidthDp = 360, localeState = selected)
+        val problems = mutableListOf<String>()
         for (locale in checkedLocales) {
             composeRule.runOnUiThread { selected.value = locale }
             composeRule.waitForIdle()
-            val areaTop = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).fetchSemanticsNode().boundsInRoot.top
-            // Trennlinie + 64-dp-Leistenrahmen; darunter liegt nur noch der Inset der Systemleiste.
-            val barBottom = areaTop + (DividerDefaults.Thickness.value + 64f) * density
-            for (res in navLabelResources) {
-                val text = label(res, locale)
-                val bottom = composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.bottom
-                assertTrue(
-                    "${locale.language}: Unterkante von „$text“ ($bottom px) liegt unter dem Leistenrahmen ($barBottom px)",
-                    bottom <= barBottom + 0.5f,
-                )
-            }
+            problems += labelFitProblems(locale)
         }
+        assertTrue("Beschriftungen passen nicht bei 360 dp: $problems", problems.isEmpty())
+    }
+
+    @Test
+    fun theLabelsFitTheirCellsAndTheBar_at360dp_withTheSystemFontAt130Percent() {
+        // Systemschrift 130 % im Hochformat (360 dp): die Beschriftungen sind 12 sp, also skaliert.
+        val selected = mutableStateOf(checkedLocales.first())
+        launchBottomNav(isMoving = false, hideNavOnDrive = false, rowWidthDp = 360, localeState = selected, fontScale = 1.3f)
+        val problems = mutableListOf<String>()
+        for (locale in checkedLocales) {
+            composeRule.runOnUiThread { selected.value = locale }
+            composeRule.waitForIdle()
+            problems += labelFitProblems(locale)
+        }
+        assertTrue("Beschriftungen passen nicht bei 360 dp und Schrift 130 %: $problems", problems.isEmpty())
     }
 
     // --- exit button + confirmation dialog ---

@@ -250,8 +250,8 @@ class DtcScreenTest {
         val freezeFrameMarker = "FREEZE_FRAME_DESTINATION_MARKER"
         composeRule.setContent {
             val navController = rememberNavController()
-            NavHost(navController = navController, startDestination = Screen.TripsAndFaults.route) {
-                composable(Screen.TripsAndFaults.route) {
+            NavHost(navController = navController, startDestination = Screen.Vehicle.route) {
+                composable(Screen.Vehicle.route) {
                     VehicleScreen(navController = navController, initialSection = VehicleSection.Current)
                 }
                 composable(Screen.FreezeFrame.route) { Text(freezeFrameMarker) }

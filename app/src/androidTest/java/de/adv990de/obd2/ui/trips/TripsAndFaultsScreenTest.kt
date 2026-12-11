@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,6 +33,7 @@ import de.adv990de.obd2.R
 import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.idleObdRepository
 import de.adv990de.obd2.ui.components.SectionSwitch
+import de.adv990de.obd2.ui.history.HISTORY_EXPORT_TEST_TAG
 import de.adv990de.obd2.ui.tracks.TRACKS_START_TEST_TAG
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -93,7 +95,8 @@ class TripsAndFaultsScreenTest {
             composeRule.onAllNodesWithText(string(section.labelRes)).onFirst().assertIsDisplayed()
         }
         segment(TripsSection.Trips).assertIsSelected()
-        composeRule.onNodeWithText(string(R.string.history_title)).assertIsDisplayed()
+        // Die Fahrtenliste erkennt man am Export-Knopf ihrer Kopfleiste (der Titel "Fahrten" gleicht im Spanischen dem Segment und dem Reiter: dreimal "Viajes").
+        composeRule.onNodeWithTag(HISTORY_EXPORT_TEST_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -114,7 +117,7 @@ class TripsAndFaultsScreenTest {
         composeRule.onNodeWithTag(TRACKS_START_TEST_TAG).assertIsDisplayed()
         // "Tracks" steht zweimal da: als Segment und als Titel der Seite.
         composeRule.onAllNodesWithText(string(R.string.tracks_title)).assertCountEquals(2)
-        composeRule.onAllNodesWithText(string(R.string.history_title)).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(HISTORY_EXPORT_TEST_TAG).assertCountEquals(0)
     }
 
     @Test

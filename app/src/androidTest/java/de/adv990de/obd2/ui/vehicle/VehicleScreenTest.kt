@@ -178,6 +178,23 @@ class VehicleScreenTest {
     }
 
     @Test
+    fun openingTheHistoryFromTheLogbookReadsOnce_andOnlyWhileConnected() {
+        // Entscheidung 2026-12-11: auch die Historie liest beim Oeffnen (das Lesen speist das Badge "Aktiv"); nur das Logbuch liest nichts.
+        launch()
+        coVerify(exactly = 0) { obdRepository.readDtcs() }
+
+        segment(VehicleSection.History).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 1) { obdRepository.readDtcs() }
+        coVerify(exactly = 0) { obdRepository.readVin() }
+
+        // Ein Wechsel zu Aktuell baut die Seite nicht neu auf: kein zweites Lesen.
+        segment(VehicleSection.Current).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 1) { obdRepository.readDtcs() }
+    }
+
+    @Test
     fun theInfoSectionHasNoBackArrow() {
         launch(initial = VehicleSection.Info)
 
