@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,6 +67,8 @@ internal fun SettingsHost(
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var highlightedRowId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Zaehlt die Treffer: ein zweiter Sprung zur selben Zeile startet die zwei Sekunden neu.
+    var highlightHits by rememberSaveable { mutableIntStateOf(0) }
     var scrollRequest by remember { mutableStateOf<SettingsScrollRequest?>(null) }
     val resources = LocalResources.current
     val index = remember(resources, crashReportingAvailable) { resolveSettingsIndex(crashReportingAvailable) { resources.getString(it) } }
@@ -75,7 +78,7 @@ internal fun SettingsHost(
         query = ""
     }
     // Die Markierung der Zeile, zu der die Suche gesprungen ist, geht nach zwei Sekunden von selbst.
-    LaunchedEffect(highlightedRowId) {
+    LaunchedEffect(highlightedRowId, highlightHits) {
         if (highlightedRowId != null) {
             delay(SEARCH_HIGHLIGHT_MS)
             highlightedRowId = null
@@ -107,6 +110,7 @@ internal fun SettingsHost(
                     endSearch()
                     state.choose(hit.entry.category, layout)
                     highlightedRowId = hit.entry.rowId
+                    highlightHits++
                     scrollRequest = SettingsScrollRequest(hit.entry.rowId)
                 },
             ),

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
@@ -230,6 +232,74 @@ class SettingsSearchDeviceTest {
 
     @Test
     fun theHighlightGoesAwayAfterTwoSeconds_compact() = theHighlightGoesAwayAfterTwoSeconds(SettingsLayout.Compact)
+
+    /** Die Farbe der Markierung (`primary`) ueber den Pixeln der markierten Zeile: sie liegt UEBER dem Inhalt, auch ueber dem deckenden Hintergrund eines `ListItem`. */
+    private fun theHighlightIsDrawnOverTheRowContent(layout: SettingsLayout) {
+        var primary = androidx.compose.ui.graphics.Color.Unspecified
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                primary = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                SettingsScreen(navController = rememberNavController(), layoutOverride = layout)
+            }
+        }
+        composeRule.waitForIdle()
+        openSearch()
+        type("GPS") // die GPS-Zeile ist ein SettingsSwitchRow, also ein ListItem mit eigenem Hintergrund
+        composeRule.mainClock.autoAdvance = false
+        hit(str(R.string.settings_gps_speed)).performClick()
+        repeat(3) { composeRule.mainClock.advanceTimeByFrame() }
+
+        val density = Density(composeRule.activity).density
+        fun markPixel(): androidx.compose.ui.graphics.Color {
+            val image = highlighted(GPS_SPEED_SWITCH_TEST_TAG).captureToImage()
+            return image.toPixelMap()[(HIGHLIGHT_BAR_WIDTH.value * density / 2).toInt(), image.height / 2]
+        }
+        fun isPrimary(c: androidx.compose.ui.graphics.Color) =
+            kotlin.math.abs(c.red - primary.red) < 0.02f && kotlin.math.abs(c.green - primary.green) < 0.02f && kotlin.math.abs(c.blue - primary.blue) < 0.02f
+        assertTrue("the start bar of the highlighted row must be drawn in primary, was ${markPixel()}", isPrimary(markPixel()))
+
+        composeRule.mainClock.advanceTimeBy(2200)
+        composeRule.onAllNodesWithTag(SETTINGS_HIGHLIGHT_TEST_TAG).assertCountEquals(0)
+        val plain = composeRule.onNodeWithTag(GPS_SPEED_SWITCH_TEST_TAG).captureToImage()
+        assertFalse("the mark is gone after two seconds", isPrimary(plain.toPixelMap()[(HIGHLIGHT_BAR_WIDTH.value * density / 2).toInt(), plain.height / 2]))
+    }
+
+    @Test
+    fun theHighlightIsDrawnOverTheRowContent_wide() = theHighlightIsDrawnOverTheRowContent(SettingsLayout.Wide)
+
+    @Test
+    fun theHighlightIsDrawnOverTheRowContent_compact() = theHighlightIsDrawnOverTheRowContent(SettingsLayout.Compact)
+
+    private fun aSecondHitOnTheSameRowRestartsTheTwoSeconds(layout: SettingsLayout) {
+        launch(layout)
+        openSearch()
+        type("GPS")
+        composeRule.mainClock.autoAdvance = false
+        fun frames() = repeat(4) { composeRule.mainClock.advanceTimeByFrame() }
+        hit(str(R.string.settings_gps_speed)).performClick()
+        frames()
+        composeRule.mainClock.advanceTimeBy(1500)
+        highlighted(GPS_SPEED_SWITCH_TEST_TAG).assertExists()
+
+        // Zweiter Treffer auf dieselbe Zeile, bevor die ersten zwei Sekunden um sind.
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_BUTTON_TEST_TAG).performClick()
+        frames()
+        field().performTextReplacement("GPS")
+        frames()
+        hit(str(R.string.settings_gps_speed)).performClick()
+        frames()
+
+        composeRule.mainClock.advanceTimeBy(1000) // 2,5 s nach dem ersten Treffer: ohne Neustart laengst weg
+        highlighted(GPS_SPEED_SWITCH_TEST_TAG).assertExists()
+        composeRule.mainClock.advanceTimeBy(1200)
+        composeRule.onAllNodesWithTag(SETTINGS_HIGHLIGHT_TEST_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun aSecondHitOnTheSameRowRestartsTheTwoSeconds_wide() = aSecondHitOnTheSameRowRestartsTheTwoSeconds(SettingsLayout.Wide)
+
+    @Test
+    fun aSecondHitOnTheSameRowRestartsTheTwoSeconds_compact() = aSecondHitOnTheSameRowRestartsTheTwoSeconds(SettingsLayout.Compact)
 
     // ── Zustand, Zurueck, Schliessen ─────────────────────────────────────────────────────────
 

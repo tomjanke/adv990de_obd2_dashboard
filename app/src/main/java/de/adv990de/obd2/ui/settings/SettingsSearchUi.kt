@@ -184,13 +184,15 @@ private fun SettingsSearchHitRow(title: String, line: String, onClick: () -> Uni
     }
 }
 
-private val previewHits = listOf(
-    ResolvedSettingsEntry(SETTINGS_INDEX.first { it.rowId == "connection.paired_devices_title" }, "Gekoppelte Geräte", "", "Verbindung"),
-    ResolvedSettingsEntry(SETTINGS_INDEX.first { it.rowId == "display.imperial_units" }, "Imperiale Einheiten", "Meilen, Fahrenheit und Gallonen statt Kilometer und Liter", "Dashboard & Anzeige"),
-)
-
 @Composable
 private fun SearchPreviewContent() {
+    val previewHits = listOf(
+        ResolvedSettingsEntry(SETTINGS_INDEX.first { it.rowId == "connection.paired_devices_title" }, "Gekoppelte Geräte", "", "Verbindung"),
+        ResolvedSettingsEntry(
+            SETTINGS_INDEX.first { it.rowId == "display.imperial_units" }, "Imperiale Einheiten",
+            "Meilen, Fahrenheit und Gallonen statt Kilometer und Liter", "Dashboard & Anzeige",
+        ),
+    )
     Column {
         SettingsSearchTopBar(query = "ein", onQueryChange = {}, onClose = {})
         SettingsSearchResults(query = "ein", results = previewHits, onHit = {}, padding = PaddingValues())
