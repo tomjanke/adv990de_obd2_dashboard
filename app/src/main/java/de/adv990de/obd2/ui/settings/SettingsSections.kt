@@ -1,31 +1,287 @@
 package de.adv990de.obd2.ui.settings
 
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import androidx.navigation.NavController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.data.AppPreferences
+import de.adv990de.obd2.track.RoadbookSensitivity
+import de.adv990de.obd2.ui.DriveStateViewModel
 import de.adv990de.obd2.ui.navigation.Screen
 import de.adv990de.obd2.ui.navigation.openDataTransfer
 import de.adv990de.obd2.ui.navigation.openSubPage
 
 /*
- * Die drei unteren Gruppen der Einstellungsseite, aus `SettingsScreen` herausgeloest (die Datei war 558 Zeilen lang). Reine Verschiebung:
- * Sie sind Erweiterungen von `LazyListScope` und bekommen von `SettingsScreen` genau das, was sie vorher aus dessen Umfeld lasen.
+ * Die Zeilen der Einstellungsseite, je Kategorie eine Funktion (`SettingsCategory`): `connectionRows`, `displayRows`, `recordingRows`, `vehicleRows`
+ * und `infoRows` hier, `alarmRows` in `AlarmSettingsSection.kt`. Jede liefert eine Liste von [SettingsRow]; `SettingsScreen` setzt sie unter die Gruppenüberschrift.
+ * Die Funktionen sind bewusst keine Composables: sie lesen nichts aus der Komposition (alles Composable steht in den `content`-Lambdas der Zeilen), und so bleibt
+ * `LazyListScope.alarmSection` (Vorschau, Geräte-Test) aus dem nicht-composable Aufbau der `LazyColumn` heraus aufrufbar.
  */
 
+internal fun connectionRows(
+    state: SettingsUiState,
+    vm: SettingsViewModel,
+    showAllBtDevices: Boolean,
+    watchdogTimeoutSeconds: Int,
+    reconnectBaseDelaySeconds: Int,
+): List<SettingsRow> = buildList {
+    add(SettingsRow("connection.paired_devices_title") {
+        Text(
+            stringResource(R.string.settings_paired_devices),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        if (state.isConnecting) LinearProgressIndicator(Modifier.fillMaxWidth())
+    })
+    add(SettingsRow("connection.show_all_devices") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_show_all_bt_devices),
+            summary = stringResource(R.string.settings_show_all_bt_devices_desc),
+            checked = showAllBtDevices,
+            onCheckedChange = { vm.toggleShowAllBtDevices() },
+        )
+        HorizontalDivider()
+    })
+    for (device in state.bondedDevices) {
+        add(SettingsRow("connection.device.${device.address}") {
+            val isConnected = device.address == state.connectedDeviceAddress
+            DeviceRow(
+                device = device,
+                onClick = { vm.connect(device) },
+                onDisconnect = { vm.disconnect() },
+                enabled = !state.isConnecting,
+                isLastConnected = device.address == state.lastDeviceAddress,
+                isConnected = isConnected
+            )
+            HorizontalDivider()
+        })
+    }
+    if (state.bondedDevices.isEmpty()) {
+        add(SettingsRow("connection.no_devices") {
+            Text(
+                stringResource(R.string.settings_no_paired_devices),
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        })
+    }
+    add(SettingsRow("connection.devices_divider") { HorizontalDivider() })
+    add(SettingsRow("connection.watchdog_timeout") {
+        ChoiceSetting(
+            headline = stringResource(R.string.settings_obd_watchdog_timeout),
+            supportingText = stringResource(R.string.settings_obd_watchdog_timeout_desc),
+            options = AppPreferences.OBD_WATCHDOG_TIMEOUT_OPTIONS_SECONDS,
+            selected = watchdogTimeoutSeconds,
+            onSelect = vm::setObdWatchdogTimeoutSeconds,
+            optionDescriptionPlural = R.plurals.settings_seconds_a11y,
+            modifier = Modifier.testTag(OBD_WATCHDOG_CHOICE_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    add(SettingsRow("connection.reconnect_base_delay") {
+        // Shows what the chosen base really means (the waits are doubled per attempt) —
+        // derived from the production reconnectDelays(), so it cannot drift.
+        val backoff = remember(reconnectBaseDelaySeconds) {
+            reconnectBackoffSummary(reconnectBaseDelaySeconds)
+        }
+        ChoiceSetting(
+            headline = stringResource(R.string.settings_reconnect_base_delay),
+            supportingText = stringResource(R.string.settings_reconnect_base_delay_desc),
+            options = AppPreferences.RECONNECT_BASE_DELAY_OPTIONS_SECONDS,
+            selected = reconnectBaseDelaySeconds,
+            onSelect = vm::setReconnectBaseDelaySeconds,
+            optionDescriptionPlural = R.plurals.settings_seconds_a11y,
+            additionalSupportingText = stringResource(
+                R.string.settings_reconnect_base_delay_series,
+                backoff.delaysSeconds.joinToString(" · "),
+                formatMinutesSeconds(backoff.totalSeconds)
+            ),
+            modifier = Modifier.testTag(RECONNECT_BASE_DELAY_CHOICE_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+}
 
-internal fun LazyListScope.recordingSection(
+/** Alles, was die Gruppe „Dashboard & Anzeige“ von `SettingsScreen` braucht: Werte der ViewModels und die zwei Entscheidungen, die die Berechtigung betreffen. */
+internal class DisplaySettingsState(
+    val theme: String,
+    val useImperial: Boolean,
+    val dimInDark: Boolean,
+    val trackMapsEnabled: Boolean,
+    val roadbookEnabled: Boolean,
+    val roadbookSensitivity: Int,
+    val hideNavOnDrive: Boolean,
+    val showWeatherPermissionHint: Boolean,
+    val useGpsSpeed: Boolean,
+    val showGpsPermissionHint: Boolean,
+    val rpmBlinkThreshold: Int,
+    val rpmDynamicThreshold: Boolean,
+)
+
+internal fun displayRows(
+    state: DisplaySettingsState,
+    displayVm: DisplaySettingsViewModel,
+    driveVm: DriveStateViewModel,
+    navController: NavController,
+    onGpsSpeedChange: (Boolean) -> Unit,
+    onOpenAppSettings: () -> Unit,
+): List<SettingsRow> = buildList {
+    add(SettingsRow("display.theme") {
+        ThemePickerItem(theme = state.theme, onThemeChange = { displayVm.setTheme(it) })
+        HorizontalDivider()
+    })
+    add(SettingsRow("display.imperial_units") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_imperial_units),
+            summary = stringResource(R.string.settings_imperial_units_desc),
+            checked = state.useImperial,
+            onCheckedChange = { displayVm.toggleUseImperial() },
+        )
+        HorizontalDivider()
+    })
+    add(SettingsRow("display.dim_in_dark") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_dim_in_dark),
+            summary = stringResource(R.string.settings_dim_in_dark_desc),
+            checked = state.dimInDark,
+            onCheckedChange = { displayVm.setDimInDark(it) },
+            modifier = Modifier.testTag(DIM_IN_DARK_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    add(SettingsRow("display.track_maps") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_track_maps),
+            summary = stringResource(R.string.settings_track_maps_desc),
+            checked = state.trackMapsEnabled,
+            onCheckedChange = { displayVm.setTrackMapsEnabled(it) },
+            modifier = Modifier.testTag(TRACK_MAPS_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    add(SettingsRow("display.roadbook") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_roadbook),
+            summary = stringResource(R.string.settings_roadbook_desc),
+            checked = state.roadbookEnabled,
+            onCheckedChange = { displayVm.setRoadbookEnabled(it) },
+            modifier = Modifier.testTag(ROADBOOK_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    if (state.roadbookEnabled) {
+        add(SettingsRow("display.roadbook_sensitivity") {
+            val labels = mapOf(
+                RoadbookSensitivity.ONLY_SHARP.level to stringResource(R.string.roadbook_sens_only_sharp),
+                RoadbookSensitivity.STANDARD.level to stringResource(R.string.roadbook_sens_default),
+                RoadbookSensitivity.ALSO_SLIGHT.level to stringResource(R.string.roadbook_sens_also_slight),
+            )
+            val descriptions = mapOf(
+                RoadbookSensitivity.ONLY_SHARP.level to stringResource(R.string.roadbook_sens_only_sharp_desc),
+                RoadbookSensitivity.STANDARD.level to stringResource(R.string.roadbook_sens_default_desc),
+                RoadbookSensitivity.ALSO_SLIGHT.level to stringResource(R.string.roadbook_sens_also_slight_desc),
+            )
+            ChoiceSetting(
+                headline = stringResource(R.string.settings_roadbook_sensitivity),
+                supportingText = stringResource(R.string.settings_roadbook_sensitivity_desc),
+                options = RoadbookSensitivity.OPTIONS,
+                selected = state.roadbookSensitivity,
+                onSelect = displayVm::setRoadbookSensitivity,
+                modifier = Modifier.testTag(ROADBOOK_SENSITIVITY_CHOICE_TEST_TAG),
+                optionLabel = { labels.getValue(it) },
+                optionDescription = { descriptions.getValue(it) },
+            )
+            HorizontalDivider()
+        })
+    }
+    add(SettingsRow("display.hide_nav_on_drive") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_hide_nav_on_drive),
+            summary = stringResource(R.string.settings_hide_nav_on_drive_desc),
+            checked = state.hideNavOnDrive,
+            // Die Standortanfrage selbst laeuft ausschliesslich ueber
+            // LaunchedEffect(hideNavOnDrive) in SettingsScreen (reagiert auf genau diese
+            // Zustandsaenderung) — das mirrort, wie useGpsSpeed seine
+            // Hintergrund-Standort-Eskalation ausschliesslich ueber deren eigenen
+            // LaunchedEffect abwickelt statt zusaetzlich hier direkt.
+            onCheckedChange = { driveVm.toggleHideNavOnDrive() },
+            modifier = Modifier.testTag(HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    // Die Berechtigung wird nur EINMAL angefragt; wer "Nicht erlauben" waehlte, sah nie, warum die
+    // Aussentemperatur fehlt (B21).
+    if (state.showWeatherPermissionHint) {
+        add(SettingsRow("display.weather_permission_hint") {
+            PermissionHintRow(
+                text = stringResource(R.string.settings_weather_permission_missing),
+                buttonLabel = stringResource(R.string.settings_permission_open_settings),
+                onOpenSettings = onOpenAppSettings,
+                modifier = Modifier.testTag(WEATHER_PERMISSION_HINT_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+    }
+    add(SettingsRow("display.gps_speed") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_gps_speed),
+            summary = stringResource(R.string.settings_gps_speed_desc),
+            checked = state.useGpsSpeed,
+            onCheckedChange = onGpsSpeedChange,
+            modifier = Modifier.testTag(GPS_SPEED_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    // Schalter AN, Berechtigung weg (entzogen / "Nur dieses Mal" abgelaufen) oder die Anfrage ohne genauen
+    // Standort beantwortet: GPS liefert still nichts — der Hinweis sagt es (B10, B21).
+    if (state.showGpsPermissionHint) {
+        add(SettingsRow("display.gps_permission_hint") {
+            PermissionHintRow(
+                text = stringResource(R.string.settings_gps_permission_missing),
+                buttonLabel = stringResource(R.string.settings_permission_open_settings),
+                onOpenSettings = onOpenAppSettings,
+                modifier = Modifier.testTag(GPS_PERMISSION_HINT_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+    }
+    // Fruehere eigene Seite "Dashboard konfigurieren": Blinkgrenze + dynamische Schwelle.
+    add(SettingsRow("display.rpm_threshold") {
+        RpmThresholdSection(
+            rpmBlinkThreshold = state.rpmBlinkThreshold,
+            rpmDynamicThreshold = state.rpmDynamicThreshold,
+            onThresholdChangeFinished = displayVm::setRpmBlinkThreshold,
+            onDynamicThresholdChange = displayVm::setRpmDynamicThreshold,
+        )
+    })
+    add(SettingsRow("display.gear_ratios") {
+        SettingsLinkRow(
+            title = stringResource(R.string.settings_gear_ratios),
+            summary = stringResource(R.string.settings_gear_ratios_summary),
+            onClick = { navController.openSubPage(Screen.GearSettings.route) },
+        )
+        HorizontalDivider()
+    })
+}
+
+internal fun recordingRows(
     logOnlyDtc: Boolean,
     recordingVm: RecordingSettingsViewModel,
-) {
-    // ═══ Aufzeichnung ════════════════════════════════════════════
-    item { SettingsGroupHeader(stringResource(R.string.settings_recording_section)) }
-    item {
+): List<SettingsRow> = listOf(
+    SettingsRow("recording.log_only_dtc") {
         SettingsSwitchRow(
             title = stringResource(R.string.settings_log_only_dtc),
             summary = stringResource(R.string.settings_log_only_dtc_desc),
@@ -33,36 +289,33 @@ internal fun LazyListScope.recordingSection(
             onCheckedChange = { recordingVm.toggleLogOnlyDtc() },
         )
         HorizontalDivider()
-    }
-}
+    },
+)
 
-
-internal fun LazyListScope.vehicleSection(
+internal fun vehicleRows(
     navController: NavController,
     fuel: FuelSettingsUi,
     onFuelRangeChange: (Int) -> Unit,
     onFuelCapacityChange: (Int) -> Unit,
     onFuelReserveChange: (Int) -> Unit,
-) {
-    // ═══ Fahrzeug ════════════════════════════════════════════════
-    item { SettingsGroupHeader(stringResource(R.string.settings_group_vehicle)) }
+): List<SettingsRow> = listOf(
     // Reichweite bei vollem Tank: Grundlage der virtuellen Tankanzeige (ohne Wert bleibt die Anzeige ausgeblendet); mit Tankinhalt aus dem Logbuch berechnet.
-    item {
+    SettingsRow("vehicle.fuel_range") {
         FuelRangeSettingRow(rangeFullKm = fuel.rangeFullKm, onRangeChange = onFuelRangeChange, learned = fuel.learned)
         HorizontalDivider()
-    }
+    },
     // Tankinhalt: macht aus dem Verbrauch des Logbuchs die Reichweite (nur der Nutzer kennt ihn, die App fragt kein Fahrzeug).
-    item {
+    SettingsRow("vehicle.fuel_capacity") {
         FuelCapacitySettingRow(capacityDl = fuel.tankCapacityDl, onCapacityChange = onFuelCapacityChange)
         HorizontalDivider()
-    }
+    },
     // Reserve der Tankanzeige: eine Marke im Balken, unter der die Zahl rot wird (kein Alarm).
-    item {
+    SettingsRow("vehicle.fuel_reserve") {
         FuelReserveSettingRow(reserveKm = fuel.reserveKm, onReserveChange = onFuelReserveChange)
         HorizontalDivider()
-    }
+    },
     // Wartungsintervalle des Logbuchs (Phase 3): ohne Vorgabe, der Nutzer nennt die Werte.
-    item {
+    SettingsRow("vehicle.maintenance_intervals") {
         SettingsLinkRow(
             title = stringResource(R.string.settings_maintenance_title),
             summary = stringResource(R.string.settings_maintenance_summary),
@@ -70,16 +323,13 @@ internal fun LazyListScope.vehicleSection(
             modifier = Modifier.testTag(MAINTENANCE_LINK_TEST_TAG),
         )
         HorizontalDivider()
-    }
-}
+    },
+)
 
-
-internal fun LazyListScope.infoSection(navController: NavController, crashVm: CrashReportingSettingsViewModel) {
-    // ═══ Info & Wartung ══════════════════════════════════════════
-    item { SettingsGroupHeader(stringResource(R.string.settings_group_info)) }
+internal fun infoRows(navController: NavController, crashVm: CrashReportingSettingsViewModel): List<SettingsRow> = buildList {
     // Nur in einer Version mit eingebautem DSN: ohne ihn gibt es nichts, was dieser Schalter abschalten koennte (QS B33).
     if (crashVm.available) {
-        item {
+        add(SettingsRow("info.crash_reports") {
             val crashReportsEnabled by crashVm.enabled.collectAsStateWithLifecycle()
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_crash_reports_title),
@@ -89,30 +339,30 @@ internal fun LazyListScope.infoSection(navController: NavController, crashVm: Cr
                 modifier = Modifier.testTag(CRASH_REPORTS_SWITCH_TEST_TAG),
             )
             HorizontalDivider()
-        }
+        })
     }
-    item {
+    add(SettingsRow("info.data_transfer") {
         SettingsLinkRow(
             title = stringResource(R.string.settings_data_transfer),
             summary = stringResource(R.string.settings_data_transfer_summary),
             onClick = { navController.openDataTransfer(Screen.DataTransfer.routeFor()) },
         )
         HorizontalDivider()
-    }
-    item {
+    })
+    add(SettingsRow("info.app_logs") {
         SettingsLinkRow(
             title = stringResource(R.string.settings_app_logs),
             summary = stringResource(R.string.settings_app_logs_summary),
             onClick = { navController.openSubPage(Screen.AppLogs.route) },
         )
         HorizontalDivider()
-    }
-    item {
+    })
+    add(SettingsRow("info.app_info") {
         SettingsLinkRow(
             title = stringResource(R.string.settings_app_info),
             summary = stringResource(R.string.settings_app_info_summary),
             onClick = { navController.openSubPage(Screen.AppInfo.route) },
         )
         HorizontalDivider()
-    }
+    })
 }

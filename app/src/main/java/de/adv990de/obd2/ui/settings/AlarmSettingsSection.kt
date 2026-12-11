@@ -16,7 +16,7 @@ import de.adv990de.obd2.alarm.AlarmSettings
 import de.adv990de.obd2.ui.theme.PreviewTheme
 
 /*
- * Die Gruppe „Alarme“ der Einstellungsseite (zwischen „Dashboard & Anzeige“ und „Aufzeichnung“), als `LazyListScope`-Erweiterung wie die Gruppen in
+ * Die Gruppe „Alarme“ der Einstellungsseite (zwischen „Dashboard & Anzeige“ und „Aufzeichnung“), als Zeilenliste wie die Gruppen in
  * `SettingsSections.kt`. Zustandslos: `SettingsScreen` reicht den Zustand des `AlarmSettingsViewModel` und die Setter herein, ein Test und die Vorschau feste Eingaben.
  */
 
@@ -27,6 +27,117 @@ import de.adv990de.obd2.ui.theme.PreviewTheme
  *
  * Die Segmente bieten genau die Werte der Auswahllisten von [AlarmSettings] an; die Spannung steht in Volt mit einer Nachkommastelle, das Kühlmittel in ganzen °C — **auch
  * bei imperialen Einheiten** (diese Funktion kennt die Einheiten-Einstellung gar nicht). Jede Zeile ist mindestens 64 dp hoch, jedes Segment 56 dp (`ChoiceSetting`).
+ */
+internal fun alarmRows(
+    settings: AlarmSettings,
+    showNotificationHint: Boolean,
+    onOpenAppSettings: () -> Unit,
+    onVoltageEnabledChange: (Boolean) -> Unit,
+    onCoolantEnabledChange: (Boolean) -> Unit,
+    onFaultsEnabledChange: (Boolean) -> Unit,
+    onVoltageNoticeChange: (Int) -> Unit,
+    onVoltageWarningChange: (Int) -> Unit,
+    onCoolantNoticeChange: (Int) -> Unit,
+    onCoolantWarningChange: (Int) -> Unit,
+): List<SettingsRow> = buildList {
+    add(SettingsRow("alarms.voltage_enabled") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_alarm_voltage_title),
+            summary = stringResource(R.string.settings_alarm_voltage_summary),
+            checked = settings.voltageEnabled,
+            onCheckedChange = onVoltageEnabledChange,
+            modifier = Modifier.testTag(ALARM_VOLTAGE_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    if (settings.voltageEnabled) {
+        add(SettingsRow("alarms.voltage_notice") {
+            VoltageChoiceSetting(
+                headline = stringResource(R.string.settings_alarm_voltage_notice),
+                supportingText = stringResource(R.string.settings_alarm_voltage_notice_desc),
+                options = AlarmSettings.VOLTAGE_NOTICE_OPTIONS_DV,
+                selected = settings.voltageNoticeDeciV,
+                onSelect = onVoltageNoticeChange,
+                modifier = Modifier.testTag(ALARM_VOLTAGE_NOTICE_CHOICE_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+        add(SettingsRow("alarms.voltage_warning") {
+            VoltageChoiceSetting(
+                headline = stringResource(R.string.settings_alarm_voltage_warning),
+                supportingText = stringResource(R.string.settings_alarm_voltage_warning_desc),
+                options = AlarmSettings.VOLTAGE_WARNING_OPTIONS_DV,
+                selected = settings.voltageWarningDeciV,
+                onSelect = onVoltageWarningChange,
+                modifier = Modifier.testTag(ALARM_VOLTAGE_WARNING_CHOICE_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+    }
+
+    add(SettingsRow("alarms.coolant_enabled") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_alarm_coolant_title),
+            summary = stringResource(R.string.settings_alarm_coolant_summary),
+            checked = settings.coolantEnabled,
+            onCheckedChange = onCoolantEnabledChange,
+            modifier = Modifier.testTag(ALARM_COOLANT_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+    if (settings.coolantEnabled) {
+        add(SettingsRow("alarms.coolant_notice") {
+            CoolantChoiceSetting(
+                headline = stringResource(R.string.settings_alarm_coolant_notice),
+                supportingText = stringResource(R.string.settings_alarm_coolant_notice_desc),
+                options = AlarmSettings.COOLANT_NOTICE_OPTIONS_C,
+                selected = settings.coolantNoticeC,
+                onSelect = onCoolantNoticeChange,
+                modifier = Modifier.testTag(ALARM_COOLANT_NOTICE_CHOICE_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+        add(SettingsRow("alarms.coolant_warning") {
+            CoolantChoiceSetting(
+                headline = stringResource(R.string.settings_alarm_coolant_warning),
+                supportingText = stringResource(R.string.settings_alarm_coolant_warning_desc),
+                options = AlarmSettings.COOLANT_WARNING_OPTIONS_C,
+                selected = settings.coolantWarningC,
+                onSelect = onCoolantWarningChange,
+                modifier = Modifier.testTag(ALARM_COOLANT_WARNING_CHOICE_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+    }
+
+    add(SettingsRow("alarms.faults_enabled") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_alarm_faults_title),
+            summary = stringResource(R.string.settings_alarm_faults_summary),
+            checked = settings.faultsEnabled,
+            onCheckedChange = onFaultsEnabledChange,
+            modifier = Modifier.testTag(ALARM_FAULTS_SWITCH_TEST_TAG),
+        )
+        HorizontalDivider()
+    })
+
+    // Ohne Benachrichtigungen bleibt das Alarmband im Dashboard die einzige Anzeige — der Nutzer erfährt es hier, nicht erst im Ernstfall.
+    if (showNotificationHint) {
+        add(SettingsRow("alarms.notifications_hint") {
+            PermissionHintRow(
+                text = stringResource(R.string.settings_alarm_notifications_hint),
+                buttonLabel = stringResource(R.string.settings_permission_open_settings),
+                onOpenSettings = onOpenAppSettings,
+                modifier = Modifier.testTag(ALARM_NOTIFICATION_HINT_TEST_TAG),
+            )
+            HorizontalDivider()
+        })
+    }
+}
+
+/**
+ * Die Gruppe als Erweiterung von `LazyListScope` (Überschrift und Zeilen aus [alarmRows]) — für die Vorschau und den Geräte-Test der Gruppe, die sie ohne die ganze Seite
+ * aufbauen. `SettingsScreen` selbst setzt [alarmRows] über `settingsCategory` ein.
  */
 internal fun LazyListScope.alarmSection(
     settings: AlarmSettings,
@@ -39,104 +150,14 @@ internal fun LazyListScope.alarmSection(
     onVoltageWarningChange: (Int) -> Unit,
     onCoolantNoticeChange: (Int) -> Unit,
     onCoolantWarningChange: (Int) -> Unit,
-) {
-    // ═══ Alarme ══════════════════════════════════════════════════
-    item { SettingsGroupHeader(stringResource(R.string.settings_alarms_section)) }
-
-    item {
-        SettingsSwitchRow(
-            title = stringResource(R.string.settings_alarm_voltage_title),
-            summary = stringResource(R.string.settings_alarm_voltage_summary),
-            checked = settings.voltageEnabled,
-            onCheckedChange = onVoltageEnabledChange,
-            modifier = Modifier.testTag(ALARM_VOLTAGE_SWITCH_TEST_TAG),
-        )
-        HorizontalDivider()
-    }
-    if (settings.voltageEnabled) {
-        item {
-            VoltageChoiceSetting(
-                headline = stringResource(R.string.settings_alarm_voltage_notice),
-                supportingText = stringResource(R.string.settings_alarm_voltage_notice_desc),
-                options = AlarmSettings.VOLTAGE_NOTICE_OPTIONS_DV,
-                selected = settings.voltageNoticeDeciV,
-                onSelect = onVoltageNoticeChange,
-                modifier = Modifier.testTag(ALARM_VOLTAGE_NOTICE_CHOICE_TEST_TAG),
-            )
-            HorizontalDivider()
-        }
-        item {
-            VoltageChoiceSetting(
-                headline = stringResource(R.string.settings_alarm_voltage_warning),
-                supportingText = stringResource(R.string.settings_alarm_voltage_warning_desc),
-                options = AlarmSettings.VOLTAGE_WARNING_OPTIONS_DV,
-                selected = settings.voltageWarningDeciV,
-                onSelect = onVoltageWarningChange,
-                modifier = Modifier.testTag(ALARM_VOLTAGE_WARNING_CHOICE_TEST_TAG),
-            )
-            HorizontalDivider()
-        }
-    }
-
-    item {
-        SettingsSwitchRow(
-            title = stringResource(R.string.settings_alarm_coolant_title),
-            summary = stringResource(R.string.settings_alarm_coolant_summary),
-            checked = settings.coolantEnabled,
-            onCheckedChange = onCoolantEnabledChange,
-            modifier = Modifier.testTag(ALARM_COOLANT_SWITCH_TEST_TAG),
-        )
-        HorizontalDivider()
-    }
-    if (settings.coolantEnabled) {
-        item {
-            CoolantChoiceSetting(
-                headline = stringResource(R.string.settings_alarm_coolant_notice),
-                supportingText = stringResource(R.string.settings_alarm_coolant_notice_desc),
-                options = AlarmSettings.COOLANT_NOTICE_OPTIONS_C,
-                selected = settings.coolantNoticeC,
-                onSelect = onCoolantNoticeChange,
-                modifier = Modifier.testTag(ALARM_COOLANT_NOTICE_CHOICE_TEST_TAG),
-            )
-            HorizontalDivider()
-        }
-        item {
-            CoolantChoiceSetting(
-                headline = stringResource(R.string.settings_alarm_coolant_warning),
-                supportingText = stringResource(R.string.settings_alarm_coolant_warning_desc),
-                options = AlarmSettings.COOLANT_WARNING_OPTIONS_C,
-                selected = settings.coolantWarningC,
-                onSelect = onCoolantWarningChange,
-                modifier = Modifier.testTag(ALARM_COOLANT_WARNING_CHOICE_TEST_TAG),
-            )
-            HorizontalDivider()
-        }
-    }
-
-    item {
-        SettingsSwitchRow(
-            title = stringResource(R.string.settings_alarm_faults_title),
-            summary = stringResource(R.string.settings_alarm_faults_summary),
-            checked = settings.faultsEnabled,
-            onCheckedChange = onFaultsEnabledChange,
-            modifier = Modifier.testTag(ALARM_FAULTS_SWITCH_TEST_TAG),
-        )
-        HorizontalDivider()
-    }
-
-    // Ohne Benachrichtigungen bleibt das Alarmband im Dashboard die einzige Anzeige — der Nutzer erfährt es hier, nicht erst im Ernstfall.
-    if (showNotificationHint) {
-        item {
-            PermissionHintRow(
-                text = stringResource(R.string.settings_alarm_notifications_hint),
-                buttonLabel = stringResource(R.string.settings_permission_open_settings),
-                onOpenSettings = onOpenAppSettings,
-                modifier = Modifier.testTag(ALARM_NOTIFICATION_HINT_TEST_TAG),
-            )
-            HorizontalDivider()
-        }
-    }
-}
+) = settingsCategory(
+    SettingsCategory.Alarms,
+    alarmRows(
+        settings, showNotificationHint, onOpenAppSettings,
+        onVoltageEnabledChange, onCoolantEnabledChange, onFaultsEnabledChange,
+        onVoltageNoticeChange, onVoltageWarningChange, onCoolantNoticeChange, onCoolantWarningChange,
+    ),
+)
 
 /**
  * Eine Spannungs-Schwelle: die Optionen sind Zehntelvolt (123, 125, …), das Segment zeigt sie als Volt mit einer Nachkommastelle in der Sprache des Geräts („12,5“), und der
