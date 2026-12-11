@@ -157,41 +157,40 @@ class VehicleScreenTest {
         coVerify(exactly = 0) { obdRepository.readDtcs() }
         coVerify(exactly = 0) { obdRepository.readVin() }
 
-        // Aktuell liest genau einmal beim Oeffnen, auch ueber einen Wechsel zwischen Aktuell und Historie hinweg.
+        // Aktuell liest beim Oeffnen; die Historie liest nichts, ein Wechsel dorthin baut die Seite nicht neu auf.
         segment(VehicleSection.Current).performClick()
         composeRule.waitForIdle()
         coVerify(exactly = 1) { obdRepository.readDtcs() }
         segment(VehicleSection.History).performClick()
         composeRule.waitForIdle()
+        coVerify(exactly = 1) { obdRepository.readDtcs() }
+        // Zurueck auf Aktuell zeigt wieder die Live-Ansicht und liest sie frisch.
         segment(VehicleSection.Current).performClick()
         composeRule.waitForIdle()
-        segment(VehicleSection.History).performClick()
-        composeRule.waitForIdle()
-        coVerify(exactly = 1) { obdRepository.readDtcs() }
+        coVerify(exactly = 2) { obdRepository.readDtcs() }
         coVerify(exactly = 0) { obdRepository.readVin() }
 
         // Info liest die FIN genau einmal beim Oeffnen.
         segment(VehicleSection.Info).performClick()
         composeRule.waitForIdle()
         coVerify(exactly = 1) { obdRepository.readVin() }
-        coVerify(exactly = 1) { obdRepository.readDtcs() }
+        coVerify(exactly = 2) { obdRepository.readDtcs() }
     }
 
     @Test
-    fun openingTheHistoryFromTheLogbookReadsOnce_andOnlyWhileConnected() {
-        // Entscheidung 2026-12-11: auch die Historie liest beim Oeffnen (das Lesen speist das Badge "Aktiv"); nur das Logbuch liest nichts.
+    fun theHistoryReadsNothing_neitherFromTheLogbookNorFromInfo() {
+        // Entscheidung 2026-12-11: nur Aktuell und Info lesen vom Fahrzeug; die Historie (lokale Daten) und das Logbuch lesen nichts.
         launch()
-        coVerify(exactly = 0) { obdRepository.readDtcs() }
-
         segment(VehicleSection.History).performClick()
         composeRule.waitForIdle()
-        coVerify(exactly = 1) { obdRepository.readDtcs() }
+        coVerify(exactly = 0) { obdRepository.readDtcs() }
         coVerify(exactly = 0) { obdRepository.readVin() }
 
-        // Ein Wechsel zu Aktuell baut die Seite nicht neu auf: kein zweites Lesen.
-        segment(VehicleSection.Current).performClick()
+        segment(VehicleSection.Logbook).performClick()
         composeRule.waitForIdle()
-        coVerify(exactly = 1) { obdRepository.readDtcs() }
+        segment(VehicleSection.History).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 0) { obdRepository.readDtcs() }
     }
 
     @Test

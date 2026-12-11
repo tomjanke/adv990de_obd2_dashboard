@@ -115,9 +115,10 @@ fun DtcScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Reads when the page opens and whenever the connection changes: connect -> read (and record),
-    // drop -> clear the stale list. Without a connection refresh() reads nothing.
-    LaunchedEffect(isConnected) { vm.refresh() }
+    // Only the "current" view reads the vehicle: when it is shown and whenever the connection changes
+    // (connect -> read and record, drop -> clear the stale list). The history view is local data and reads
+    // nothing (decision 2026-12-11); without a connection refresh() reads nothing either.
+    LaunchedEffect(isConnected, showHistory) { if (!showHistory) vm.refresh() }
 
     // The shared local-delete contract: row trash or swipe -> the entry disappears at once -> the
     // "Rückgängig" snackbar for the length of the undo window -> only then really deleted.
