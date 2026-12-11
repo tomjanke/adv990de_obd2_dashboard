@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
  *
  * Ein neues Symbol, das nur das Sammelpaket hat: nicht das Paket zurueckholen, sondern hier ergaenzen — der Pfad kommt aus dem Material-Symbol (`Icons.Filled.<Name>.root`), ein Test
  * haelt ihn fest.
+ *
+ * **Seit dem Redesign der Navigation kommen zwei weitere Symbole dazu, die nicht aus `material-icons-extended` stammen, sondern direkt aus `google/material-design-icons`** (Apache License 2.0, abgerufen
+ * am 2026-12-11, Quelle je Symbol in seiner KDoc): TwoWheeler und MoreHoriz. Insgesamt neun Symbole.
  */
 object AppIcons {
 
@@ -218,6 +221,85 @@ object AppIcons {
                 horizontalLineToRelative(2.0f)
                 verticalLineTo(3.0f)
                 horizontalLineToRelative(-7.0f)
+                close()
+            }
+        }
+    }
+
+    /**
+     * Motorrad („Fahrzeug“-Reiter). Pfad aus dem Material-Symbol `two_wheeler` (Variante „materialicons“, Filled, 24 px), `google/material-design-icons`, `src/maps/two_wheeler/materialicons/24px.svg` (Apache License 2.0), abgerufen am 2026-12-11; nicht aus `material-icons-extended`. 41 Pfadknoten.
+     */
+    val TwoWheeler: ImageVector by lazy {
+        materialIcon(name = "AppIcons.TwoWheeler") {
+            materialPath {
+                moveTo(20.0f, 11.0f)
+                curveToRelative(-0.18f, 0.0f, -0.36f, 0.03f, -0.53f, 0.05f)
+                lineTo(17.41f, 9.0f)
+                horizontalLineTo(20.0f)
+                verticalLineTo(6.0f)
+                lineToRelative(-3.72f, 1.86f)
+                lineTo(13.41f, 5.0f)
+                horizontalLineTo(9.0f)
+                verticalLineToRelative(2.0f)
+                horizontalLineToRelative(3.59f)
+                lineToRelative(2.0f, 2.0f)
+                horizontalLineTo(11.0f)
+                lineToRelative(-4.0f, 2.0f)
+                lineTo(5.0f, 9.0f)
+                horizontalLineTo(0.0f)
+                verticalLineToRelative(2.0f)
+                horizontalLineToRelative(4.0f)
+                curveToRelative(-2.21f, 0.0f, -4.0f, 1.79f, -4.0f, 4.0f)
+                curveToRelative(0.0f, 2.21f, 1.79f, 4.0f, 4.0f, 4.0f)
+                curveToRelative(2.21f, 0.0f, 4.0f, -1.79f, 4.0f, -4.0f)
+                lineToRelative(2.0f, 2.0f)
+                horizontalLineToRelative(3.0f)
+                lineToRelative(3.49f, -6.1f)
+                lineToRelative(1.01f, 1.01f)
+                curveTo(16.59f, 12.64f, 16.0f, 13.75f, 16.0f, 15.0f)
+                curveToRelative(0.0f, 2.21f, 1.79f, 4.0f, 4.0f, 4.0f)
+                curveToRelative(2.21f, 0.0f, 4.0f, -1.79f, 4.0f, -4.0f)
+                curveTo(24.0f, 12.79f, 22.21f, 11.0f, 20.0f, 11.0f)
+                close()
+                moveTo(4.0f, 17.0f)
+                curveToRelative(-1.1f, 0.0f, -2.0f, -0.9f, -2.0f, -2.0f)
+                curveToRelative(0.0f, -1.1f, 0.9f, -2.0f, 2.0f, -2.0f)
+                curveToRelative(1.1f, 0.0f, 2.0f, 0.9f, 2.0f, 2.0f)
+                curveTo(6.0f, 16.1f, 5.1f, 17.0f, 4.0f, 17.0f)
+                close()
+                moveTo(20.0f, 17.0f)
+                curveToRelative(-1.1f, 0.0f, -2.0f, -0.9f, -2.0f, -2.0f)
+                curveToRelative(0.0f, -1.1f, 0.9f, -2.0f, 2.0f, -2.0f)
+                reflectiveCurveToRelative(2.0f, 0.9f, 2.0f, 2.0f)
+                curveTo(22.0f, 16.1f, 21.1f, 17.0f, 20.0f, 17.0f)
+                close()
+            }
+        }
+    }
+
+    /**
+     * Drei Punkte („Mehr“-Reiter). Pfad aus dem Material-Symbol `more_horiz` (Variante „materialicons“, Filled, 24 px), `google/material-design-icons`, `src/navigation/more_horiz/materialicons/24px.svg` (Apache License 2.0), abgerufen am 2026-12-11; nicht aus `material-icons-extended`. 18 Pfadknoten.
+     */
+    val MoreHoriz: ImageVector by lazy {
+        materialIcon(name = "AppIcons.MoreHoriz") {
+            materialPath {
+                moveTo(6.0f, 10.0f)
+                curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
+                reflectiveCurveToRelative(0.9f, 2.0f, 2.0f, 2.0f)
+                reflectiveCurveToRelative(2.0f, -0.9f, 2.0f, -2.0f)
+                reflectiveCurveToRelative(-0.9f, -2.0f, -2.0f, -2.0f)
+                close()
+                moveToRelative(12.0f, 0.0f)
+                curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
+                reflectiveCurveToRelative(0.9f, 2.0f, 2.0f, 2.0f)
+                reflectiveCurveToRelative(2.0f, -0.9f, 2.0f, -2.0f)
+                reflectiveCurveToRelative(-0.9f, -2.0f, -2.0f, -2.0f)
+                close()
+                moveToRelative(-6.0f, 0.0f)
+                curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
+                reflectiveCurveToRelative(0.9f, 2.0f, 2.0f, 2.0f)
+                reflectiveCurveToRelative(2.0f, -0.9f, 2.0f, -2.0f)
+                reflectiveCurveToRelative(-0.9f, -2.0f, -2.0f, -2.0f)
                 close()
             }
         }

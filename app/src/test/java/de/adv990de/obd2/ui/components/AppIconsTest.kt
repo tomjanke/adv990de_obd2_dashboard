@@ -14,7 +14,7 @@ import org.junit.Test
 import java.security.MessageDigest
 
 /**
- * [AppIcons]: die sieben Symbole, die aus `material-icons-extended` uebernommen wurden, als Quelltext. Vor dem Entfernen des Pakets wurde jedes gegen das Original geprueft (jede
+ * [AppIcons]: die neun Symbole als Quelltext: sieben aus `material-icons-extended` uebernommen, TwoWheeler und MoreHoriz direkt aus `google/material-design-icons`. Vor dem Entfernen des Pakets wurde jedes gegen das Original geprueft (jede
  * Eigenschaft und jeder Pfad-Knoten gleich); der Fingerabdruck der Knoten haelt diesen Stand fest — wer einen Pfad aendert, tut es mit Absicht und zieht ihn hier nach.
  */
 class AppIconsTest {
@@ -29,6 +29,8 @@ class AppIconsTest {
         Spec("LocalGasStation", AppIcons.LocalGasStation, 40, "2a17dd321a06e11ea5f18fe75aa0bda7b0e8f2cf67cb456a4af32f610da86049"),
         Spec("CalendarToday", AppIcons.CalendarToday, 24, "2f977f4d77546e00cbfa26e182475356bf90f5ad30750188033b00d8f078e4a6"),
         Spec("OpenInNew", AppIcons.OpenInNew, 26, "4fc9c61ba03f77bd84c55bb08a58d52eedaaa2cf8333251685598e46915d2466", autoMirror = true),
+        Spec("TwoWheeler", AppIcons.TwoWheeler, 41, "4347af563b32f39944daa1558fa1b077caa6de10cd281658a42115e229e73db9"),
+        Spec("MoreHoriz", AppIcons.MoreHoriz, 18, "75cfe96bee8a938900005e576e81388d360b44cf9ea2e63598233094391cbd3d"),
     )
 
     private fun path(icon: ImageVector): VectorPath = icon.root.iterator().asSequence().single() as VectorPath
@@ -59,7 +61,7 @@ class AppIconsTest {
     fun `every path is exactly the one copied from the Material icons`() {
         val changed = specs.filter { fingerprint(it.icon) != it.sha256 }.map { "${it.name}: ${fingerprint(it.icon)}" }
         assertEquals(
-            "These paths changed. Intended? Then update the fingerprints here (the paths come from Icons.Filled.<Name>.root of material-icons-extended 1.7.8). Now: $changed",
+            "These paths changed. Intended? Then update the fingerprints here (the first seven come from Icons.Filled.<Name>.root of material-icons-extended 1.7.8; TwoWheeler and MoreHoriz come from google/material-design-icons, retrieved 2026-12-11, see their KDoc). Now: $changed",
             emptyList<String>(), changed,
         )
     }
@@ -81,7 +83,7 @@ class AppIconsTest {
     }
 
     @Test
-    fun `the seven icons are different drawings`() {
-        assertEquals(7, specs.map { fingerprint(it.icon) }.toSet().size)
+    fun `the nine icons are different drawings`() {
+        assertEquals(9, specs.map { fingerprint(it.icon) }.toSet().size)
     }
 }
