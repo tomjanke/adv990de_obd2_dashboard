@@ -53,7 +53,7 @@ class CodeHygieneSourceTest {
         "ui/navigation/PageNavigation.kt" to "kein sichtbares Composable: merkt sich nur das Schliessen der eigenen Seite (remember)",
         "ui/permission/LocationPermissionState.kt" to "kein sichtbares Composable: der Zustand der Standortberechtigung (remember)",
         "ui/permission/NotificationsState.kt" to "kein sichtbares Composable: der Zustand der Benachrichtigungen (remember)",
-        "ui/settings/SettingsRows.kt" to "kein sichtbares Composable: das Zeilenmodell (Id und Inhalt) und das Einsetzen der Zeilen in die LazyColumn; die Zeilen haben Vorschauen in SettingsComponents.kt und AlarmSettingsSection.kt",
+        "ui/settings/SettingsRows.kt" to "kein sichtbares Composable: das Zeilenmodell (Id und Inhalt), das Einsetzen der Zeilen in die LazyColumn samt Markierung (ein privater Rahmen um die Zeile, der Zeilen-Id des Suchsprungs) und die Index-Rechnung des Suchsprungs; die Zeilen haben Vorschauen in SettingsComponents.kt und AlarmSettingsSection.kt",
         "ui/settings/SettingsScreen.kt" to "braucht hiltViewModel(); die Geraetezeile (DeviceRow.kt) und die Zeilen (SettingsComponents.kt) haben Vorschauen",
         "ui/tracks/MapTileLayer.kt" to "Zeichner der Kartenebene (DrawScope) und ihr Zustand; ohne eigene Oberflaeche, zu sehen in TrackCanvas.kt, geprueft als Bildpunkte in MapTileLayerDeviceTest (die Vorschau-Umgebung hat keine Karte)",
         "ui/tracks/TrackStrings.kt" to "Texte, Effekte und der gemeinsame Start (Berechtigung) der Track-Seiten; der Stopp-Dialog hat bewusst keine eigene Vorschau (Text und zwei Knoepfe), die Zeilen und Karten haben Vorschauen in TracksScreen.kt",

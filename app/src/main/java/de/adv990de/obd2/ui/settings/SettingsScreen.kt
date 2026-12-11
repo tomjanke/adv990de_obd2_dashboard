@@ -213,5 +213,6 @@ internal fun SettingsScreen(
         connectionError = state.error,
         initialCategory = initialCategory,
         layoutOverride = layoutOverride,
+        crashReportingAvailable = crashVm.available,
     )
 }

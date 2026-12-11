@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,9 +28,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,11 +44,13 @@ import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.UiText
 import de.adv990de.obd2.ui.theme.PreviewTheme
+import kotlinx.coroutines.delay
 
 /**
- * Die Einstellungsseite als Host: hält den Zustand ([SettingsHostState]), entscheidet das Layout nach der Fensterbreite und fängt „Zurück“ ab,
- * solange im schmalen Layout ein Detail offen ist. Die Zeilen, die Zustandszeilen und der Verbindungsfehler kommen fertig herein (der
- * [SettingsScreen] baut sie aus seinen ViewModels); [layoutOverride] ist nur für Tests (Produktion: `null`).
+ * Die Einstellungsseite als Host: hält den Zustand ([SettingsHostState]) und den der Suche, entscheidet das Layout nach der Fensterbreite und fängt „Zurück“ ab
+ * (erst schließt es die Suche, dann im schmalen Layout das Detail). Die Zeilen, die Zustandszeilen und der Verbindungsfehler kommen fertig herein (der
+ * [SettingsScreen] baut sie aus seinen ViewModels); [crashReportingAvailable] sagt, ob es die Zeile „Absturzberichte“ gibt (nur dann steht sie im Suchindex);
+ * [layoutOverride] ist nur für Tests (Produktion: `null`).
  */
 @Composable
 internal fun SettingsHost(
@@ -52,13 +59,34 @@ internal fun SettingsHost(
     connectionError: UiText?,
     initialCategory: SettingsCategory?,
     layoutOverride: SettingsLayout?,
+    crashReportingAvailable: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val state = rememberSettingsHostState(initialCategory)
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var highlightedRowId by rememberSaveable { mutableStateOf<String?>(null) }
+    var scrollRequest by remember { mutableStateOf<SettingsScrollRequest?>(null) }
+    val resources = LocalResources.current
+    val index = remember(resources, crashReportingAvailable) { resolveSettingsIndex(crashReportingAvailable) { resources.getString(it) } }
+    val results = remember(query, index) { searchSettings(query, index) }
+    val endSearch = {
+        searchActive = false
+        query = ""
+    }
+    // Die Markierung der Zeile, zu der die Suche gesprungen ist, geht nach zwei Sekunden von selbst.
+    LaunchedEffect(highlightedRowId) {
+        if (highlightedRowId != null) {
+            delay(SEARCH_HIGHLIGHT_MS)
+            highlightedRowId = null
+        }
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val layout = layoutOverride ?: settingsLayoutFor(maxWidth)
-        // Zuerst schliesst "Zurueck" das Detail, erst dann verlaesst es die Seite.
-        BackHandler(enabled = layout == SettingsLayout.Compact && state.detailOpen) { state.closeDetail() }
+        // Zuerst schliesst "Zurueck" die Suche, dann das Detail, erst dann verlaesst es die Seite.
+        BackHandler(enabled = searchActive || (layout == SettingsLayout.Compact && state.detailOpen)) {
+            if (searchActive) endSearch() else state.closeDetail()
+        }
         SettingsHostContent(
             layout = layout,
             selected = state.selected,
@@ -68,13 +96,31 @@ internal fun SettingsHost(
             connectionError = connectionError,
             onCategoryClick = { state.choose(it, layout) },
             onCloseDetail = state::closeDetail,
+            search = SettingsSearchControls(
+                active = searchActive,
+                query = query,
+                results = results,
+                onOpen = { searchActive = true },
+                onClose = endSearch,
+                onQueryChange = { query = it },
+                onHit = { hit ->
+                    endSearch()
+                    state.choose(hit.entry.category, layout)
+                    highlightedRowId = hit.entry.rowId
+                    scrollRequest = SettingsScrollRequest(hit.entry.rowId)
+                },
+            ),
+            highlightedRowId = highlightedRowId,
+            scrollRequest = scrollRequest,
+            onScrollHandled = { scrollRequest = null },
         )
     }
 }
 
 /**
  * Der zustandslose Rahmen (für Vorschauen und Tests): Kopfleiste und je nach [layout] zwei Spalten oder Liste bzw. Detail.
- * Der Verbindungsfehler steht nur über den Zeilen der Kategorie Verbindung.
+ * Der Verbindungsfehler steht nur über den Zeilen der Kategorie Verbindung. Bei offener Suche ([SettingsSearchControls.active]) zeigt die Kopfleiste das Suchfeld
+ * und die Trefferliste ersetzt den Inhalt; [highlightedRowId] markiert eine Zeile, [scrollRequest] scrollt die Detailliste zu ihr.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +134,10 @@ internal fun SettingsHostContent(
     onCategoryClick: (SettingsCategory) -> Unit,
     onCloseDetail: () -> Unit,
     modifier: Modifier = Modifier,
+    search: SettingsSearchControls = SettingsSearchControls.Inactive,
+    highlightedRowId: String? = null,
+    scrollRequest: SettingsScrollRequest? = null,
+    onScrollHandled: () -> Unit = {},
 ) {
     val detailOnly = layout == SettingsLayout.Compact && detailOpen
     // Eine Liste je Kategorie: ihr Zustand (Scrollposition) gehört zur gewählten Kategorie und bleibt über Drehung und Layoutwechsel erhalten.
@@ -95,21 +145,29 @@ internal fun SettingsHostContent(
     Scaffold(
         modifier = modifier.testTag(SETTINGS_HOST_TEST_TAG),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (detailOnly) selected.titleRes else R.string.settings_title)) },
-                navigationIcon = {
-                    if (detailOnly) {
-                        IconButton(onClick = onCloseDetail) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back_desc))
+            if (search.active) {
+                SettingsSearchTopBar(query = search.query, onQueryChange = search.onQueryChange, onClose = search.onClose)
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(if (detailOnly) selected.titleRes else R.string.settings_title)) },
+                    navigationIcon = {
+                        if (detailOnly) {
+                            IconButton(onClick = onCloseDetail) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back_desc))
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                    actions = { SettingsSearchButton(onClick = search.onOpen) },
+                )
+            }
         },
     ) { padding ->
         when {
-            layout == SettingsLayout.Wide -> WidePanes(selected, rows, summaries, connectionError, onCategoryClick, padding, detailListState)
-            detailOnly -> SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = false, padding, detailListState)
+            search.active -> SettingsSearchResults(search.query, search.results, search.onHit, padding)
+            layout == SettingsLayout.Wide ->
+                WidePanes(selected, rows, summaries, connectionError, onCategoryClick, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
+            detailOnly ->
+                SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = false, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
             else -> SettingsCategoryList(selected = null, summaries = summaries, onCategoryClick = onCategoryClick, padding = padding, showChevron = true,
                 modifier = Modifier.testTag(SETTINGS_CATEGORY_LIST_TEST_TAG),
             )
@@ -126,6 +184,9 @@ private fun WidePanes(
     onCategoryClick: (SettingsCategory) -> Unit,
     padding: PaddingValues,
     detailListState: LazyListState,
+    highlightedRowId: String?,
+    scrollRequest: SettingsScrollRequest?,
+    onScrollHandled: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val listWidth = settingsListWidth(maxWidth)
@@ -135,7 +196,7 @@ private fun WidePanes(
                 modifier = Modifier.width(listWidth).fillMaxHeight().testTag(SETTINGS_CATEGORY_LIST_TEST_TAG),
             )
             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = true, padding, detailListState)
+            SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = true, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
         }
     }
 }
@@ -171,6 +232,7 @@ private fun SettingsCategoryList(
 /**
  * Die Zeilen einer Kategorie in einer `LazyColumn` (Tag [SETTINGS_LIST_TEST_TAG]). Im breiten Layout steht die Kategorieüberschrift als erste
  * Zeile ([showHeader]); im Detail des schmalen Layouts sagt sie die Kopfleiste schon. Der Verbindungsfehler steht nur über der Kategorie Verbindung.
+ * Die Zeile [highlightedRowId] ist markiert; ein [scrollRequest] scrollt zu seiner Zeile (fehlt sie, etwa eine bedingte, bleibt die Liste stehen) und wird danach gemeldet.
  */
 @Composable
 private fun SettingsDetailList(
@@ -180,8 +242,18 @@ private fun SettingsDetailList(
     showHeader: Boolean,
     padding: PaddingValues,
     listState: LazyListState,
+    highlightedRowId: String?,
+    scrollRequest: SettingsScrollRequest?,
+    onScrollHandled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(scrollRequest) {
+        if (scrollRequest != null) {
+            settingsDetailItemIndex(category, rows, scrollRequest.rowId, hasConnectionError = connectionError != null, showHeader = showHeader)
+                ?.let { listState.scrollToItem(it) }
+            onScrollHandled()
+        }
+    }
     LazyColumn(
         state = listState,
         modifier = modifier.testTag(SETTINGS_LIST_TEST_TAG),
@@ -200,7 +272,7 @@ private fun SettingsDetailList(
                 }
             }
         }
-        if (showHeader) settingsCategory(category, rows) else items(rows, key = { it.id }) { it.content() }
+        if (showHeader) settingsCategory(category, rows, highlightedRowId) else settingsRowItems(rows, highlightedRowId)
     }
 }
 

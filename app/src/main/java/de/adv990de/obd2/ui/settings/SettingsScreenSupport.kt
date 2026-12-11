@@ -44,6 +44,15 @@ internal const val SETTINGS_HOST_TEST_TAG = "settings_host"
 /** Test-only selector for the column of category rows (the left pane of the wide layout, the list of the compact one). */
 internal const val SETTINGS_CATEGORY_LIST_TEST_TAG = "settings_category_list"
 
+/** Test-only selectors of the settings search: the magnifier, the text field, the clear button, the result list, one hit row, the no-result hint and the highlighted row. */
+internal const val SETTINGS_SEARCH_BUTTON_TEST_TAG = "settings_search_button"
+internal const val SETTINGS_SEARCH_FIELD_TEST_TAG = "settings_search_field"
+internal const val SETTINGS_SEARCH_CLEAR_TEST_TAG = "settings_search_clear"
+internal const val SETTINGS_SEARCH_RESULTS_TEST_TAG = "settings_search_results"
+internal const val SETTINGS_SEARCH_HIT_TEST_TAG = "settings_search_hit"
+internal const val SETTINGS_SEARCH_NO_RESULTS_TEST_TAG = "settings_search_no_results"
+internal const val SETTINGS_HIGHLIGHT_TEST_TAG = "settings_row_highlight"
+
 /** Test-only selector for the "Wartungsintervalle" link row in the vehicle group. */
 internal const val MAINTENANCE_LINK_TEST_TAG = "settings_maintenance_link"
 

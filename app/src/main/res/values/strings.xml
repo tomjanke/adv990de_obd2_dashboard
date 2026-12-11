@@ -41,6 +41,12 @@
 
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_search_cd">Search settings</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_clear_cd">Clear search</string>
+    <string name="settings_search_close_cd">Close search</string>
+    <string name="settings_search_no_results">No settings found</string>
+    <string name="settings_search_result_line">%1$s · %2$s</string>
     <string name="settings_disconnect">Disconnect</string>
     <string name="settings_paired_devices">Paired Devices</string>
     <string name="bluetooth_device_unnamed">Unnamed device</string>
