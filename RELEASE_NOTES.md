@@ -1,5 +1,20 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.54.1 (versionCode 194)
+
+**Small follow-up to 1.54.0: the "History" section of the "Vehicle" tab no longer reads fault codes from the vehicle when you open it. Nothing else in the app changes.**
+
+### What changes
+
+- **"History" reads nothing from the vehicle.** In 1.54.0 (and in every version since 1.33.0) opening "History" also ran the fault-code read, although it shows only data stored on the phone. Now only **"Current"** and **"Info"** read from the vehicle when you open them (and only with a connection); "History" and "Logbook" read nothing. The vehicle stays strictly read-only.
+- **What you will notice:** the "Active" badge in "History" appears once "Current" has read the fault codes on this connection (before, opening "History" alone did that). Switching back from "History" to "Current" reads again, so the list is fresh when you look at it.
+- **Screenshots and website:** the pictures in the READMEs and on the website (German, English, Spanish, seven each) are retaken with the new five-item bar, and the website texts name the new places (fault codes in the "Vehicle" tab, backup under "More"). These are documentation changes, not part of the app.
+- **Tests only:** the nav-label tests now measure each label against its cell and the bar (at 360 dp in English, German and Spanish, and at font scale 1.3: all five labels stay on one line), and a new test pins that "History" reads nothing.
+- **Unchanged:** all data, settings, recording and the backup package (format 1), no new permission, no new network use, package ID and signing key (an update from 1.54.0 is possible), database v8.
+- **Not verified:** the change is covered by automated tests only, **not checked on a ride**; the five-item bar and the 12 sp labels have been seen on the phone only in the retaken screenshots, whether they read well on the motorcycle is for the project owner to judge.
+
+---
+
 ## Version 1.54.0 (versionCode 193)
 
 **Changed: the navigation is reorganised. The bottom bar now has five items (Live, Drives, Vehicle, More, Exit); fault codes, the logbook and the vehicle info moved into a new "Vehicle" tab, and tracks became a section of "Drives". No new feature, nothing is removed.**
