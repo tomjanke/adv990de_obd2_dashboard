@@ -444,6 +444,13 @@ class SettingsCategoryTest(unittest.TestCase):
         self.assertEqual(("missing", None), smoke.settings_category_action([], "Verbindung"))
         self.assertEqual(("missing", None), smoke.settings_category_action([node("Einstellungen", 100, 200)], "Verbindung"))
 
+    def test_all_six_category_titles_are_the_german_texts_of_the_app(self):
+        strings = _de_strings()
+        self.assertEqual(
+            tuple(strings[k] for k in ("settings_connection_section", "settings_display_section", "settings_alarms_section",
+                                       "settings_recording_section", "settings_group_vehicle", "settings_group_info")),
+            smoke.CATEGORY_TITLES)
+
     def test_the_scripts_open_the_category_before_they_look_for_a_row(self):
         for name, needles in (("smoke.py", ("open_settings_category(CATEGORY_CONNECTION)", "open_settings_category(CATEGORY_INFO)")),
                               ("freeze_check.py", ("open_settings_category(smoke.CATEGORY_CONNECTION)",))):
@@ -451,6 +458,62 @@ class SettingsCategoryTest(unittest.TestCase):
                 source = f.read()
             for needle in needles:
                 self.assertIn(needle, source, name)
+
+
+def real_landscape_mehr_tab():
+    """Der Reiter "Mehr" im Querformat (Pixel 8 Pro, uiautomator-Dump, 2244x1008): links nur vier Kategoriezeilen, Titel und Zustand als getrennte Textknoten."""
+    return tree(
+        *LANDSCAPE,
+        node("Verbindung", 252, 316, x1=36, x2=277), node("Nicht verbunden", 316, 370, x1=36, x2=344),
+        node("Dashboard & Anzeige", 426, 490, x1=36, x2=474), node("System \u00b7 Metrische Einheiten", 490, 540, x1=36, x2=520),
+        node("Alarme", 600, 664, x1=36, x2=179), node("3 von 3 an", 664, 710, x1=36, x2=200),
+        node("Aufzeichnung", 774, 808, x1=36, x2=326),
+        node("VERBINDUNG", 260, 300, x1=758, x2=1100), node("Gekoppelte Ger\u00e4te", 330, 400, x1=758, x2=1500), node("OBD Sim", 420, 480, x1=758, x2=1100),
+        node("Live", 902, 934, x1=100, x2=200), node("Fahrten", 902, 934, x1=500, x2=600), node("Fahrzeug", 902, 934, x1=900, x2=1000),
+        node("Mehr", 902, 934, x1=1300, x2=1400), node("Beenden", 902, 934, x1=1700, x2=1800),
+    )
+
+
+class CategoryScrollTest(unittest.TestCase):
+    """Im breiten Layout liegen "Fahrzeug & Tank" und "Info & Wartung" unter dem Rand der linken Spalte (gemessen im Querformat: vier Zeilen sichtbar)."""
+
+    def test_info_and_maintenance_is_missing_on_the_real_landscape_dump(self):
+        self.assertEqual(("missing", None), smoke.settings_category_action(real_landscape_mehr_tab(), "Info & Wartung"))
+
+    def test_the_swipe_goes_into_the_left_column_not_into_the_detail(self):
+        nodes = real_landscape_mehr_tab()
+        x1, y1, x2, y2, ms = smoke.category_scroll_points(nodes, smoke.screen_size_from_nodes(nodes))
+        self.assertEqual(x1, x2)
+        self.assertEqual(255, x1)                       # Mitte der breitesten Zeile "Dashboard & Anzeige" (36..474)
+        self.assertLess(x1, 758)                        # das Detail beginnt bei 758
+        self.assertGreater(y1, y2)                      # nach oben wischen = die Liste laeuft nach unten
+        for y in (y1, y2):
+            self.assertTrue(252 < y < 808, y)           # innerhalb der Spalte (252..808), nicht in der Leiste unten (ab 902)
+
+    def test_the_way_back_swipes_the_other_way(self):
+        nodes = real_landscape_mehr_tab()
+        size = smoke.screen_size_from_nodes(nodes)
+        down = smoke.category_scroll_points(nodes, size, "down")
+        up = smoke.category_scroll_points(nodes, size, "up")
+        self.assertEqual((down[0], down[1], down[2], down[3]), (up[0], up[3], up[2], up[1]))
+
+    def test_the_swipe_for_the_rows_of_the_detail_lands_in_the_detail_column_in_landscape(self):
+        for points in smoke.scroll_points(*LANDSCAPE):
+            self.assertGreaterEqual(points[0], 758)
+
+    def test_portrait_swipes_in_the_middle_of_the_full_width_list(self):
+        nodes = tree(*PORTRAIT, node("Verbindung,Nicht verbunden", 300, 420, x1=0, x2=1008), node("Alarme,3 von 3 an", 600, 720, x1=0, x2=1008))
+        points = smoke.category_scroll_points(nodes, smoke.screen_size_from_nodes(nodes))
+        self.assertEqual(504, points[0])
+        self.assertEqual(points[0], points[2])
+        self.assertGreater(points[1], points[3])
+
+    def test_without_any_visible_category_row_there_is_nothing_to_swipe(self):
+        self.assertIsNone(smoke.category_scroll_points(tree(*LANDSCAPE, node("Einstellungen", 100, 200)), LANDSCAPE))
+        self.assertIsNone(smoke.category_scroll_points([], None))
+
+    def test_a_sliver_under_the_bar_is_no_anchor(self):
+        self.assertIsNone(smoke.category_scroll_points(tree(*LANDSCAPE, node("Verbindung", 100, 101)), LANDSCAPE))
 
 
 if __name__ == "__main__":

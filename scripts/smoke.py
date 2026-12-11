@@ -208,14 +208,60 @@ def settings_category_action(nodes, title):
     return ("tap", row) if row else ("missing", None)
 
 
-def open_settings_category(title, attempts=4):
-    """Auf dem Reiter "Mehr" die Kategorie `title` oeffnen (nach dem Antippen des Reiters). False, wenn sie nach `attempts` Versuchen nicht zu sehen war."""
+# Alle sechs Kategorien (settings_connection_section, settings_display_section, settings_alarms_section, settings_recording_section, settings_group_vehicle,
+# settings_group_info): im breiten Layout ist die Spalte links kurz und scrollt — im Querformat sind ohne Wischen nur vier Zeilen zu sehen
+# ("Fahrzeug & Tank" und "Info & Wartung" liegen unter dem Rand). Aus den sichtbaren Zeilen ergibt sich, wo die Spalte steht.
+CATEGORY_TITLES = ("Verbindung", "Dashboard & Anzeige", "Alarme", "Aufzeichnung", "Fahrzeug & Tank", "Info & Wartung")
+# Wischen in der Spalte: Anteile der Bildschirmhoehe, mitten in der Liste (die Kategoriezeilen liegen im Querformat zwischen 0,25 und 0,80).
+CATEGORY_SWIPE_FROM, CATEGORY_SWIPE_TO = 0.62, 0.40
+
+
+def _is_category_text(text):
+    """Ist `text` der Titel einer Kategorie (allein oder mit der Zustandszeile dahinter, wie `find_category_row` sie liest)?"""
+    return any(text == title or any(text.startswith(title + sep) for sep in (",", "\n")) for title in CATEGORY_TITLES)
+
+
+def category_scroll_points(nodes, size, direction="down"):
+    """(x1, y1, x2, y2, ms) fuer ein Wischen INNERHALB der Kategorieliste, None, wenn keine Kategoriezeile zu sehen ist (dann wuesste man nicht, wo sie steht).
+
+    x ist die Mitte der breitesten sichtbaren Kategoriezeile: im breiten Layout also in der linken Spalte (nicht in der Mitte des Bildschirms, dort liegt das Detail),
+    im schmalen mitten in der Liste. `direction` "down" = die Liste laeuft nach unten (nach oben wischen), "up" = zurueck.
+    """
+    rows = [n for n in nodes if n["y2"] - n["y1"] >= 20 and any(_is_category_text(t) for t in (n["t"], n["d"]))]
+    if not rows or not size:
+        return None
+    widest = max(rows, key=lambda n: n["x2"] - n["x1"])
+    x = widest["cx"]
+    _, height = size
+    start, end = int(height * CATEGORY_SWIPE_FROM), int(height * CATEGORY_SWIPE_TO)
+    return (x, start, x, end, 600) if direction == "down" else (x, end, x, start, 600)
+
+
+def open_settings_category(title, attempts=8):
+    """Auf dem Reiter "Mehr" die Kategorie `title` oeffnen (nach dem Antippen des Reiters). False, wenn sie nach `attempts` Versuchen nicht zu sehen war.
+
+    Steht die Zeile nicht im Baum (breites Layout: unter dem Rand der Spalte), wird die Kategorieliste gewischt — erst nach unten, kommt nichts mehr
+    nach, zurueck nach oben, kommt auch dann nichts mehr nach, ist Schluss. Das schmale Layout ohne sichtbare Kategoriezeile wartet wie bisher.
+    """
+    direction, previous = "down", None
     for _ in range(attempts):
-        action, spot = settings_category_action(dump_nodes(), title)
+        nodes = dump_nodes()
+        action, spot = settings_category_action(nodes, title)
         if action == "done":
             return True
         if action == "missing":
-            time.sleep(1)
+            points = category_scroll_points(nodes, screen_size_from_nodes(nodes), direction)
+            if points is None:
+                time.sleep(1)
+                continue
+            if previous is not None and scroll_stalled(previous, nodes):
+                if direction == "up":
+                    return False   # an beiden Enden der Liste gewesen, die Zeile gibt es nicht
+                direction = "up"
+                points = category_scroll_points(nodes, screen_size_from_nodes(nodes), direction)
+            swipe(*points)
+            previous = nodes
+            time.sleep(0.8)
             continue
         tap(*spot)
         time.sleep(1.5)
@@ -242,7 +288,11 @@ FAST_SWIPES = 8
 
 
 def scroll_points(width, height):
-    """[(x1, y1, x2, y2, ms)] fuer den schnellen und den feinen Wisch auf einem Bildschirm dieser Groesse."""
+    """[(x1, y1, x2, y2, ms)] fuer den schnellen und den feinen Wisch auf einem Bildschirm dieser Groesse.
+
+    x ist die Bildschirmmitte: schmal die Liste, breit (Querformat, Detail ab rund 0,34 der Breite) die Spalte mit den Zeilen der geoeffneten Kategorie —
+    nicht die Kategorieliste links (dafuer `category_scroll_points`).
+    """
     x = width // 2
     return [
         (x, int(height * 0.70), x, int(height * 0.30), 150),
