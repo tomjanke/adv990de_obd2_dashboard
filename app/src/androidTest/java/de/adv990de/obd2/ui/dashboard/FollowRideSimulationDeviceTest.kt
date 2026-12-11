@@ -13,9 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,6 +46,7 @@ import de.adv990de.obd2.track.FollowSession
 import de.adv990de.obd2.track.FollowTrackState
 import de.adv990de.obd2.track.FollowTracker
 import de.adv990de.obd2.track.TrackBounds
+import de.adv990de.obd2.ui.tracks.TRACK_ID_ARG
 import de.adv990de.obd2.ui.tracks.TrackFollowScreen
 import de.adv990de.obd2.track.RoadbookTracker
 import de.adv990de.obd2.track.TrackPoint
@@ -252,6 +255,12 @@ class FollowRideSimulationDeviceTest {
         val tracker = FollowTracker(line)
         val roadbook = RoadbookTracker(maneuvers, line)
         val zoom = AutoZoom()
+        // Mit einer Karte (`mapFile`) auch der Strassenname wie in der echten Sitzung: aus den Strassen dieser Karte, beruhigt wie dort. Ohne Karte bleibt er leer.
+        val streetTrack = simArchive?.let { a ->
+            de.adv990de.obd2.track.StreetTrack(line) { key -> a.tile(key)?.let { b -> de.adv990de.obd2.map.decodeVectorTile(b)?.let { vt -> de.adv990de.obd2.map.roadIndexOf(vt) } } }
+        }
+        streetTrack?.let { kotlinx.coroutines.runBlocking { it.precompute(0.0, line.totalM) } }
+        val stability = de.adv990de.obd2.track.StreetNameStability()
 
         ActivityScenario.launch(HiltTestActivity::class.java).use { scenario ->
             // Erst die Ausrichtung: steht das Geraet anders, wird die Activity neu erzeugt, und ein davor gesetzter Inhalt ginge mit der alten Instanz verloren.
@@ -264,10 +273,10 @@ class FollowRideSimulationDeviceTest {
                     AppTheme(colorScheme = amberColorScheme, typography = AppTypography) {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             Box(Modifier.weight(1f)) {
-                                NavHost(navController, startDestination = if (followScreen) "follow" else "dash") {
+                                NavHost(navController, startDestination = if (followScreen) "follow/7" else "dash") {
                                     composable("dash") { DashboardScreen(navController = navController, vm = hiltViewModel()) }
                                     composable(Screen.TrackFollow.route) { }
-                                    composable("follow") { TrackFollowScreen(navController) }
+                                    composable("follow/{id}", arguments = listOf(navArgument(TRACK_ID_ARG) { type = NavType.LongType })) { TrackFollowScreen(navController) }
                                 }
                             }
                             Box(Modifier.fillMaxWidth().navigationBarsPadding().height(65.dp).background(MaterialTheme.colorScheme.surface))
@@ -309,7 +318,8 @@ class FollowRideSimulationDeviceTest {
                 val result = tracker.update(noisy)
                 if (result != null) {
                     val hud = roadbook.update(result, noisy, speed.toFloat(), nowMs, 60.0)
-                    reading.value = FollowReading.Following(noisy, result, speed.toFloat(), zoom.update(speed.toFloat(), nowMs), hud)
+                    val street = streetTrack?.let { stability.update(it.streetAt(result.alongM), result.distanceToTrackM, nowMs) }
+                    reading.value = FollowReading.Following(noisy, result, speed.toFloat(), zoom.update(speed.toFloat(), nowMs), hud, street)
                 }
                 if (freezeAt != null && s >= freezeAt) {
                     Thread.sleep(2_000)
