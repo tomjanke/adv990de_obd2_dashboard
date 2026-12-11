@@ -317,5 +317,81 @@ class NodesFromFileTest(unittest.TestCase):
         self.assertEqual([], smoke.nodes_from_file(self.write("<hierarchy><node")))
 
 
+def _de_strings():
+    """Die deutschen Texte der App (name -> Text), gelesen aus values-de/strings.xml."""
+    import xml.etree.ElementTree as ET
+    path = os.path.join(_HERE, "..", "app", "src", "main", "res", "values-de", "strings.xml")
+    return {e.get("name"): (e.text or "") for e in ET.parse(path).getroot().iter("string")}
+
+
+class SmokeTabsTest(unittest.TestCase):
+    def test_smoke_tabs_use_the_german_labels_of_the_app(self):
+        strings = _de_strings()
+        bar = {strings["nav_trips"], strings["nav_vehicle"], strings["nav_more"]}
+        sections = {strings[k] for k in ("trips_section_trips", "trips_section_tracks", "dtc_tab_current", "dtc_tab_history",
+                                         "trips_section_logbook", "vehicle_section_info")}
+        self.assertEqual(3, len(smoke.SMOKE_TABS))
+        for tab, tab_sections in smoke.SMOKE_TABS:
+            self.assertIn(tab, bar, tab)
+            for section in tab_sections:
+                self.assertIn(section, sections, section)
+        self.assertEqual(("Fahrten", "Fahrzeug", "Mehr"), tuple(tab for tab, _ in smoke.SMOKE_TABS))
+        self.assertEqual(("Tracks", "Fahrten"), dict(smoke.SMOKE_TABS)["Fahrten"])
+        self.assertEqual(("Aktuell", "Historie", "Logbuch", "Info"), dict(smoke.SMOKE_TABS)["Fahrzeug"])
+        self.assertEqual((), dict(smoke.SMOKE_TABS)["Mehr"])
+
+    def test_no_script_taps_the_old_settings_label(self):
+        for name in ("smoke.py", "freeze_check.py"):
+            with open(os.path.join(_HERE, name), encoding="utf-8") as f:
+                source = f.read()
+            for call in ("tap_text", "tap_bar_text", "tap_section_text"):
+                self.assertNotIn(call + '("Einstellungen")', source, name)
+
+
+class BarAndSectionTextTest(unittest.TestCase):
+    """"Fahrten" steht zweimal im Baum: als Reiter in der Leiste unten und als Bereich oben auf dem Reiter Fahrten."""
+
+    BAR = node("Fahrten", 2100, 2160, x1=300, x2=500)
+    SEGMENT = node("Fahrten", 300, 380, x1=500, x2=800)
+    TITLE = node("Tracks", 100, 160, x1=0, x2=300)
+    TRACKS_SEGMENT = node("Tracks", 300, 380, x1=100, x2=400)
+
+    def test_the_bar_match_is_the_lowest_one(self):
+        self.assertEqual((400, 2130), smoke.find_bar_text([self.SEGMENT, self.BAR], "Fahrten"))
+        self.assertEqual((400, 2130), smoke.find_bar_text([self.BAR, self.SEGMENT], "Fahrten"))
+
+    def test_the_section_match_is_not_the_bar_one(self):
+        self.assertEqual((650, 340), smoke.find_section_text([self.BAR, self.SEGMENT], "Fahrten"))
+        self.assertEqual((650, 340), smoke.find_section_text([self.SEGMENT, self.BAR], "Fahrten"))
+
+    def test_a_section_title_above_the_segment_does_not_win(self):
+        self.assertEqual((250, 340), smoke.find_section_text([self.TITLE, self.TRACKS_SEGMENT], "Tracks"))
+
+    def test_a_section_text_that_exists_once_is_taken(self):
+        self.assertEqual((250, 340), smoke.find_section_text([self.TRACKS_SEGMENT], "Tracks"))
+
+    def test_a_section_text_that_only_exists_in_the_bar_is_not_a_section(self):
+        # Reiter Fahrzeug offen, Bereich "Fahrten" gibt es dort nicht: der Reiter in der Leiste ist kein Bereich.
+        self.assertIsNone(smoke.find_section_text([node("Fahrzeug", 2100, 2160), node("Info", 300, 380, x1=0, x2=200)], "Fahrzeug"))
+
+    def test_missing_and_tiny_nodes_are_ignored(self):
+        self.assertIsNone(smoke.find_bar_text([], "Mehr"))
+        self.assertIsNone(smoke.find_section_text([], "Info"))
+        self.assertIsNone(smoke.find_bar_text([node("Mehr", 2100, 2101)], "Mehr"))
+        self.assertIsNone(smoke.find_section_text([node("Info", 300, 301), node("Live", 2100, 2160), node("Info", 2100, 2160)], "Info"))
+
+    def test_a_section_text_with_two_matches_is_the_lower_of_the_non_bar_ones(self):
+        top = node("Info", 100, 160)
+        segment = node("Info", 300, 380, x1=300, x2=500)
+        bar = [node("Live", 2100, 2160, x1=0, x2=200), node("Mehr", 2100, 2160, x1=600, x2=800)]
+        self.assertEqual((400, 340), smoke.find_section_text([top, segment, *bar], "Info"))
+
+    def test_the_bar_top_is_the_top_of_the_lowest_row_of_bar_labels(self):
+        nodes = [node("Fahrten", 300, 380), node("Live", 2090, 2160), node("Mehr", 2100, 2150)]
+        self.assertEqual(2090, smoke.bar_top(nodes))
+        self.assertIsNone(smoke.bar_top([node("Info", 300, 380)]))
+
+
+
 if __name__ == "__main__":
     unittest.main()

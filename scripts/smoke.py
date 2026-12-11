@@ -4,7 +4,7 @@
     python3 -u scripts/smoke.py <versionName> <versionCode> [--package de.adv990de.obd2]
     python3 -u scripts/smoke.py <versionName> <versionCode> --simulator [--package de.adv990de.obd2.debug]
 
-Prueft: die App startet und zeigt das Dashboard, die Reiter Fahrten/Einstellungen oeffnen (in Fahrten die Bereiche Aktuell/Historie/Logbuch/Fahrten), der Beenden-Dialog erscheint
+Prueft: die App startet und zeigt das Dashboard, die Reiter Fahrten/Fahrzeug/Mehr oeffnen (in Fahrten die Bereiche Tracks/Fahrten, in Fahrzeug die Bereiche Aktuell/Historie/Logbuch/Info), der Beenden-Dialog erscheint
 (und wird abgebrochen), App-Info nennt Version und Build, und Logcat enthaelt keinen Absturz. Endet mit "ALL PASS" bzw. "FAILURES"
 (Exit-Code 0 bzw. 1).
 
@@ -16,7 +16,8 @@ Voraussetzung: die Debug-App hat BLUETOOTH_CONNECT und POST_NOTIFICATIONS (sonst
 Grenzen (aus den Fallen im Projekt-Memory):
  - Das Geraet muss ENTSPERRT sein. Das Skript weckt es nur (KEYCODE_WAKEUP) und bricht bei gesperrtem Bildschirm ab.
  - Ein Dump dauert ~3 s, ein Lauf rund eine Minute. Mit `python3 -u` starten, wenn die Ausgabe umgeleitet wird.
- - Es tippt per TEXT, nie per Koordinate (die Ausrichtung wechselt, Auto-Drehen ist an). Nur das Wischen in der Einstellungsliste rechnet in
+ - Es tippt per TEXT, nie per Koordinate (die Ausrichtung wechselt, Auto-Drehen ist an). Reiter (Leiste unten) und Bereiche (Umschalter oben) heissen teils gleich
+   ("Fahrten"): Reiter nimmt `tap_bar_text` (der unterste Treffer), Bereiche `tap_section_text` (der unterste Treffer ueber der Leiste). Nur das Wischen in der Liste von "Mehr" rechnet in
    Koordinaten, und zwar aus der Groesse des AKTUELLEN Bildschirms (aus dem uiautomator-Baum, nicht aus `wm size`: das meldet immer die
    Hochformat-Groesse) — der Lauf geht im Hoch- wie im Querformat.
  - BACK nur dort, wo nachweislich ein Dialog/eine Unterseite offen ist: auf einem Hauptreiter beendet es die App.
@@ -85,6 +86,22 @@ def tap_text(text):
     return spot is not None
 
 
+def tap_bar_text(text):
+    """Reiter in der Leiste unten antippen (bei gleichem Text in einem Bereich oben gewinnt der untere)."""
+    spot = find_bar_text(dump_nodes(), text)
+    if spot:
+        tap(*spot)
+    return spot is not None
+
+
+def tap_section_text(text):
+    """Bereich im Umschalter oben auf dem Reiter antippen, nie den gleichnamigen Reiter in der Leiste."""
+    spot = find_section_text(dump_nodes(), text)
+    if spot:
+        tap(*spot)
+    return spot is not None
+
+
 # --- Reine Entscheidungslogik (ohne Geraet, getestet in scripts/test_smoke.py) ---------------------------------------------------------
 
 def find_text(nodes, text):
@@ -96,6 +113,55 @@ def find_text(nodes, text):
         if n["t"] == text and n["y2"] - n["y1"] >= 20:
             return n["cx"], n["cy"]
     return None
+
+
+# Reiter der Release-App (Leiste unten) mit ihren Bereichen (Umschalter oben auf dem Reiter), so wie die deutschen Texte der App sie nennen
+# (nav_trips, nav_vehicle, nav_more; trips_section_*, dtc_tab_*, vehicle_section_info). "Mehr" hat keine Bereiche. "Fahrten" ist Reiter UND Bereich.
+SMOKE_TABS = (
+    ("Fahrten", ("Tracks", "Fahrten")),
+    ("Fahrzeug", ("Aktuell", "Historie", "Logbuch", "Info")),
+    ("Mehr", ()),
+)
+# Alle Beschriftungen der Leiste (nav_live, nav_trips, nav_vehicle, nav_more, Beenden): ihre unterste Zeile ist die Leiste.
+BAR_LABELS = ("Live", "Fahrten", "Fahrzeug", "Mehr", "Beenden")
+
+
+def _visible_matches(nodes, text):
+    return [n for n in nodes if n["t"] == text and n["y2"] - n["y1"] >= 20]
+
+
+def bar_top(nodes):
+    """Oberkante der Leiste unten: der kleinste y1 der untersten Zeile von Leistenbeschriftungen; None, wenn keine zu sehen ist."""
+    labels = [n for n in nodes if n["t"] in BAR_LABELS and n["y2"] - n["y1"] >= 20]
+    if not labels:
+        return None
+    lowest = max(n["cy"] for n in labels)
+    return min(n["y1"] for n in labels if n["cy"] >= lowest - 30)
+
+
+def find_bar_text(nodes, text):
+    """Mitte (x, y) des UNTERSTEN sichtbaren Knotens mit diesem Text (der Reiter in der Leiste), sonst None.
+
+    "Fahrten" steht zweimal im Baum: als Reiter unten und als Bereich oben auf dem Reiter Fahrten. `find_text` nahm den ersten Treffer der Baumreihenfolge.
+    """
+    matches = _visible_matches(nodes, text)
+    if not matches:
+        return None
+    n = max(matches, key=lambda m: m["cy"])
+    return n["cx"], n["cy"]
+
+
+def find_section_text(nodes, text):
+    """Mitte (x, y) des Bereichs `text` im Umschalter oben: der unterste Treffer ueber der Leiste, sonst None.
+
+    Treffer in der Leiste zaehlen nicht (der Reiter "Fahrten" ist kein Bereich), ebenso nicht ein gleichnamiger Titel der App-Leiste oben: der Umschalter liegt darunter.
+    """
+    top = bar_top(nodes)
+    matches = [n for n in _visible_matches(nodes, text) if top is None or n["cy"] < top]
+    if not matches:
+        return None
+    n = max(matches, key=lambda m: m["cy"])
+    return n["cx"], n["cy"]
 
 
 def screen_size_from_nodes(nodes):
@@ -248,26 +314,26 @@ def simulator_button(label):
 
 def run_simulator_checks(check, alive):
     """Verbinden, Werte, Trennen, kein Reconnect — gegen den Simulator des Debug-Builds (Geraet entsperrt, Dashboard offen)."""
-    tap_text("Einstellungen")
+    tap_bar_text("Mehr")
     time.sleep(2)
     check("Simulator-Zeile \"" + SIMULATOR_ROW + "\" bietet Verbinden an", simulator_button("Verbinden"))
 
     connected = poll(lambda: row_button(dump_nodes(), SIMULATOR_ROW, "Trennen"), timeout=20, interval=1)
     check("Simulator verbunden (Zeile zeigt Trennen)", connected)
 
-    tap_text("Live")
+    tap_bar_text("Live")
     live = poll(lambda: data_flows(texts()), timeout=25, interval=1)
     t = texts()
     check("Dashboard zeigt Werte vom Simulator", live,
           f"Verbindung {bluetooth_state(t)}, Drehzahl {live_rpm(t)}, Baender {no_data_bands(t)}")
 
-    tap_text("Einstellungen")
+    tap_bar_text("Mehr")
     time.sleep(2)
     check("Simulator-Zeile bietet Trennen an", simulator_button("Trennen"))
     disconnected = poll(lambda: row_button(dump_nodes(), SIMULATOR_ROW, "Verbinden"), timeout=15, interval=1)
     check("Simulator getrennt (Zeile zeigt wieder Verbinden)", disconnected)
 
-    tap_text("Live")
+    tap_bar_text("Live")
     time.sleep(10)   # laenger als die Basisverzoegerung des Reconnects (3 s): nach "Trennen" darf KEIN Versuch folgen
     t = texts()
     check("Nach Trennen kein Reconnect", bluetooth_state(t) == "disconnected" and not reconnecting(t),
@@ -310,28 +376,27 @@ def main():
     t = texts()
     check("App startet, Dashboard sichtbar", alive() and "Live" in t and any("DREHZAHL" in x.upper() for x in t), f"{len(t)} Texte")
 
-    for tab in ("Fahrten", "Einstellungen"):
-        ok, tries = tap_until(lambda: tap_text(tab), lambda: True)
+    for tab, sections in SMOKE_TABS:
+        ok, tries = tap_until(lambda: tap_bar_text(tab), lambda: True)
         time.sleep(2.5)
         check(f"Reiter {tab} oeffnet", ok and alive(), f"{tries} Versuche" if tries > 1 else "")
-        if tab == "Fahrten":
-            # Seit 1.33.0 sind DTCs und Verlauf EIN Reiter mit dem Umschalter "Fahrten | Aktuell | Historie", seit 1.42.0 mit dem vierten Bereich "Logbuch".
-            # Ohne Fahrzeug liest "Aktuell" nichts ("Nicht verbunden"); es zaehlt, dass jeder Bereich oeffnet und die App weiterlaeuft.
-            for section in ("Aktuell", "Historie", "Logbuch", "Fahrten"):
-                # Im Logbuch wird auf den Knopf zum Anlegen gewartet (er gehoert dazu, auch ohne Eintraege); ein Tipp, der ein sich bewegendes Segment traf, wird wiederholt.
-                expected = (lambda: logbook_add_button(texts())) if section == "Logbuch" else (lambda: True)
-                ok, tries = tap_until(lambda: tap_text(section), expected)
-                time.sleep(1.5)
-                check(f"Bereich {section} oeffnet", ok and alive(), f"{tries} Versuche" if tries > 1 else "")
-                if section == "Logbuch":
-                    seen = texts()
-                    # Schlaegt es fehl, steht die Ursache in der Ausgabe: was auf dem Bildschirm war.
-                    check("Logbuch zeigt den Knopf Eintrag", logbook_add_button(seen), "" if logbook_add_button(seen) else "gesehen: " + ", ".join(t for t in seen if t)[:300])
-    tap_text("Live")
+        # Fahrten = Tracks | Fahrten, Fahrzeug = Aktuell | Historie | Logbuch | Info (Umschalter oben auf dem Reiter), Mehr hat keine Bereiche.
+        # Ohne Fahrzeug liest "Aktuell" nichts ("Nicht verbunden"); es zaehlt, dass jeder Bereich oeffnet und die App weiterlaeuft.
+        for section in sections:
+            # Im Logbuch wird auf den Knopf zum Anlegen gewartet (er gehoert dazu, auch ohne Eintraege); ein Tipp, der ein sich bewegendes Segment traf, wird wiederholt.
+            expected = (lambda: logbook_add_button(texts())) if section == "Logbuch" else (lambda: True)
+            ok, tries = tap_until(lambda: tap_section_text(section), expected)
+            time.sleep(1.5)
+            check(f"Bereich {section} oeffnet", ok and alive(), f"{tries} Versuche" if tries > 1 else "")
+            if section == "Logbuch":
+                seen = texts()
+                # Schlaegt es fehl, steht die Ursache in der Ausgabe: was auf dem Bildschirm war.
+                check("Logbuch zeigt den Knopf Eintrag", logbook_add_button(seen), "" if logbook_add_button(seen) else "gesehen: " + ", ".join(t for t in seen if t)[:300])
+    tap_bar_text("Live")
     time.sleep(2)
     check("Reiter Live zurueck", any("DREHZAHL" in x.upper() for x in texts()))
 
-    tap_text("Beenden")
+    tap_bar_text("Beenden")
     time.sleep(1.5)
     dialog = [x for x in texts() if "beenden" in x.lower()]
     check("Beenden-Dialog erscheint", len(dialog) >= 2, str(dialog[:3]))
@@ -343,7 +408,7 @@ def main():
     if args.simulator:
         run_simulator_checks(check, alive)
 
-    tap_text("Einstellungen")
+    tap_bar_text("Mehr")
     time.sleep(2)
     nodes = dump_nodes()
     size = screen_size_from_nodes(nodes)

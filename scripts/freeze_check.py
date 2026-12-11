@@ -110,7 +110,7 @@ def main():
     time.sleep(1)
     smoke.adb("shell", "am", "start", "-n", args.package + "/de.adv990de.obd2.MainActivity")
     time.sleep(5)
-    smoke.tap_text("Einstellungen")
+    smoke.tap_bar_text("Mehr")
     time.sleep(2)
     if not smoke.simulator_button("Verbinden"):
         print("FAIL Simulator-Zeile bietet kein Verbinden an", file=sys.stderr)
@@ -119,7 +119,7 @@ def main():
     if not smoke.poll(lambda: smoke.row_button(smoke.dump_nodes(), smoke.SIMULATOR_ROW, "Trennen"), timeout=20, interval=1):
         print("FAIL Simulator nicht verbunden", file=sys.stderr)
         return 1
-    smoke.tap_text("Live")
+    smoke.tap_bar_text("Live")
 
     samples = []
     while time.monotonic() - started < args.seconds:
