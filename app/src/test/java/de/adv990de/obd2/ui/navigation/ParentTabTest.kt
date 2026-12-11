@@ -62,11 +62,11 @@ class ParentTabTest {
     }
 
     @Test
-    fun `the tracks pages belong to the trips tab and the detail route carries the id`() {
-        assertEquals("tracks", Screen.Tracks.route)
+    fun `track detail and track follow belong to the trips tab and the detail route carries the id`() {
         assertEquals("track_detail/{id}", Screen.TrackDetail.route)
-        assertEquals(Screen.TripsAndFaults, parentTab(Screen.Tracks.route))
+        assertEquals("track_follow/{id}", Screen.TrackFollow.route)
         assertEquals(Screen.TripsAndFaults, parentTab(Screen.TrackDetail.route))
+        assertEquals(Screen.TripsAndFaults, parentTab(Screen.TrackFollow.route))
         assertEquals("track_detail/42", Screen.TrackDetail.routeFor(42L))
     }
 
@@ -114,7 +114,7 @@ class ParentTabTest {
     private fun expectedParent(screen: Screen): Screen = when (screen) {
         Screen.Dashboard -> Screen.Dashboard
         Screen.Vehicle, Screen.FreezeFrame, Screen.LogEntry, Screen.LogbookStats -> Screen.Vehicle
-        Screen.TripsAndFaults, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow -> Screen.TripsAndFaults
+        Screen.TripsAndFaults, Screen.TrackDetail, Screen.TrackFollow -> Screen.TripsAndFaults
         Screen.Settings, Screen.AppInfo, Screen.AppLogs,
         Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.DataTransfer -> Screen.Settings
     }
@@ -124,7 +124,7 @@ class ParentTabTest {
         val all = listOf(
             Screen.Dashboard, Screen.Vehicle, Screen.TripsAndFaults, Screen.FreezeFrame,
             Screen.Settings, Screen.AppInfo, Screen.AppLogs, Screen.GearSettings,
-            Screen.Licenses, Screen.LogEntry, Screen.LogbookStats, Screen.MaintenanceIntervals, Screen.DataTransfer, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow,
+            Screen.Licenses, Screen.LogEntry, Screen.LogbookStats, Screen.MaintenanceIntervals, Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
         )
         for (screen in all) assertEquals("route ${screen.route}", expectedParent(screen), parentTab(screen.route))
     }

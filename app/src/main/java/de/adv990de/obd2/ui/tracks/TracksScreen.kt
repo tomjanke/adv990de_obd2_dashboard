@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
@@ -82,7 +81,6 @@ import de.adv990de.obd2.ui.formatDateTime
 import de.adv990de.obd2.ui.navigation.Screen
 import de.adv990de.obd2.ui.navigation.openDataTransfer
 import de.adv990de.obd2.ui.navigation.openSubPage
-import de.adv990de.obd2.ui.navigation.rememberClosePage
 import de.adv990de.obd2.ui.transfer.TransferMode
 import de.adv990de.obd2.ui.permission.appSettingsIntent
 import de.adv990de.obd2.ui.permission.rememberLocationPermissionState
@@ -116,7 +114,7 @@ private val ButtonSize = 56.dp
 /** Die Liste der Tracks: oben Start oder die laufende Aufzeichnung, darunter die Tracks (neueste zuerst). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TracksScreen(navController: NavController, vm: TracksViewModel = hiltViewModel()) {
+fun TracksScreen(navController: NavController, header: @Composable () -> Unit = {}, vm: TracksViewModel = hiltViewModel()) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val undoBatchId by vm.undoBatchId.collectAsStateWithLifecycle()
@@ -124,7 +122,6 @@ fun TracksScreen(navController: NavController, vm: TracksViewModel = hiltViewMod
     val permission = rememberLocationPermissionState()
     val start = rememberStartRecording(vm, permission)
     val context = LocalContext.current
-    val back = rememberClosePage(navController)
     // Nur die Ids: eine Drehung baut die Seite neu auf, ein offener Dialog gehoert dazu.
     var renameId by rememberSaveable { mutableStateOf<Long?>(null) }
     var stopConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -179,11 +176,6 @@ fun TracksScreen(navController: NavController, vm: TracksViewModel = hiltViewMod
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tracks_title)) },
-                navigationIcon = {
-                    IconButton(onClick = back, modifier = Modifier.heightIn(min = ButtonSize)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back_desc))
-                    }
-                },
                 actions = {
                     // Abkuerzung auf die Seite „Daten sichern und wiederherstellen“ im Modus Importieren, der Dateidialog oeffnet sich dort gleich: immer moeglich, auch ohne Tracks.
                     IconButton(
@@ -198,20 +190,24 @@ fun TracksScreen(navController: NavController, vm: TracksViewModel = hiltViewMod
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
-        TracksContent(
-            state = state,
-            permissionMissing = !permission.fine,
-            onStart = start,
-            onStopRequest = { stopConfirmation = true },
-            onOpen = { id -> navController.openSubPage(Screen.TrackDetail.routeFor(id)) },
-            onRename = { renameId = it },
-            onDelete = vm::delete,
-            onOpenSettings = { openAppSettings(context) },
-            onSave = onSave,
-            onShare = vm::share,
-            exporting = exporting,
-            modifier = Modifier.padding(padding),
-        )
+        // Der Umschalter des Hosts (TripsAndFaultsScreen) steht ueber dem Inhalt, wie auf der Fahrtenliste.
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            header()
+            TracksContent(
+                state = state,
+                permissionMissing = !permission.fine,
+                onStart = start,
+                onStopRequest = { stopConfirmation = true },
+                onOpen = { id -> navController.openSubPage(Screen.TrackDetail.routeFor(id)) },
+                onRename = { renameId = it },
+                onDelete = vm::delete,
+                onOpenSettings = { openAppSettings(context) },
+                onSave = onSave,
+                onShare = vm::share,
+                exporting = exporting,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

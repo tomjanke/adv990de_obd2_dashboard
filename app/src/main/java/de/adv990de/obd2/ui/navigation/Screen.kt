@@ -9,7 +9,7 @@ sealed class Screen(val route: String) {
     object FreezeFrame : Screen("freeze_frame")
     /** Der Reiter "Fahrzeug": Fehlercodes (aktuell und Historie), Logbuch und Fahrzeug-Info unter einem Umschalter. */
     object Vehicle : Screen("vehicle")
-    /** Der Reiter "Fahrten" (seit 1.33.0): die Fahrtenliste; die Tracks kommen als Bereich dazu. */
+    /** Der Reiter "Fahrten" (seit 1.33.0): die Fahrtenliste und die Tracks (Aufzeichnen, Umbenennen, Loeschen) als zwei Bereiche unter einem Umschalter. */
     object TripsAndFaults : Screen("trips_faults")
     object Settings : Screen("settings")
     object AppInfo : Screen("app_info")
@@ -35,9 +35,6 @@ sealed class Screen(val route: String) {
     object LogbookStats : Screen("logbook_stats/{type}") {
         fun routeFor(type: LogType) = "logbook_stats/${type.name}"
     }
-
-    /** Die Liste der Tracks (Aufzeichnen, Umbenennen, Loeschen), erreicht ueber das Symbol in der Kopfleiste von „Fahrten“ und den Knopf im Dashboard. */
-    object Tracks : Screen("tracks")
 
     /** Die Ansicht eines Tracks. Die Id steht in der Route: [routeFor] setzt sie ein, `route` ist das Muster (`destination.route`). */
     object TrackDetail : Screen("track_detail/{id}") {

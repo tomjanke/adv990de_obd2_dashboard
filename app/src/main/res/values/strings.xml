@@ -812,7 +812,6 @@
 
     <!-- Tracks (F8) -->
     <string name="tracks_title">Tracks</string>
-    <string name="tracks_open_cd">Tracks</string>
     <string name="tracks_empty">No tracks yet. Start a recording to save your route.</string>
     <string name="tracks_start">Start recording</string>
     <string name="tracks_stop">Stop</string>

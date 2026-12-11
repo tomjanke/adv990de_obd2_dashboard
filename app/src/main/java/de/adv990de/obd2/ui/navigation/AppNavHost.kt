@@ -30,7 +30,6 @@ import de.adv990de.obd2.ui.logbook.LogEntryScreen
 import de.adv990de.obd2.ui.tracks.TRACK_ID_ARG
 import de.adv990de.obd2.ui.tracks.TrackDetailScreen
 import de.adv990de.obd2.ui.tracks.TrackFollowScreen
-import de.adv990de.obd2.ui.tracks.TracksScreen
 import de.adv990de.obd2.ui.logbook.LogbookStatsScreen
 import de.adv990de.obd2.ui.vehicle.VehicleScreen
 
@@ -75,7 +74,6 @@ fun AppNavHost(navController: NavHostController) {
                 ),
             ) { entry -> DataTransferScreen(navController, pick = entry.arguments?.getBoolean(TRANSFER_PICK_ARG) ?: false) }
             // Tracks: die Liste und die Ansicht eines Tracks (die Id steht in der Route).
-            composable(Screen.Tracks.route) { TracksScreen(navController) }
             composable(
                 Screen.TrackDetail.route,
                 arguments = listOf(navArgument(TRACK_ID_ARG) { type = NavType.LongType }),

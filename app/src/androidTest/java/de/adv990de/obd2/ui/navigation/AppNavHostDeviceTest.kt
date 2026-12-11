@@ -1,5 +1,6 @@
 package de.adv990de.obd2.ui.navigation
 
+import android.Manifest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -8,10 +9,13 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import de.adv990de.obd2.ui.tracks.TRACKS_START_TEST_TAG
+import de.adv990de.obd2.ui.trips.TripsSection
+import de.adv990de.obd2.ui.trips.tripsSectionTestTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -62,8 +66,12 @@ import javax.inject.Inject
 @OptIn(ExperimentalTestApi::class)
 class AppNavHostDeviceTest {
 
-    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
-    @get:Rule(order = 1) val composeRule = createAndroidComposeRule<HiltTestActivity>()
+    // Das Nachfahren fragt beim ersten Oeffnen den genauen Standort an (TrackFollowScreen): ohne erteilte Berechtigung legt sich der Systemdialog vor die Test-Activity,
+    // und der Test findet keine Compose-Oberflaeche mehr ("No compose hierarchies found"). Erteilt wird nur der Test-App (Debug-Variante), nie der Release-App.
+    @get:Rule(order = 0) val permissionRule: GrantPermissionRule =
+        GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    @get:Rule(order = 1) val hiltRule = HiltAndroidRule(this)
+    @get:Rule(order = 2) val composeRule = createAndroidComposeRule<HiltTestActivity>()
 
     @BindValue @JvmField val obdRepository: ObdRepository = idleObdRepository {
         every { supportedPidIds } returns MutableStateFlow(null)
@@ -102,7 +110,6 @@ class AppNavHostDeviceTest {
         Screen.LogEntry -> Screen.LogEntry.routeFor(0)
         Screen.LogbookStats -> Screen.LogbookStats.routeFor(LogType.FUEL)
         Screen.DataTransfer -> Screen.DataTransfer.routeFor()
-        Screen.Tracks -> Screen.Tracks.route
         // Ohne Track mit dieser Id zeigt die Ansicht ihren eigenen Hinweis.
         Screen.TrackDetail -> Screen.TrackDetail.routeFor(0)
         Screen.TrackFollow -> Screen.TrackFollow.routeFor(0)
@@ -114,8 +121,7 @@ class AppNavHostDeviceTest {
             Screen.Dashboard -> composeRule.onNodeWithTag(OIL_BAR_STRIP_TEST_TAG).assertIsDisplayed()
             Screen.FreezeFrame -> composeRule.onNodeWithText(string(R.string.freeze_frame_title)).assertIsDisplayed()
             Screen.Vehicle -> composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Logbook)).assertIsDisplayed()
-            // Der Fahrten-Reiter zeigt vorlaeufig nur die Liste (der Umschalter kommt mit den Tracks zurueck): ihr Titel ist das Merkmal.
-            Screen.TripsAndFaults -> composeRule.onNodeWithText(string(R.string.history_title)).assertIsDisplayed()
+            Screen.TripsAndFaults -> composeRule.onNodeWithTag(tripsSectionTestTag(TripsSection.Trips)).assertIsDisplayed()
             Screen.Settings -> composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG).assertIsDisplayed()
             Screen.AppInfo -> composeRule.onNodeWithText(string(R.string.app_info_title)).assertIsDisplayed()
             Screen.AppLogs -> composeRule.onNodeWithText(string(R.string.app_logs_title)).assertIsDisplayed()
@@ -126,7 +132,6 @@ class AppNavHostDeviceTest {
             Screen.LogEntry -> composeRule.onNodeWithTag(LOGBOOK_SAVE_TEST_TAG).performScrollTo().assertIsDisplayed()
             Screen.LogbookStats -> composeRule.onNodeWithTag(LOGBOOK_STATS_LIST_TEST_TAG).assertIsDisplayed()
             Screen.DataTransfer -> composeRule.onNodeWithTag(TRANSFER_SAVE_TEST_TAG).performScrollTo().assertIsDisplayed()
-            Screen.Tracks -> composeRule.onNodeWithTag(TRACKS_START_TEST_TAG).assertIsDisplayed()
             Screen.TrackDetail, Screen.TrackFollow -> composeRule.onNodeWithText(string(R.string.track_detail_not_found)).assertIsDisplayed()
         }
     }
@@ -134,7 +139,7 @@ class AppNavHostDeviceTest {
     private val allScreens = listOf(
         Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo,
         Screen.AppLogs, Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats,
-        Screen.DataTransfer, Screen.Tracks, Screen.TrackDetail, Screen.TrackFollow,
+        Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
     )
 
     private fun navigateTo(route: String) {
@@ -192,6 +197,38 @@ class AppNavHostDeviceTest {
 
         assertEquals(Screen.Vehicle.route, navController.currentDestination?.route)
         composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Current)).assertIsSelected()
+    }
+
+    @Test
+    fun backFromATrackReturnsToTheTracksSegment() {
+        showHost()
+        navigateTo(Screen.TripsAndFaults.route)
+        composeRule.onNodeWithTag(tripsSectionTestTag(TripsSection.Tracks)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(TRACKS_START_TEST_TAG).assertIsDisplayed()
+        navigateTo(Screen.TrackDetail.routeFor(0))
+        assertShows(Screen.TrackDetail)
+
+        composeRule.runOnUiThread { navController.popBackStack() }
+        composeRule.waitForIdle()
+
+        assertEquals(Screen.TripsAndFaults.route, navController.currentDestination?.route)
+        composeRule.onNodeWithTag(tripsSectionTestTag(TripsSection.Tracks)).assertIsSelected()
+        composeRule.onNodeWithTag(TRACKS_START_TEST_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun tracksAreTwoTapsAwayFromTheTripsTab() {
+        showHost()
+
+        // Tap 1: der Reiter "Fahrten" im Hauptmenue. Tap 2: das Segment "Tracks".
+        composeRule.onNodeWithText(string(R.string.nav_trips)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(tripsSectionTestTag(TripsSection.Tracks)).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(Screen.TripsAndFaults.route, navController.currentDestination?.route)
+        composeRule.onNodeWithTag(TRACKS_START_TEST_TAG).assertIsDisplayed()
     }
 
     @Test

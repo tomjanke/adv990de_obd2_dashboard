@@ -15,7 +15,6 @@ internal fun parentTab(route: String?): Screen? = when (route) {
     Screen.LogEntry.route,
     Screen.LogbookStats.route -> Screen.Vehicle
     Screen.TripsAndFaults.route,
-    Screen.Tracks.route,
     Screen.TrackDetail.route,
     Screen.TrackFollow.route -> Screen.TripsAndFaults
     Screen.Settings.route,
