@@ -1064,4 +1064,18 @@
     <string name="logbook_range_all">Todos los valores</string>
     <string name="logbook_stats_empty_range">No hay análisis en este periodo. Toca otra vez el periodo elegido para mostrar todos los valores.</string>
     <string name="logbook_stats_range_note">Solo cuentan los intervalos cerrados en el periodo elegido; la media corresponde a este periodo. Toca otra vez el periodo elegido para mostrar todos los valores.</string>
+
+    <!-- Zustandszeile je Einstellungs-Kategorie -->
+    <string name="settings_summary_connected">Conectado: %1$s</string>
+    <string name="settings_summary_connecting">Conectando …</string>
+    <string name="settings_summary_connection_failed">Conexión fallida</string>
+    <string name="settings_summary_not_connected">No conectado</string>
+    <string name="settings_summary_display">%1$s · %2$s</string>
+    <string name="settings_summary_units_metric">Unidades métricas</string>
+    <string name="settings_summary_alarms">%1$d de 3 activas</string>
+    <string name="settings_summary_recording_all">Todos los viajes</string>
+    <string name="settings_summary_recording_dtc_only">Solo viajes con códigos de avería</string>
+    <string name="settings_summary_range">Autonomía %1$d km</string>
+    <string name="settings_summary_range_not_set">Autonomía sin definir</string>
+    <string name="settings_summary_version">Versión %1$s</string>
 </resources>

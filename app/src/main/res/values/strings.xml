@@ -1014,4 +1014,18 @@
     <string name="logbook_range_all">All values</string>
     <string name="logbook_stats_empty_range">No analysis in this period. Tap the chosen period again to show all values.</string>
     <string name="logbook_stats_range_note">Only intervals that closed in the chosen period are counted; the average covers this period. Tap the chosen period again to show all values.</string>
+
+    <!-- Zustandszeile je Einstellungs-Kategorie -->
+    <string name="settings_summary_connected">Connected: %1$s</string>
+    <string name="settings_summary_connecting">Connecting …</string>
+    <string name="settings_summary_connection_failed">Connection failed</string>
+    <string name="settings_summary_not_connected">Not connected</string>
+    <string name="settings_summary_display">%1$s · %2$s</string>
+    <string name="settings_summary_units_metric">Metric units</string>
+    <string name="settings_summary_alarms">%1$d of 3 on</string>
+    <string name="settings_summary_recording_all">All drives</string>
+    <string name="settings_summary_recording_dtc_only">Only drives with fault codes</string>
+    <string name="settings_summary_range">Range %1$d km</string>
+    <string name="settings_summary_range_not_set">Range not set</string>
+    <string name="settings_summary_version">Version %1$s</string>
 </resources>

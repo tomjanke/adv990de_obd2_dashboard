@@ -201,7 +201,7 @@ class StringResourcesParityTest {
             "values-de" to setOf(
                 "app_info_build_label", "app_info_name_label", "app_info_version_label", "app_label", "app_name", "freeze_frame_title",
                 "history_detail_stats_max", "history_detail_stats_min", "nav_live", "settings_fuel_reserve_label", "settings_fuel_reserve_title",
-                "settings_theme_amber", "settings_theme_system", "track_detail_title", "track_import_fallback_name", "tracks_rename_label", "tracks_title", "transfer_format_csv",
+                "settings_summary_version", "settings_theme_amber", "settings_theme_system", "track_detail_title", "track_import_fallback_name", "tracks_rename_label", "tracks_title", "transfer_format_csv",
                 "transfer_part_tracks", "trips_section_tracks", "vehicle_section_info",
             ),
             "values-es" to setOf(
