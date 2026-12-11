@@ -1,5 +1,24 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.54.0 (versionCode 193)
+
+**Changed: the navigation is reorganised. The bottom bar now has five items (Live, Drives, Vehicle, More, Exit); fault codes, the logbook and the vehicle info moved into a new "Vehicle" tab, and tracks became a section of "Drives". No new feature, nothing is removed.**
+
+### What changes
+
+- **New bar:** Live · Drives · Vehicle · More · Exit. "Exit" stays the rightmost item and still asks before it closes the app. The bar keeps its 64 dp height; its labels are now 12 sp (they were 10 sp), because "Settings" is no longer in the bar.
+- **New "Vehicle" tab** with four sections under one switcher: **Current · History · Logbook · Info**.
+  - **Current / History:** the fault-code views, as before (the freeze frame stays their sub-page).
+  - **Logbook:** the logbook with its overview, analysis and maintenance reminders, moved here from "Drives".
+  - **Info:** the vehicle info (VIN), moved here from Settings → Vehicle; the row "Vehicle info" in Settings is gone.
+  - **Start section:** the section you used last; on the first visit the logbook, which reads nothing from the vehicle. "Current" and "Info" read from the vehicle when you open them, as before, and only with a connection.
+- **"Drives" now has two sections:** **Drives · Tracks.** The track list is the second section (it has no back arrow); the place icon in the top bar of the drive list that used to open it is gone. Track detail and following a track remain sub-pages of "Drives".
+- **"Settings" is now called "More"** in the bar (new icon: three dots). The page itself is still titled "Settings". The settings group "Vehicle" is renamed **"Vehicle & Fuel"** (it holds range, tank capacity, reserve and maintenance intervals) so that no name appears twice in the app.
+- **Unchanged:** all data, settings, recording and the backup package (format 1) are untouched, no new permission, no new network use, package ID and signing key (an update from 1.53.1 is possible), database v8, the vehicle stays strictly read-only.
+- **Not verified:** the new structure is covered by automated tests only, **not checked on a ride**; whether the 12 sp labels read well on the motorcycle is for the project owner to judge. The screenshots in the READMEs and on the website still show the old arrangement until they are replaced.
+
+---
+
 ## Version 1.53.1 (versionCode 192)
 
 **Hardening: importing a backup package or a settings file can no longer crash the app through deeply nested or specially written JSON. No new feature.**

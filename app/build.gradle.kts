@@ -18,8 +18,8 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
-    val appVersionCode = 192
-    val appVersionName = "1.53.1"
+    val appVersionCode = 193
+    val appVersionName = "1.54.0"
 
     fun prop(key: String) = (findProperty(key) ?: System.getenv(key))?.toString()
 
