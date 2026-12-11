@@ -16,6 +16,7 @@ import java.security.MessageDigest
 /**
  * [AppIcons]: die neun Symbole als Quelltext: sieben aus `material-icons-extended` uebernommen, TwoWheeler und MoreHoriz direkt aus `google/material-design-icons`. Vor dem Entfernen des Pakets wurde jedes gegen das Original geprueft (jede
  * Eigenschaft und jeder Pfad-Knoten gleich); der Fingerabdruck der Knoten haelt diesen Stand fest — wer einen Pfad aendert, tut es mit Absicht und zieht ihn hier nach.
+ * **Nur die ersten sieben wurden gegen die Pfade des Originals aus `material-icons-extended` verglichen; TwoWheeler und MoreHoriz sind nur per Fingerabdruck festgehalten** (es gibt kein Original in der Bibliothek).
  */
 class AppIconsTest {
 

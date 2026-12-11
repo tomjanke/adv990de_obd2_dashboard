@@ -5,9 +5,9 @@ import androidx.compose.material.icons.materialPath
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * Die sieben Symbole, die nicht im kleinen Paket `material-icons-core` stehen, sondern nur in `material-icons-extended` standen: Download, Upload, Book, PowerSettingsNew,
- * LocalGasStation, CalendarToday und OpenInNew (die automatisch spiegelnde, umrandete Variante). Das Sammelpaket hat rund 10 700 Symbole, die App nutzt davon sieben — im Debug-Build
- * steckten alle im APK (die Release-Fassung raeumt R8 auf).
+ * Die neun Symbole der App, die nicht im kleinen Paket `material-icons-core` stehen. Sieben davon standen nur in `material-icons-extended`: Download, Upload, Book, PowerSettingsNew,
+ * LocalGasStation, CalendarToday und OpenInNew (die automatisch spiegelnde, umrandete Variante); die zwei neueren (TwoWheeler, MoreHoriz) kommen direkt aus Material Symbols (s. unten).
+ * Das Sammelpaket hat rund 10 700 Symbole, die App nutzte davon sieben — im Debug-Build steckten alle im APK (die Release-Fassung raeumt R8 auf).
  *
  * **Die Pfade sind unveraendert aus `androidx.compose.material:material-icons-extended` 1.7.8 uebernommen** (Material Icons, Apache License 2.0, Copyright Google; der Lizenztext der
  * AndroidX-Bausteine liegt in `docs/licenses/` und steht auf der Lizenzseite der App) und mit denselben Bausteinen aufgebaut (`materialIcon`/`materialPath` aus `material-icons-core`):

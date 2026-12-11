@@ -499,7 +499,7 @@
     <string name="voltage_state_marginal">cargando apenas</string>
     <string name="voltage_state_discharging">descargando</string>
 
-    <!-- Logbook: the fourth section of "Drives" -->
+    <!-- Logbook: a section of the "Vehicle" tab; Tracks: a section of "Drives" -->
     <string name="trips_section_logbook">Bitácora</string>
     <string name="trips_section_tracks">Rutas</string>
     <string name="logbook_title">Bitácora</string>
