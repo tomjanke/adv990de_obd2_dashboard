@@ -1,6 +1,7 @@
 package de.adv990de.obd2.ui
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.InternalComposeApi
@@ -72,6 +73,8 @@ class PreviewsRenderDeviceTest {
     }
 
     private fun renderOnce(preview: PreviewRef, shotsDir: File?) {
+        // Im Logcat zeigt die letzte Zeile, welche Vorschau lief, wenn der Prozess abstuerzt (eine Ausnahme im Hauptthread des Prozesses faengt der try-Block nicht).
+        Log.i("PreviewRender", "START ${preview.label}")
         val method = Class.forName(preview.className).getDeclaredComposableMethod(preview.methodName)
             .also { it.asMethod().isAccessible = true } // die Vorschauen sind `private`
         runAndroidComposeUiTest<ComponentActivity> {

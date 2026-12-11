@@ -88,13 +88,17 @@ internal fun SettingsSearchButton(onClick: () -> Unit) {
     }
 }
 
-/** The top bar in search mode: back arrow (ends the search), the text field with its hint, a clear button while there is text. */
+/**
+ * The top bar in search mode: back arrow (ends the search), the text field with its hint, a clear button while there is text.
+ * The field takes the focus (and with it the soft keyboard) as soon as the bar appears; a preview passes `autoFocus = false`: a keyboard that
+ * rises in the window of a render test makes the real window lay out while the test drives the composition (crashed the device suite in landscape).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsSearchTopBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
+internal fun SettingsSearchTopBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit, autoFocus: Boolean = true) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { if (autoFocus) focusRequester.requestFocus() }
     TopAppBar(
         navigationIcon = {
             IconButton(onClick = onClose) {
@@ -194,7 +198,7 @@ private fun SearchPreviewContent() {
         ),
     )
     Column {
-        SettingsSearchTopBar(query = "ein", onQueryChange = {}, onClose = {})
+        SettingsSearchTopBar(query = "ein", onQueryChange = {}, onClose = {}, autoFocus = false)
         SettingsSearchResults(query = "ein", results = previewHits, onHit = {}, padding = PaddingValues())
     }
 }

@@ -101,6 +101,11 @@ class SettingsSearchDeviceTest {
 
     private fun hit(title: String) = composeRule.onNode(hasTestTag(SETTINGS_SEARCH_HIT_TEST_TAG) and hasText(title))
 
+    /** The hit once scrolled into view: with the keyboard up in landscape the list shows only a few rows. */
+    private fun scrolledHit(title: String) = hit(title).also {
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULTS_TEST_TAG).performScrollToNode(hasTestTag(SETTINGS_SEARCH_HIT_TEST_TAG) and hasText(title))
+    }
+
     private fun assertSearchClosed() {
         composeRule.onAllNodesWithTag(SETTINGS_SEARCH_FIELD_TEST_TAG).assertCountEquals(0)
         composeRule.onAllNodesWithTag(SETTINGS_SEARCH_RESULTS_TEST_TAG).assertCountEquals(0)
@@ -129,8 +134,8 @@ class SettingsSearchDeviceTest {
         hit(str(R.string.settings_data_transfer)).assertIsDisplayed()
 
         type(str(SettingsCategory.Vehicle.titleRes)) // nur im Kategorietitel: alle vier Fahrzeug-Einstellungen
-        hit(str(R.string.settings_fuel_range_title)).assertIsDisplayed()
-        hit(str(R.string.settings_maintenance_title)).assertIsDisplayed()
+        scrolledHit(str(R.string.settings_fuel_range_title)).assertIsDisplayed()
+        scrolledHit(str(R.string.settings_maintenance_title)).assertIsDisplayed()
     }
 
     @Test
