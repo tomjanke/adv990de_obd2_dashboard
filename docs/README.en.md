@@ -41,7 +41,7 @@ shasum -a 256 -c OBD-Dashboard.apk.sha256
 
 ## Screenshots
 
-Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme). **The values come from the built-in ECU simulator "OBD Sim" and from invented logbook entries — not from a vehicle.** The gear shows "–" because the simulator has no GPS; the pictures of the track, following and the roadbook come from a staged ride over an invented track. **The screenshots still show the layout before 1.54.0 (the former navigation bar with four items); they will be retaken.**
+Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme). **The values come from the built-in ECU simulator "OBD Sim" and from invented logbook entries — not from a vehicle.** The gear shows "–" because the simulator has no GPS; the pictures of the track, following and the roadbook come from a staged ride over an invented track.
 
 ![Live dashboard: RPM as a number and bar, simulated oil-temperature strip, four tiles with trend, charge/discharge bar of the on-board voltage, fuel gauge with range](images/en/dashboard.png)
 

@@ -41,7 +41,7 @@ shasum -a 256 -c OBD-Dashboard.apk.sha256
 
 ## Screenshots
 
-Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schema Orange). **Die Werte kommen vom eingebauten ECU-Simulator „OBD Sim“ und aus erfundenen Logbuch-Einträgen — nicht von einem Fahrzeug.** Der Gang zeigt „–“, weil der Simulator kein GPS hat; die Bilder von Track, Nachfahren und Roadbook stammen aus einer gestellten Fahrt über einen erfundenen Track. **Die Screenshots zeigen noch das Layout vor 1.54.0 (die frühere Navigationsleiste mit vier Punkten); sie werden neu aufgenommen.**
+Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schema Orange). **Die Werte kommen vom eingebauten ECU-Simulator „OBD Sim“ und aus erfundenen Logbuch-Einträgen — nicht von einem Fahrzeug.** Der Gang zeigt „–“, weil der Simulator kein GPS hat; die Bilder von Track, Nachfahren und Roadbook stammen aus einer gestellten Fahrt über einen erfundenen Track.
 
 ![Live-Dashboard: Drehzahl als Zahl und Balken, simulierte Öltemperatur-Leiste, vier Kacheln mit Verlauf, Lade-/Entlade-Balken der Bordspannung, Tankanzeige mit Reichweite](images/de/dashboard.png)
 
