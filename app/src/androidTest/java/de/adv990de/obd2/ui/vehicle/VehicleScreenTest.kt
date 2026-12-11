@@ -85,8 +85,16 @@ class VehicleScreenTest {
 
     private fun segment(section: VehicleSection) = composeRule.onNodeWithTag(vehicleSectionTestTag(section))
 
-    private fun launch(initial: VehicleSection = VehicleSection.Logbook) {
-        composeRule.setContent { VehicleScreen(navController = rememberNavController(), initialSection = initial) }
+    /**
+     * Without [initial] the screen is composed exactly as `AppNavHost` does it (production default section), so a
+     * test that does not name a section really exercises that default (mutation probe: default `Current` must fail).
+     */
+    private fun launch(initial: VehicleSection? = null) {
+        composeRule.setContent {
+            val navController = rememberNavController()
+            if (initial == null) VehicleScreen(navController = navController)
+            else VehicleScreen(navController = navController, initialSection = initial)
+        }
         composeRule.waitForIdle()
     }
 
