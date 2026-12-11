@@ -46,7 +46,7 @@
     <string name="bluetooth_device_unnamed">Unnamed device</string>
     <string name="settings_no_paired_devices">No paired OBD2 devices found.\nPlease pair the adapter in system Bluetooth settings first.</string>
     <string name="settings_app_info">App Info</string>
-    <string name="settings_group_vehicle">Vehicle</string>
+    <string name="settings_group_vehicle">Vehicle &amp; Fuel</string>
     <string name="settings_group_info">Info &amp; maintenance</string>
     <string name="settings_gear_ratios_summary">Wheel circumference and ratios for the gear indicator</string>
     <string name="settings_app_logs_summary">The app\'s event log</string>

@@ -14,7 +14,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -60,7 +59,7 @@ private val navItems: List<Triple<Screen, ImageVector, Int>> = listOf(
     Triple(Screen.Dashboard, Icons.Default.Home,     R.string.nav_live),
     Triple(Screen.TripsAndFaults, Icons.AutoMirrored.Filled.List, R.string.nav_trips),
     Triple(Screen.Vehicle, AppIcons.TwoWheeler, R.string.nav_vehicle),
-    Triple(Screen.Settings,  Icons.Default.Settings, R.string.settings_title),
+    Triple(Screen.Settings, AppIcons.MoreHoriz, R.string.nav_more),
 )
 
 /**
@@ -142,19 +141,19 @@ fun BottomNav(
                     containerColor = MaterialTheme.colorScheme.surface,
                     windowInsets = WindowInsets(0)
                 ) {
-                    // Explizite 10sp statt MaterialTheme.typography.labelSmall (Stand 2026-09-29,
-                    // User-Wunsch "kleinere Schrift"): labelSmall traegt wie jede Rolle in
-                    // AppTypography BIKE_SCALE (1.18x), macht "Einstellungen" also nur geringfuegig
-                    // kleiner (~13sp statt ~14sp) — im Portraet-Modus (5 Spalten, ~72dp breit)
-                    // reichte das nicht, das Wort brach weiterhin um und die zweite Zeile wurde vom
-                    // festen 64dp-Leistenrahmen abgeschnitten (visuell auf dem Pixel 8 Pro
-                    // bestaetigt). Bewusst UNSKALIERT, nur fuer diesen einen Anwendungsfall (Nav-
-                    // Labels stehen in keiner Zeile der Typografie-Hierarchie in CLAUDE.md) —
-                    // andere Textrollen/Live-Werte bleiben von BIKE_SCALE unberuehrt. Im Querformat
-                    // (viel breitere Spalten) waere das nicht noetig gewesen, gilt hier aber
-                    // einheitlich fuer beide Ausrichtungen. fontFamily/Farbe erbt Text() weiterhin
+                    // Explizite 12sp statt MaterialTheme.typography.labelSmall, bewusst UNSKALIERT (ohne
+                    // BIKE_SCALE): Nav-Labels stehen in keiner Zeile der Typografie-Hierarchie in CLAUDE.md,
+                    // andere Textrollen und Live-Werte bleiben unberuehrt. Bis zur Navigations-Umstellung
+                    // (Redesign Phase 1) standen hier 10sp, weil "Einstellungen" in der schmalen Spalte
+                    // (fuenf Punkte, ~72dp im Hochformat) umbrach und die zweite Zeile vom festen 64dp-
+                    // Leistenrahmen abgeschnitten wurde. Mit den kuerzeren Woertern ("Mehr", "Fahrzeug",
+                    // "Fahrten", "Beenden") passen 12sp einzeilig in jede Spalte; die Tests
+                    // `everyLabelStaysOnOneLine_at360dp_inEnglishGermanAndSpanish` und
+                    // `theLabelsAreNotClippedByTheBar` messen Umbruch und Abschneiden in drei Sprachen bei
+                    // 360dp. Im Querformat (viel breitere Spalten) waere das nicht noetig gewesen, gilt
+                    // aber einheitlich fuer beide Ausrichtungen. fontFamily/Farbe erbt Text() weiterhin
                     // vom umgebenden LocalTextStyle (Space Grotesk, onSurfaceVariant).
-                    val navLabelStyle = TextStyle(fontSize = 10.sp)
+                    val navLabelStyle = TextStyle(fontSize = 12.sp)
                     navItems.forEach { (screen, icon, labelRes) ->
                         val label = stringResource(labelRes)
                         NavigationBarItem(

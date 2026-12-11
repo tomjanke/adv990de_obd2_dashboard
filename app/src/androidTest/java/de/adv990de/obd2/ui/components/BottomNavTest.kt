@@ -1,12 +1,22 @@
 package de.adv990de.obd2.ui.components
 
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.material3.DividerDefaults
+import java.util.Locale
 import androidx.compose.runtime.CompositionLocalProvider
 import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
+import androidx.compose.runtime.State
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -223,6 +233,7 @@ class BottomNavTest {
         hostIsNoActivity: Boolean = false,
         followStatus: FollowStatus? = null,
         rowWidthDp: Int? = null,
+        localeState: State<Locale>? = null,
     ) {
         val content: @androidx.compose.runtime.Composable () -> Unit = {
             val vm = remember { makeVm(isMoving = isMoving, hideNavOnDrive = hideNavOnDrive) }
@@ -251,18 +262,53 @@ class BottomNavTest {
                 )
             }
             // Die Statuszeile steht nur in einer breiten Zeile; das Testgeraet kann im Hochformat stehen, die Breite wird deshalb erzwungen.
-            if (rowWidthDp != null) Box(Modifier.requiredWidth(rowWidthDp.dp)) { nav() } else nav()
+            val tagged: @androidx.compose.runtime.Composable () -> Unit = { Box(Modifier.testTag(BOTTOM_AREA_TAG)) { nav() } }
+            if (rowWidthDp != null) Box(Modifier.requiredWidth(rowWidthDp.dp)) { tagged() } else tagged()
         }
         // Bestaetigt der Test das Beenden, darf `finishAffinity()` nicht die Activity der Test-Regel treffen: mit einem Kontext, der KEINE Activity ist
         // (`context as? Activity` ist dann null), laeuft alles bis dorthin (Dialog zu, Sitzung beenden) und die Test-Activity bleibt stehen.
-        val hosted: @androidx.compose.runtime.Composable () -> Unit = if (hostIsNoActivity) {
+        val hostedInContext: @androidx.compose.runtime.Composable () -> Unit = if (hostIsNoActivity) {
             { CompositionLocalProvider(LocalContext provides ContextWrapper(composeRule.activity.applicationContext)) { content() } }
         } else content
+        // Eine andere Sprache: Kontext und Konfiguration der Komposition tragen die Locale, stringResource loest damit in dieser Sprache auf.
+        // Ein Test darf setContent nur einmal rufen: die Sprache ist deshalb ein Zustand der einen Komposition, `key` baut sie bei jedem Wechsel neu auf.
+        val hosted: @androidx.compose.runtime.Composable () -> Unit = if (localeState != null) {
+            {
+                val locale = localeState.value
+                key(locale) {
+                    val config = localizedConfiguration(locale)
+                    CompositionLocalProvider(
+                        LocalContext provides composeRule.activity.createConfigurationContext(config),
+                        LocalConfiguration provides config,
+                    ) { hostedInContext() }
+                }
+            }
+        } else hostedInContext
         if (restoration != null) restoration.setContent(hosted) else composeRule.setContent(hosted)
         composeRule.waitForIdle()
     }
 
     private fun label(resId: Int): String = composeRule.activity.getString(resId)
+
+    private fun localizedConfiguration(locale: Locale): Configuration =
+        Configuration(composeRule.activity.resources.configuration).apply { setLocale(locale) }
+
+    /** Der Text einer Ressource in der Sprache [locale] — unabhaengig von der Sprache des Testgeraets. */
+    private fun label(resId: Int, locale: Locale): String =
+        composeRule.activity.createConfigurationContext(localizedConfiguration(locale)).getString(resId)
+
+    private val navLabelResources = listOf(R.string.nav_live, R.string.nav_trips, R.string.nav_vehicle, R.string.nav_more, R.string.nav_exit)
+
+    /** Zeilenzahl des Beschriftungstextes (ungemergter Knoten, damit es der `Text` selbst ist, nicht der zusammengefasste Leistenpunkt). */
+    private fun lineCountOf(text: String): Int {
+        val node = composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.runOnUiThread {
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        }
+        assertTrue("Kein Textlayout fuer „$text“ gelesen", results.isNotEmpty())
+        return results.first().lineCount
+    }
 
     companion object {
         private const val BOTTOM_AREA_TAG = "BOTTOM_AREA"
@@ -294,7 +340,7 @@ class BottomNavTest {
     fun onASettingsSubPage_theSettingsItemStaysSelected() {
         launchBottomNav(isMoving = false, hideNavOnDrive = false, startDestination = Screen.AppLogs.route)
 
-        composeRule.onNodeWithText(label(R.string.settings_title)).assertIsSelected()
+        composeRule.onNodeWithText(label(R.string.nav_more)).assertIsSelected()
         composeRule.onNodeWithText(label(R.string.nav_trips)).assertIsNotSelected()
         composeRule.onNodeWithText(label(R.string.nav_live)).assertIsNotSelected()
     }
@@ -305,7 +351,7 @@ class BottomNavTest {
 
         composeRule.onNodeWithText(label(R.string.nav_vehicle)).assertIsSelected()
         composeRule.onNodeWithText(label(R.string.nav_trips)).assertIsNotSelected()
-        composeRule.onNodeWithText(label(R.string.settings_title)).assertIsNotSelected()
+        composeRule.onNodeWithText(label(R.string.nav_more)).assertIsNotSelected()
     }
 
     @Test
@@ -332,7 +378,7 @@ class BottomNavTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(APP_LOGS_MARKER).assertIsDisplayed()
 
-        composeRule.onNodeWithText(label(R.string.settings_title)).performClick()
+        composeRule.onNodeWithText(label(R.string.nav_more)).performClick()
         composeRule.waitForIdle()
 
         assertTrue(
@@ -340,7 +386,7 @@ class BottomNavTest {
             navController.currentDestination?.route == Screen.Settings.route,
         )
         composeRule.onNodeWithText(SETTINGS_MARKER).assertIsDisplayed()
-        composeRule.onNodeWithText(label(R.string.settings_title)).assertIsSelected()
+        composeRule.onNodeWithText(label(R.string.nav_more)).assertIsSelected()
     }
 
     @Test
@@ -369,10 +415,10 @@ class BottomNavTest {
 
     @Test
     fun theBarHasFiveItems_andDtcsAndHistoryAreNoTabsAnyMore() {
-        // Live, Fahrten, Fahrzeug, Einstellungen, Beenden; "DTCs" und "Verlauf" sind keine Punkte der Leiste.
+        // Live, Fahrten, Fahrzeug, Mehr, Beenden; "DTCs" und "Verlauf" sind keine Punkte der Leiste.
         launchBottomNav(isMoving = false, hideNavOnDrive = false)
 
-        for (item in listOf(R.string.nav_live, R.string.nav_trips, R.string.nav_vehicle, R.string.settings_title, R.string.nav_exit)) {
+        for (item in listOf(R.string.nav_live, R.string.nav_trips, R.string.nav_vehicle, R.string.nav_more, R.string.nav_exit)) {
             composeRule.onNodeWithText(label(item)).assertIsDisplayed()
         }
         for (gone in listOf("DTCs", "Verlauf", "History")) composeRule.onAllNodesWithText(gone).assertCountEquals(0)
@@ -509,6 +555,58 @@ class BottomNavTest {
             "Hauptmenue $mainMenuHeight px, Statuszeile $ambientRowHeight px — die Hoehe darf beim Wechsel nicht springen",
             mainMenuHeight == ambientRowHeight,
         )
+    }
+
+    // --- 12-sp-Beschriftungen: Umbruch und Abschneiden in drei Sprachen (Redesign Phase 1, Entscheidung 3) ---
+
+    private val checkedLocales = listOf(Locale.ENGLISH, Locale.GERMAN, Locale("es"))
+
+    @Test
+    fun theLocalizedTestContext_reallyResolvesTheTargetLanguage() {
+        // Schutz gegen einen Test, der nur im Englischen laeuft: die Beschriftung "Fahrzeug" ist deutsch und gleicht nicht der englischen.
+        assertTrue(label(R.string.nav_vehicle, Locale.GERMAN) == "Fahrzeug")
+        assertTrue(label(R.string.nav_vehicle, Locale("es")) == "Vehículo")
+        launchBottomNav(isMoving = false, hideNavOnDrive = false, rowWidthDp = 360, localeState = mutableStateOf(Locale.GERMAN))
+        composeRule.onNodeWithText("Fahrzeug", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Mehr", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Beenden", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun everyLabelStaysOnOneLine_at360dp_inEnglishGermanAndSpanish() {
+        val selected = mutableStateOf(checkedLocales.first())
+        launchBottomNav(isMoving = false, hideNavOnDrive = false, rowWidthDp = 360, localeState = selected)
+        for (locale in checkedLocales) {
+            composeRule.runOnUiThread { selected.value = locale }
+            composeRule.waitForIdle()
+            for (res in navLabelResources) {
+                val text = label(res, locale)
+                val lines = lineCountOf(text)
+                assertTrue("${locale.language}: „$text“ bricht um ($lines Zeilen) bei 360 dp", lines == 1)
+            }
+        }
+    }
+
+    @Test
+    fun theLabelsAreNotClippedByTheBar() {
+        val density = composeRule.activity.resources.displayMetrics.density
+        val selected = mutableStateOf(checkedLocales.first())
+        launchBottomNav(isMoving = false, hideNavOnDrive = false, rowWidthDp = 360, localeState = selected)
+        for (locale in checkedLocales) {
+            composeRule.runOnUiThread { selected.value = locale }
+            composeRule.waitForIdle()
+            val areaTop = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).fetchSemanticsNode().boundsInRoot.top
+            // Trennlinie + 64-dp-Leistenrahmen; darunter liegt nur noch der Inset der Systemleiste.
+            val barBottom = areaTop + (DividerDefaults.Thickness.value + 64f) * density
+            for (res in navLabelResources) {
+                val text = label(res, locale)
+                val bottom = composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.bottom
+                assertTrue(
+                    "${locale.language}: Unterkante von „$text“ ($bottom px) liegt unter dem Leistenrahmen ($barBottom px)",
+                    bottom <= barBottom + 0.5f,
+                )
+            }
+        }
     }
 
     // --- exit button + confirmation dialog ---
