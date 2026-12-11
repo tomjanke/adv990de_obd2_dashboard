@@ -55,7 +55,7 @@ class AlarmHintGrantedDeviceTest {
 
     @Test
     fun withNotificationsAllowed_theSettingsPageShowsNoHint() {
-        composeRule.setContent { SettingsScreen(navController = rememberNavController()) }
+        composeRule.setContent { SettingsScreen(navController = rememberNavController(), initialCategory = SettingsCategory.Alarms) }
         composeRule.waitForIdle()
 
         // Die Voraussetzung selbst: nach dem Erteilen meldet das System erlaubte Benachrichtigungen.

@@ -392,6 +392,66 @@ class BarAndSectionTextTest(unittest.TestCase):
         self.assertIsNone(smoke.bar_top([node("Info", 300, 380)]))
 
 
+class SettingsCategoryTest(unittest.TestCase):
+    """Die Einstellungen sind in Kategorien geteilt: schmal erst die Liste, dann das Detail (mit Zurueckpfeil), breit die Liste links."""
+
+    BACK = dict(t="", d="Zur\u00fcck", x1=0, y1=100, x2=120, y2=220, cx=60, cy=160)
+
+    @staticmethod
+    def description(text, y1, y2):
+        return dict(t="", d=text, x1=0, y1=y1, x2=100, y2=y2, cx=50, cy=(y1 + y2) // 2)
+
+    def test_the_titles_and_the_arrow_are_the_german_texts_of_the_app(self):
+        strings = _de_strings()
+        self.assertEqual(strings["settings_connection_section"], smoke.CATEGORY_CONNECTION)
+        self.assertEqual(strings["settings_group_info"], smoke.CATEGORY_INFO)
+        self.assertEqual(strings["nav_back_desc"], smoke.BACK_DESCRIPTION)
+
+    def test_a_category_row_is_found_by_its_title_alone(self):
+        self.assertEqual((50, 450), smoke.find_category_row([node("Verbindung", 400, 500)], "Verbindung"))
+
+    def test_a_merged_row_with_the_state_line_is_found_too(self):
+        self.assertEqual((50, 450), smoke.find_category_row([node("Verbindung,Nicht verbunden", 400, 500)], "Verbindung"))
+        self.assertEqual((50, 450), smoke.find_category_row([node("Verbindung\nNicht verbunden", 400, 500)], "Verbindung"))
+        self.assertEqual((50, 450), smoke.find_category_row([self.description("Verbindung,Nicht verbunden", 400, 500)], "Verbindung"))
+
+    def test_a_longer_text_that_only_starts_with_the_title_is_no_row(self):
+        self.assertIsNone(smoke.find_category_row([node("Verbindungsversuch 2/5", 400, 500)], "Verbindung"))
+        self.assertIsNone(smoke.find_category_row([node("VERBINDUNG", 400, 500)], "Verbindung"))
+
+    def test_a_sliver_under_the_bar_is_no_row(self):
+        self.assertIsNone(smoke.find_category_row([node("Verbindung", 400, 401)], "Verbindung"))
+
+    def test_the_list_without_an_arrow_means_tap_the_row(self):
+        nodes = [node("Einstellungen", 100, 200), node("Verbindung,Nicht verbunden", 300, 420), node("Info & Wartung,Version 1.54.1", 1400, 1520)]
+        self.assertEqual(("tap", (50, 360)), smoke.settings_category_action(nodes, "Verbindung"))
+        self.assertEqual(("tap", (50, 1460)), smoke.settings_category_action(nodes, "Info & Wartung"))
+
+    def test_the_wide_layout_has_no_arrow_and_the_row_is_on_the_left(self):
+        nodes = [node("Einstellungen", 100, 200), node("Verbindung,Verbunden: OBDII", 300, 420, x1=0, x2=320), node("GEKOPPELTE GER\u00c4TE", 300, 360, x1=400, x2=800)]
+        self.assertEqual(("tap", (160, 360)), smoke.settings_category_action(nodes, "Verbindung"))
+
+    def test_an_open_detail_of_the_wanted_category_is_done(self):
+        # Kopfleiste: Pfeil + Kategorietitel; die Kategoriezeilen gibt es im Detail nicht.
+        nodes = [self.BACK, node("Verbindung", 100, 200, x1=150, x2=600), node("OBD Sim", 400, 500)]
+        self.assertEqual(("done", None), smoke.settings_category_action(nodes, "Verbindung"))
+
+    def test_an_open_detail_of_another_category_goes_back_first(self):
+        nodes = [self.BACK, node("Dashboard & Anzeige", 100, 200, x1=150, x2=600)]
+        self.assertEqual(("back", (60, 160)), smoke.settings_category_action(nodes, "Verbindung"))
+
+    def test_nothing_to_see_is_missing(self):
+        self.assertEqual(("missing", None), smoke.settings_category_action([], "Verbindung"))
+        self.assertEqual(("missing", None), smoke.settings_category_action([node("Einstellungen", 100, 200)], "Verbindung"))
+
+    def test_the_scripts_open_the_category_before_they_look_for_a_row(self):
+        for name, needles in (("smoke.py", ("open_settings_category(CATEGORY_CONNECTION)", "open_settings_category(CATEGORY_INFO)")),
+                              ("freeze_check.py", ("open_settings_category(smoke.CATEGORY_CONNECTION)",))):
+            with open(os.path.join(_HERE, name), encoding="utf-8") as f:
+                source = f.read()
+            for needle in needles:
+                self.assertIn(needle, source, name)
+
 
 if __name__ == "__main__":
     unittest.main()

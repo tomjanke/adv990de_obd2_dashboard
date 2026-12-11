@@ -112,6 +112,10 @@ def main():
     time.sleep(5)
     smoke.tap_bar_text("Mehr")
     time.sleep(2)
+    # Die Geraeteliste steht in der Kategorie Verbindung (schmal: erst die Kategorie antippen, breit: Liste links).
+    if not smoke.open_settings_category(smoke.CATEGORY_CONNECTION):
+        print("FAIL Kategorie Verbindung nicht zu oeffnen", file=sys.stderr)
+        return 1
     if not smoke.simulator_button("Verbinden"):
         print("FAIL Simulator-Zeile bietet kein Verbinden an", file=sys.stderr)
         return 1

@@ -38,6 +38,12 @@ internal const val ROADBOOK_SENSITIVITY_CHOICE_TEST_TAG = "settings_roadbook_sen
  *  them already being laid out — needed once the list grew past what a single screen shows. */
 internal const val SETTINGS_LIST_TEST_TAG = "settings_list"
 
+/** Test-only selector for the whole settings page (the host's scaffold), whichever layout is shown. */
+internal const val SETTINGS_HOST_TEST_TAG = "settings_host"
+
+/** Test-only selector for the column of category rows (the left pane of the wide layout, the list of the compact one). */
+internal const val SETTINGS_CATEGORY_LIST_TEST_TAG = "settings_category_list"
+
 /** Test-only selector for the "Wartungsintervalle" link row in the vehicle group. */
 internal const val MAINTENANCE_LINK_TEST_TAG = "settings_maintenance_link"
 

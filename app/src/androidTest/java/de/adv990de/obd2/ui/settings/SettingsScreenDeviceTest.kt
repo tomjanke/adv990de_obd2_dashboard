@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertIsNotSelected
@@ -35,6 +36,7 @@ import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import de.adv990de.obd2.BuildConfig
 import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.AppPreferences
@@ -117,10 +119,14 @@ class SettingsScreenDeviceTest {
         hiltRule.inject()
     }
 
-    private fun launchSettingsScreen() {
+    /**
+     * [category] opens that category's rows (the wide layout selects it, the compact one opens its detail), so a test sees the same page in every
+     * orientation of the device; `null` shows the start state (wide: Connection selected; compact: the category list).
+     */
+    private fun launchSettingsScreen(category: SettingsCategory? = null) {
         composeRule.setContent {
             val navController = rememberNavController()
-            SettingsScreen(navController = navController)
+            SettingsScreen(navController = navController, initialCategory = category)
         }
         composeRule.waitForIdle()
     }
@@ -182,7 +188,7 @@ class SettingsScreenDeviceTest {
     @Test
     fun fuelRangeRow_isInTheVehicleGroup_andSavesTheEnteredRange() {
         runBlocking { appPreferences.setFuelRangeFullKm(0) }
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Vehicle)
         scrollToClearView(FUEL_RANGE_ROW_TEST_TAG)
 
         composeRule.onNodeWithTag(FUEL_RANGE_ROW_TEST_TAG).assertIsDisplayed()
@@ -199,7 +205,7 @@ class SettingsScreenDeviceTest {
     @Test
     fun theFuelGaugeRow_isNotShownOnTheSettingsPage_evenWithAConfiguredRange() {
         runBlocking { appPreferences.setFuelRangeFullKm(320) }
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Vehicle)
 
         composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).assertDoesNotExist()
     }
@@ -214,7 +220,7 @@ class SettingsScreenDeviceTest {
 
     @Test
     fun pairedDevicesSection_isVisible() {
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Connection)
         composeRule
             .onNodeWithText(composeRule.activity.getString(R.string.settings_paired_devices))
             .assertIsDisplayed()
@@ -225,7 +231,7 @@ class SettingsScreenDeviceTest {
         // BluetoothDeviceScanner is a relaxed mock from TestAppModule.
         // In DEBUG builds bondedDevices() returns [OBD Sim, ...real...]; the relaxed mock
         // returns an empty list, so the "No paired OBD2 devices found" text is shown.
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Connection)
         composeRule
             .onNodeWithText(composeRule.activity.getString(R.string.settings_no_paired_devices))
             .assertIsDisplayed()
@@ -238,7 +244,7 @@ class SettingsScreenDeviceTest {
         // Starts from the StateFlow's own default (false) — no DataStore pre-seed/wait needed.
         appPreferences.setUseGpsSpeed(false)
 
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         waitUntilGpsSpeedSwitchIsOn(expected = false)
 
         clickSwitchRow(GPS_SPEED_SWITCH_TEST_TAG)
@@ -254,7 +260,7 @@ class SettingsScreenDeviceTest {
     fun gpsSpeedSwitch_turnsOff_regardlessOfPermissionGrant() = runBlocking {
         appPreferences.setUseGpsSpeed(true)
 
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         waitUntilGpsSpeedSwitchIsOn(expected = true)
 
         clickSwitchRow(GPS_SPEED_SWITCH_TEST_TAG)
@@ -276,7 +282,7 @@ class SettingsScreenDeviceTest {
         // really proves this switch did not touch it.
         appPreferences.setUseGpsSpeed(false)
 
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         waitUntilSwitchIsOn(HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG, expected = false)
 
         clickSwitchRow(HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG)
@@ -293,7 +299,7 @@ class SettingsScreenDeviceTest {
     fun hideNavOnDriveSwitch_turnsOff() = runBlocking {
         appPreferences.setHideNavOnDrive(true)
 
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         waitUntilSwitchIsOn(HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG, expected = true)
 
         clickSwitchRow(HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG)
@@ -307,7 +313,7 @@ class SettingsScreenDeviceTest {
     @Test
     fun dimInDarkSwitch_isOnByDefault_andTurnsOffAndOn() = runBlocking {
         // frischer DataStore je Test (TestAppModule): nichts gesetzt = der Standard
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         waitUntilSwitchIsOn(DIM_IN_DARK_SWITCH_TEST_TAG, expected = true)
         assertEquals(true, appPreferences.dimInDark.first())
 
@@ -324,7 +330,7 @@ class SettingsScreenDeviceTest {
 
     @Test
     fun trackMapsSwitch_isOffByDefault_turnsOnAndOff_andTouchesNoOtherSwitch() = runBlocking {
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         scrollToClearView(TRACK_MAPS_SWITCH_TEST_TAG)
         waitUntilSwitchIsOn(TRACK_MAPS_SWITCH_TEST_TAG, expected = false)
         assertEquals(false, appPreferences.trackMapsEnabled.first())
@@ -356,7 +362,7 @@ class SettingsScreenDeviceTest {
 
     @Test
     fun roadbookSwitch_isOnByDefault_andTurnsOffAndOn() = runBlocking {
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         waitUntilSwitchIsOn(ROADBOOK_SWITCH_TEST_TAG, expected = true)
         assertEquals(true, appPreferences.roadbookEnabled.first())
 
@@ -372,7 +378,7 @@ class SettingsScreenDeviceTest {
     @Test
     fun roadbookSwitch_showsTitleAndDescription_andTouchesNoOtherSwitch() = runBlocking {
         appPreferences.setDimInDark(true)
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         scrollToClearView(ROADBOOK_SWITCH_TEST_TAG)
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings_roadbook)).assertIsDisplayed()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings_roadbook_desc)).assertIsDisplayed()
@@ -385,7 +391,7 @@ class SettingsScreenDeviceTest {
 
     @Test
     fun roadbookSensitivity_isStandardByDefault_andWritesOnlyItsKey() = runBlocking {
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG).performScrollToNode(hasTestTag(ROADBOOK_SENSITIVITY_CHOICE_TEST_TAG))
         for (level in 1..3) sensitivityOption(level).assertIsDisplayed().assertHeightIsAtLeast(56.dp)
         sensitivityOption(2).assertIsSelected()
@@ -404,7 +410,7 @@ class SettingsScreenDeviceTest {
     @Test
     fun roadbookSensitivity_isHiddenWhileTheRoadbookIsOff() = runBlocking<Unit> {
         appPreferences.setRoadbookEnabled(false)
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         scrollToClearView(ROADBOOK_SWITCH_TEST_TAG)
         composeRule.onAllNodesWithTag(ROADBOOK_SENSITIVITY_CHOICE_TEST_TAG).assertCountEquals(0)
 
@@ -417,7 +423,7 @@ class SettingsScreenDeviceTest {
     @Test
     fun dimInDarkSwitch_showsTitleAndDescription_andTouchesNoOtherSwitch() = runBlocking {
         appPreferences.setHideNavOnDrive(false)
-        launchSettingsScreen()
+        launchSettingsScreen(SettingsCategory.Display)
         scrollToClearView(DIM_IN_DARK_SWITCH_TEST_TAG)
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings_dim_in_dark)).assertIsDisplayed()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings_dim_in_dark_desc)).assertIsDisplayed()
@@ -456,7 +462,7 @@ class SettingsScreenDeviceTest {
         appPreferences.setObdWatchdogTimeoutSeconds(AppPreferences.DEFAULT_OBD_WATCHDOG_TIMEOUT_SECONDS)
         appPreferences.setReconnectBaseDelaySeconds(AppPreferences.DEFAULT_RECONNECT_BASE_DELAY_SECONDS)
         try {
-            launchSettingsScreen()
+            launchSettingsScreen(SettingsCategory.Connection)
 
             // Watchdog timeout: 10/20/30/60/120, the default 20 selected.
             composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG)
@@ -493,12 +499,15 @@ class SettingsScreenDeviceTest {
 
     private lateinit var navController: NavHostController
 
-    /** The page inside a real NavHost, so link rows can really navigate (marker text per target). */
-    private fun launchSettingsInNavHost() {
+    /**
+     * The page inside a real NavHost, so link rows can really navigate (marker text per target). [layout] forces the wide layout where a test
+     * visits several categories (one tap each, in every orientation of the device); [category] as in [launchSettingsScreen].
+     */
+    private fun launchSettingsInNavHost(category: SettingsCategory? = null, layout: SettingsLayout? = null) {
         composeRule.setContent {
             navController = rememberNavController()
             NavHost(navController = navController, startDestination = Screen.Settings.route) {
-                composable(Screen.Settings.route) { SettingsScreen(navController = navController) }
+                composable(Screen.Settings.route) { SettingsScreen(navController = navController, initialCategory = category, layoutOverride = layout) }
                 for (route in SUB_PAGE_ROUTES) composable(route) { Text("DESTINATION:$route") }
                 // The transfer page has optional arguments (the row opens it with the defaults); the pattern is its route.
                 composable(
@@ -518,28 +527,28 @@ class SettingsScreenDeviceTest {
         composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG).performScrollToNode(hasText(text))
     }
 
-    private fun str(resId: Int): String = composeRule.activity.getString(resId)
+    private fun str(resId: Int, vararg args: Any): String = composeRule.activity.getString(resId, *args)
 
-    @Test
-    fun allFiveGroupHeadersArePresent() {
-        launchSettingsInNavHost()
+    private fun assertAllSixCategoriesAreListed(layout: SettingsLayout) {
+        launchSettingsInNavHost(layout = layout)
 
-        for (header in listOf(
-            R.string.settings_connection_section,
-            R.string.settings_display_section,
-            R.string.settings_recording_section,
-            R.string.settings_group_vehicle,
-            R.string.settings_group_info,
-        )) {
-            val text = str(header).uppercase()
-            scrollTo(text)
-            composeRule.onNodeWithText(text).assertIsDisplayed()
+        for (category in SettingsCategory.entries) {
+            composeRule.onNodeWithTag(category.testTag).assertIsDisplayed()
+            composeRule.onNodeWithTag(category.testTag).assertTextContains(str(category.titleRes))
         }
+        // the row says what is behind it (a state line), not only the title
+        composeRule.onNodeWithTag(SettingsCategory.Info.testTag).assertTextContains(str(R.string.settings_summary_version, BuildConfig.VERSION_NAME))
     }
 
     @Test
+    fun allSixCategoriesAreListed() = assertAllSixCategoriesAreListed(SettingsLayout.Compact)
+
+    @Test
+    fun allSixCategoriesAreListed_inTheWideLayout() = assertAllSixCategoriesAreListed(SettingsLayout.Wide)
+
+    @Test
     fun theDataTransferRow_isThere_andAtLeast64dpHigh() {
-        launchSettingsInNavHost()
+        launchSettingsInNavHost(SettingsCategory.Info)
 
         scrollTo(str(R.string.settings_data_transfer_summary))
         composeRule.onNodeWithText(str(R.string.settings_data_transfer)).assertIsDisplayed().assertHeightIsAtLeast(64.dp)
@@ -547,27 +556,33 @@ class SettingsScreenDeviceTest {
 
     @Test
     fun theSettingsPageHasNoVehicleInfoRow() {
-        launchSettingsInNavHost()
+        // Both categories that could hold it (it stood behind the maintenance intervals of "Fahrzeug & Tank" and at the end of the page).
+        launchSettingsInNavHost(SettingsCategory.Vehicle, SettingsLayout.Wide)
 
         // Die Fahrzeug-Info steht im Reiter "Fahrzeug" (Bereich Info), nicht mehr in den Einstellungen.
-        // Eine LazyColumn komponiert nur Sichtbares: erst an die Stelle der frueheren Zeile (hinter den Wartungsintervallen) und dann ans Listenende.
+        // Eine LazyColumn komponiert nur Sichtbares: erst an die Stelle der frueheren Zeile (hinter den Wartungsintervallen) und dann in "Info & Wartung" ans Listenende.
         scrollTo(str(R.string.settings_maintenance_summary))
         composeRule.onNodeWithText(str(R.string.vehicle_info_title)).assertDoesNotExist()
+        composeRule.onNodeWithTag(SettingsCategory.Info.testTag).performClick()
+        composeRule.waitForIdle()
         scrollTo(str(R.string.settings_app_info_summary))
         composeRule.onNodeWithText(str(R.string.vehicle_info_title)).assertDoesNotExist()
     }
 
     @Test
     fun linkRows_showASummary_andOpenTheirSubPage() {
-        launchSettingsInNavHost()
+        // Wide: one tap on a category reaches its rows, in every orientation of the device.
+        launchSettingsInNavHost(layout = SettingsLayout.Wide)
 
-        for ((title, summary, route) in listOf(
-            Triple(R.string.settings_gear_ratios, R.string.settings_gear_ratios_summary, Screen.GearSettings.route),
-            Triple(R.string.settings_maintenance_title, R.string.settings_maintenance_summary, Screen.MaintenanceIntervals.route),
-            Triple(R.string.settings_data_transfer, R.string.settings_data_transfer_summary, Screen.DataTransfer.route),
-            Triple(R.string.settings_app_logs, R.string.settings_app_logs_summary, Screen.AppLogs.route),
-            Triple(R.string.settings_app_info, R.string.settings_app_info_summary, Screen.AppInfo.route),
+        for ((category, title, summary, route) in listOf(
+            LinkRow(SettingsCategory.Display, R.string.settings_gear_ratios, R.string.settings_gear_ratios_summary, Screen.GearSettings.route),
+            LinkRow(SettingsCategory.Vehicle, R.string.settings_maintenance_title, R.string.settings_maintenance_summary, Screen.MaintenanceIntervals.route),
+            LinkRow(SettingsCategory.Info, R.string.settings_data_transfer, R.string.settings_data_transfer_summary, Screen.DataTransfer.route),
+            LinkRow(SettingsCategory.Info, R.string.settings_app_logs, R.string.settings_app_logs_summary, Screen.AppLogs.route),
+            LinkRow(SettingsCategory.Info, R.string.settings_app_info, R.string.settings_app_info_summary, Screen.AppInfo.route),
         )) {
+            composeRule.onNodeWithTag(category.testTag).performClick()
+            composeRule.waitForIdle()
             scrollTo(str(summary))
             composeRule.onNodeWithText(str(summary)).assertIsDisplayed()
 
@@ -587,7 +602,7 @@ class SettingsScreenDeviceTest {
      */
     @Test
     fun aDoubleTapOnALinkRow_opensItsSubPageOnce() {
-        launchSettingsInNavHost()
+        launchSettingsInNavHost(SettingsCategory.Info)
         scrollTo(str(R.string.settings_app_info_summary))
 
         composeRule.mainClock.autoAdvance = false
@@ -604,7 +619,7 @@ class SettingsScreenDeviceTest {
 
     @Test
     fun theSeparateDashboardConfigurationEntryIsGone_itsContentLivesInDashboardAndDisplay() {
-        launchSettingsInNavHost()
+        launchSettingsInNavHost(SettingsCategory.Display)
 
         // no stand-alone entry any more (either language)
         composeRule.onNodeWithText("Dashboard konfigurieren").assertDoesNotExist()
@@ -614,6 +629,8 @@ class SettingsScreenDeviceTest {
         scrollTo(str(R.string.dashboard_rpm_threshold_label))
         composeRule.onNodeWithText(str(R.string.dashboard_rpm_threshold_label)).assertIsDisplayed()
     }
+
+    private data class LinkRow(val category: SettingsCategory, val title: Int, val summary: Int, val route: String)
 
     private companion object {
         val SUB_PAGE_ROUTES = listOf(
@@ -631,7 +648,7 @@ class SettingsScreenDeviceTest {
             val crashVm = remember {
                 CrashReportingSettingsViewModel(appPreferences, mockk { every { isAvailable } returns available })
             }
-            SettingsScreen(navController = navController, crashVm = crashVm)
+            SettingsScreen(navController = navController, initialCategory = SettingsCategory.Info, crashVm = crashVm)
         }
         composeRule.waitForIdle()
     }

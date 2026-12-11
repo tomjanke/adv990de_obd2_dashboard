@@ -75,8 +75,9 @@ class AlarmSettingsDeviceTest {
         hiltRule.inject()
     }
 
-    private fun launchSettingsScreen() {
-        composeRule.setContent { SettingsScreen(navController = rememberNavController()) }
+    /** The alarm rows live in their own category; [category] = `null` shows the start state of the page instead (see `theAlarmCategory_sitsBetweenDisplayAndRecording`). */
+    private fun launchSettingsScreen(category: SettingsCategory? = SettingsCategory.Alarms, layout: SettingsLayout? = null) {
+        composeRule.setContent { SettingsScreen(navController = rememberNavController(), initialCategory = category, layoutOverride = layout) }
         composeRule.waitForIdle()
     }
 
@@ -126,20 +127,30 @@ class AlarmSettingsDeviceTest {
     // ── Lage auf der Seite ──────────────────────────────────────────────────────────────────
 
     @Test
-    fun theAlarmGroup_sitsBetweenDisplayAndRecording() {
-        launchSettingsScreen()
+    fun theAlarmCategory_sitsBetweenDisplayAndRecording() {
+        // Die Seite ist in Kategorien geteilt: ihre Reihenfolge in der Liste ersetzt die Reihenfolge der Gruppen auf der einen langen Seite.
+        launchSettingsScreen(category = null, layout = SettingsLayout.Compact)
 
-        // Davor: die letzte Zeile von "Dashboard & Anzeige" (der Getriebe-Eintrag) steht über der Überschrift "Alarme".
+        fun top(category: SettingsCategory) = composeRule.onNodeWithTag(category.testTag).fetchSemanticsNode().positionInRoot.y
+        val display = top(SettingsCategory.Display)
+        val alarms = top(SettingsCategory.Alarms)
+        val recording = top(SettingsCategory.Recording)
+        assertTrue("Dashboard & Anzeige ($display) steht nicht über Alarme ($alarms)", display < alarms)
+        assertTrue("Alarme ($alarms) steht nicht über Aufzeichnung ($recording)", alarms < recording)
+    }
+
+    @Test
+    fun theAlarmCategory_listsItsHeaderAboveItsSwitches_inOrder() {
+        // Im breiten Layout steht die Ueberschrift als erste Zeile der Spalte, dann Spannung, Kuehlmittel, Fehler (danach hoechstens der Hinweis).
+        launchSettingsScreen(layout = SettingsLayout.Wide)
+
         scrollToClearView(groupHeader(R.string.settings_alarms_section))
-        val gearRatios = composeRule.onNode(hasText(str(R.string.settings_gear_ratios))).fetchSemanticsNode().positionInRoot.y
-        val alarmHeader = composeRule.onNode(groupHeader(R.string.settings_alarms_section)).fetchSemanticsNode().positionInRoot.y
-        assertTrue("Getriebe ($gearRatios) steht nicht über der Überschrift Alarme ($alarmHeader)", gearRatios < alarmHeader)
-
-        // Dahinter: "Aufzeichnung" beginnt erst nach der letzten Alarm-Zeile (dem dritten Schalter oder der Hinweiszeile).
-        scrollToClearView(groupHeader(R.string.settings_recording_section))
-        val recordingHeader = composeRule.onNode(groupHeader(R.string.settings_recording_section)).fetchSemanticsNode().positionInRoot.y
-        val lastAlarmSwitch = composeRule.onNodeWithTag(ALARM_FAULTS_SWITCH_TEST_TAG).fetchSemanticsNode().positionInRoot.y
-        assertTrue("der Fehler-Schalter ($lastAlarmSwitch) steht nicht über der Überschrift Aufzeichnung ($recordingHeader)", lastAlarmSwitch < recordingHeader)
+        val header = composeRule.onNode(groupHeader(R.string.settings_alarms_section)).fetchSemanticsNode().positionInRoot.y
+        val firstSwitch = composeRule.onNodeWithTag(ALARM_VOLTAGE_SWITCH_TEST_TAG).fetchSemanticsNode().positionInRoot.y
+        assertTrue("die Ueberschrift ($header) steht nicht ueber dem ersten Schalter ($firstSwitch)", header < firstSwitch)
+        scrollToClearView(ALARM_FAULTS_SWITCH_TEST_TAG)
+        val lastSwitch = composeRule.onNodeWithTag(ALARM_FAULTS_SWITCH_TEST_TAG).fetchSemanticsNode().positionInRoot.y
+        assertTrue("der Fehler-Schalter ($lastSwitch) steht nicht unter dem Spannungs-Schalter", lastSwitch > composeRule.onNodeWithTag(ALARM_COOLANT_SWITCH_TEST_TAG).fetchSemanticsNode().positionInRoot.y)
     }
 
     @Test

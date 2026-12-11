@@ -2,17 +2,8 @@ package de.adv990de.obd2.ui.settings
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,24 +11,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalResources
+import de.adv990de.obd2.BuildConfig
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import de.adv990de.obd2.R
 import de.adv990de.obd2.location.LocationPermissions
 import de.adv990de.obd2.ui.permission.appSettingsIntent
 import de.adv990de.obd2.ui.permission.rememberLocationPermissionState
 import de.adv990de.obd2.ui.permission.rememberNotificationsEnabled
 import de.adv990de.obd2.ui.DriveStateViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The settings page: ViewModels, permission launchers and the two permission effects live here; layout, state and the category list are in [SettingsHost].
+ * [initialCategory] opens that category (wide layout: selected; compact: its detail) — for tests and later entry points; [layoutOverride] is for tests only.
+ */
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
     navController: NavController,
+    initialCategory: SettingsCategory? = null,
     vm: SettingsViewModel = hiltViewModel(),
     recordingVm: RecordingSettingsViewModel = hiltViewModel(),
     driveVm: DriveStateViewModel = hiltViewModel(),
@@ -45,6 +37,7 @@ fun SettingsScreen(
     crashVm: CrashReportingSettingsViewModel = hiltViewModel(),
     fuelVm: FuelSettingsViewModel = hiltViewModel(),
     alarmVm: AlarmSettingsViewModel = hiltViewModel(),
+    layoutOverride: SettingsLayout? = null,
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val logOnlyDtc by recordingVm.logOnlyDtc.collectAsStateWithLifecycle()
@@ -144,8 +137,8 @@ fun SettingsScreen(
             )
         }
     }
-    val connectionRows = connectionRows(state, vm, showAllBtDevices, watchdogTimeoutSeconds, reconnectBaseDelaySeconds)
-    val displayRows = displayRows(
+    val connectionList = connectionRows(state, vm, showAllBtDevices, watchdogTimeoutSeconds, reconnectBaseDelaySeconds)
+    val displayList = displayRows(
         state = DisplaySettingsState(
             theme = theme,
             useImperial = useImperial,
@@ -168,7 +161,7 @@ fun SettingsScreen(
         onGpsSpeedChange = onGpsSpeedChange,
         onOpenAppSettings = openAppSettings,
     )
-    val alarmRows = alarmRows(
+    val alarmList = alarmRows(
         settings = alarmSettings,
         showNotificationHint = alarmNotificationHint(alarmSettings, notificationsEnabled),
         onOpenAppSettings = openAppSettings,
@@ -180,45 +173,45 @@ fun SettingsScreen(
         onCoolantNoticeChange = alarmVm::setCoolantNoticeC,
         onCoolantWarningChange = alarmVm::setCoolantWarningC,
     )
-    val recordingRows = recordingRows(logOnlyDtc, recordingVm)
-    val vehicleRows = vehicleRows(
+    val recordingList = recordingRows(logOnlyDtc, recordingVm)
+    val vehicleList = vehicleRows(
         navController,
         FuelSettingsUi(fuelRangeFullKm, fuelLearned, fuelCapacityDl, fuelReserveKm),
         fuelVm::setRangeFullKm,
         fuelVm::setTankCapacityDl,
         fuelVm::setReserveKm,
     )
-    val infoRows = infoRows(navController, crashVm)
+    val infoList = infoRows(navController, crashVm)
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) },
-    ) { padding ->
-        // One flat, grouped page (AOSP settings guideline: related settings clustered under a heading and
-        // hairlines): one group per SettingsCategory, each a list of SettingsRow.
-        // Sub-pages are LINK rows with a summary and a chevron; every switch is a whole-row toggle.
-        LazyColumn(
-            modifier = Modifier.testTag(SETTINGS_LIST_TEST_TAG),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp,
-                start = 16.dp,
-                end = 16.dp
-            )
-        ) {
-            // ── Connection error ──────────────────────────────────────────
-            state.error?.let { error ->
-                item {
-                    Text(error.asString(), color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
+    // Die Zustandszeile je Kategorie aus den schon gesammelten Zustaenden.
+    val resources = LocalResources.current
+    val facts = SettingsFacts(
+        connectedDeviceName = state.connectedDevice?.takeIf { it.isNotBlank() },
+        isConnecting = state.isConnecting,
+        hasConnectionError = state.error != null,
+        theme = theme,
+        useImperial = useImperial,
+        enabledAlarmCount = listOf(alarmSettings.voltageEnabled, alarmSettings.coolantEnabled, alarmSettings.faultsEnabled).count { it },
+        logOnlyDtc = logOnlyDtc,
+        rangeFullKm = fuelRangeFullKm,
+        versionName = BuildConfig.VERSION_NAME,
+    )
+    val summaries = SettingsCategory.entries.associateWith { categorySummary(it, facts).text(resources) }
 
-            settingsCategory(SettingsCategory.Connection, connectionRows)
-            settingsCategory(SettingsCategory.Display, displayRows)
-            settingsCategory(SettingsCategory.Alarms, alarmRows)
-            settingsCategory(SettingsCategory.Recording, recordingRows)
-            settingsCategory(SettingsCategory.Vehicle, vehicleRows)
-            settingsCategory(SettingsCategory.Info, infoRows)
-        }
-    }
+    // One page, six categories (AOSP settings guideline: related settings clustered under a heading and hairlines): two panes on a wide window,
+    // the category list and its detail on a narrow one. Sub-pages are LINK rows with a summary and a chevron; every switch is a whole-row toggle.
+    SettingsHost(
+        rows = mapOf(
+            SettingsCategory.Connection to connectionList,
+            SettingsCategory.Display to displayList,
+            SettingsCategory.Alarms to alarmList,
+            SettingsCategory.Recording to recordingList,
+            SettingsCategory.Vehicle to vehicleList,
+            SettingsCategory.Info to infoList,
+        ),
+        summaries = summaries,
+        connectionError = state.error,
+        initialCategory = initialCategory,
+        layoutOverride = layoutOverride,
+    )
 }

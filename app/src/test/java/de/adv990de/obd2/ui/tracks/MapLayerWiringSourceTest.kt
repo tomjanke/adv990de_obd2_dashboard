@@ -129,7 +129,7 @@ class MapLayerWiringSourceTest {
         val section = source("TrackMapSection.kt")
         assertTrue(section.contains("TrackMapState.Disabled -> MapSection.Off"))
         assertTrue(section.contains("LoadMapDialog(onConfirm"))
-        val settings = File(projectRoot, "app/src/main/java/de/adv990de/obd2/ui/settings/SettingsScreen.kt").readText()
+        val settings = File(projectRoot, "app/src/main/java/de/adv990de/obd2/ui/settings/SettingsSections.kt").readText()
         assertTrue(settings.contains("onCheckedChange = { displayVm.setTrackMapsEnabled(it) }"))
     }
 }

@@ -33,7 +33,7 @@ import de.adv990de.obd2.ui.logbook.LOG_STATS_TYPE_ARG
 import de.adv990de.obd2.ui.logbook.LOGBOOK_STATS_LIST_TEST_TAG
 import de.adv990de.obd2.ui.licenses.LICENSES_LIST_TEST_TAG
 import de.adv990de.obd2.ui.settings.MAINTENANCE_LIST_TEST_TAG
-import de.adv990de.obd2.ui.settings.SETTINGS_LIST_TEST_TAG
+import de.adv990de.obd2.ui.settings.SETTINGS_HOST_TEST_TAG
 import de.adv990de.obd2.ui.transfer.TRANSFER_MODE_ARG
 import de.adv990de.obd2.ui.transfer.TRANSFER_PART_ARG
 import de.adv990de.obd2.ui.transfer.TRANSFER_PICK_ARG
@@ -122,7 +122,7 @@ class AppNavHostDeviceTest {
             Screen.FreezeFrame -> composeRule.onNodeWithText(string(R.string.freeze_frame_title)).assertIsDisplayed()
             Screen.Vehicle -> composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Logbook)).assertIsDisplayed()
             Screen.TripsAndFaults -> composeRule.onNodeWithTag(tripsSectionTestTag(TripsSection.Trips)).assertIsDisplayed()
-            Screen.Settings -> composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG).assertIsDisplayed()
+            Screen.Settings -> composeRule.onNodeWithTag(SETTINGS_HOST_TEST_TAG).assertIsDisplayed() // either layout: the category list or the two panes
             Screen.AppInfo -> composeRule.onNodeWithText(string(R.string.app_info_title)).assertIsDisplayed()
             Screen.AppLogs -> composeRule.onNodeWithText(string(R.string.app_logs_title)).assertIsDisplayed()
             Screen.GearSettings -> composeRule.onNodeWithText(string(R.string.gear_settings_title)).assertIsDisplayed()

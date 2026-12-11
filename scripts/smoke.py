@@ -5,7 +5,7 @@
     python3 -u scripts/smoke.py <versionName> <versionCode> --simulator [--package de.adv990de.obd2.debug]
 
 Prueft: die App startet und zeigt das Dashboard, die Reiter Fahrten/Fahrzeug/Mehr oeffnen (in Fahrten die Bereiche Tracks/Fahrten, in Fahrzeug die Bereiche Aktuell/Historie/Logbuch/Info), der Beenden-Dialog erscheint
-(und wird abgebrochen), App-Info nennt Version und Build, und Logcat enthaelt keinen Absturz. Endet mit "ALL PASS" bzw. "FAILURES"
+(und wird abgebrochen), die Einstellungen oeffnen ihre Kategorien (die Kategorie vor der Zeile: Hochformat Liste → Detail, Querformat Liste links), App-Info nennt Version und Build, und Logcat enthaelt keinen Absturz. Endet mit "ALL PASS" bzw. "FAILURES"
 (Exit-Code 0 bzw. 1).
 
 Mit --simulator zusaetzlich der Datenfluss (nur im DEBUG-Build, der Simulator "OBD Sim" steht nur dort in der Geraeteliste; das ist dann
@@ -164,6 +164,66 @@ def find_section_text(nodes, text):
     return n["cx"], n["cy"]
 
 
+# Die Einstellungen sind in sechs Kategorien geteilt (Reiter "Mehr"): im schmalen Layout erst die Kategorieliste, dann das Detail einer Kategorie
+# (Kopfleiste = Kategorietitel mit Zurueckpfeil), im breiten Layout steht die Liste links neben den Zeilen der gewaehlten Kategorie. Zeilen suchen heisst deshalb:
+# erst die Kategorie oeffnen. Die Titel sind die deutschen der App (settings_connection_section, settings_group_info), der Pfeil traegt nav_back_desc.
+CATEGORY_CONNECTION = "Verbindung"
+CATEGORY_INFO = "Info & Wartung"
+BACK_DESCRIPTION = "Zur\u00fcck"
+
+
+def find_description(nodes, description):
+    """Mitte (x, y) des ersten sichtbaren Knotens mit genau dieser Beschreibung (z. B. der Zurueckpfeil), sonst None."""
+    for n in nodes:
+        if n["d"] == description and n["y2"] - n["y1"] >= 20:
+            return n["cx"], n["cy"]
+    return None
+
+
+def find_category_row(nodes, title):
+    """Mitte (x, y) der Kategoriezeile `title` in der Einstellungsliste, sonst None.
+
+    Die Zeile ist ein zusammengefasster Knoten aus Titel und Zustandszeile: je nach Baum steht der Titel allein (Textknoten) oder vor der Zustandszeile
+    ("Verbindung,Nicht verbunden", getrennt durch Komma oder Zeilenumbruch). Beides zaehlt; ein laengerer Text, der nur mit dem Titel BEGINNT, nicht.
+    """
+    for n in nodes:
+        if n["y2"] - n["y1"] < 20:
+            continue
+        for text in (n["t"], n["d"]):
+            if text == title or any(text.startswith(title + sep) for sep in (",", "\n")):
+                return n["cx"], n["cy"]
+    return None
+
+
+def settings_category_action(nodes, title):
+    """Der naechste Schritt, um die Kategorie `title` auf dem Reiter "Mehr" zu oeffnen: ("done", None) | ("back", Punkt) | ("tap", Punkt) | ("missing", None).
+
+    Ein Zurueckpfeil heisst: im schmalen Layout ist ein Detail offen (der Reiter merkt es sich beim Wechsel). Traegt die Kopfleiste schon den Titel `title`, ist es das
+    richtige ("done"); sonst zurueck zur Liste. Ohne Pfeil steht die Kategorieliste (schmal) bzw. die Spalte links (breit): die Zeile antippen.
+    """
+    back = find_description(nodes, BACK_DESCRIPTION)
+    if back is not None:
+        return ("done", None) if find_text(nodes, title) else ("back", back)
+    row = find_category_row(nodes, title)
+    return ("tap", row) if row else ("missing", None)
+
+
+def open_settings_category(title, attempts=4):
+    """Auf dem Reiter "Mehr" die Kategorie `title` oeffnen (nach dem Antippen des Reiters). False, wenn sie nach `attempts` Versuchen nicht zu sehen war."""
+    for _ in range(attempts):
+        action, spot = settings_category_action(dump_nodes(), title)
+        if action == "done":
+            return True
+        if action == "missing":
+            time.sleep(1)
+            continue
+        tap(*spot)
+        time.sleep(1.5)
+        if action == "tap":
+            return True
+    return False
+
+
 def screen_size_from_nodes(nodes):
     """(Breite, Hoehe) des AKTUELLEN Bildschirms aus dem uiautomator-Baum (der Wurzelknoten deckt ihn ab), None bei leerem Baum.
 
@@ -316,6 +376,7 @@ def run_simulator_checks(check, alive):
     """Verbinden, Werte, Trennen, kein Reconnect — gegen den Simulator des Debug-Builds (Geraet entsperrt, Dashboard offen)."""
     tap_bar_text("Mehr")
     time.sleep(2)
+    check("Kategorie " + CATEGORY_CONNECTION + " oeffnet", open_settings_category(CATEGORY_CONNECTION))
     check("Simulator-Zeile \"" + SIMULATOR_ROW + "\" bietet Verbinden an", simulator_button("Verbinden"))
 
     connected = poll(lambda: row_button(dump_nodes(), SIMULATOR_ROW, "Trennen"), timeout=20, interval=1)
@@ -329,6 +390,7 @@ def run_simulator_checks(check, alive):
 
     tap_bar_text("Mehr")
     time.sleep(2)
+    open_settings_category(CATEGORY_CONNECTION)
     check("Simulator-Zeile bietet Trennen an", simulator_button("Trennen"))
     disconnected = poll(lambda: row_button(dump_nodes(), SIMULATOR_ROW, "Verbinden"), timeout=15, interval=1)
     check("Simulator getrennt (Zeile zeigt wieder Verbinden)", disconnected)
@@ -410,6 +472,7 @@ def main():
 
     tap_bar_text("Mehr")
     time.sleep(2)
+    check("Kategorie " + CATEGORY_INFO + " oeffnet", open_settings_category(CATEGORY_INFO))
     nodes = dump_nodes()
     size = screen_size_from_nodes(nodes)
     found = False
