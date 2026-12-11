@@ -80,15 +80,39 @@ class SettingsIndexSourceTest {
         assertTrue("rows that are neither indexed nor exempt: $unaccounted", unaccounted.isEmpty())
     }
 
+    /** The source files that can hold rows or their content; the index file itself is left out, it names every title and would make the check trivially true. */
+    private val rowSources: Map<String, String> by lazy { sources.filterKeys { it != "SettingsSearch.kt" } }
+
+    /**
+     * The text of the row with [rowId]: from its `SettingsRow("…")` literal to the next row literal (or the end of the file).
+     * Row-window check, not file-level: a title must stand in its own row (or in a component that row calls, see below).
+     */
+    private fun rowRegion(rowId: String): String {
+        for (text in rowSources.values) {
+            val start = Regex("""SettingsRow\(\s*"${Regex.escape(rowId)}"""").find(text)?.range?.first ?: continue
+            val next = rowLiteral.find(text, start + 1)?.range?.first ?: text.length
+            return text.substring(start, next)
+        }
+        error("no SettingsRow literal for $rowId")
+    }
+
     @Test
-    fun everyIndexTitleResourceIsUsedByARow() {
-        val all = sources.values.joinToString("\n")
-        val resourceNames = SETTINGS_INDEX.map { titleName(it) }
-        for ((entry, name) in SETTINGS_INDEX.zip(resourceNames)) {
-            assertTrue(
-                "title R.string.$name of ${entry.rowId} is not used in ui/settings",
-                Regex("""R\.string\.${Regex.escape(name)}\b""").containsMatchIn(all),
-            )
+    fun everyIndexTitleResourceIsUsedByItsRow() {
+        for (e in SETTINGS_INDEX) {
+            val name = titleName(e)
+            val usage = Regex("""R\.string\.${Regex.escape(name)}\b""")
+            // A shared parent row also covers its conditional children (the thresholds, the sensitivity).
+            val regions = listOf(rowRegion(e.rowId)) + conditionalChildren.filterValues { it == e.rowId }.keys.map(::rowRegion)
+            val inRow = regions.any { usage.containsMatchIn(it) }
+            // Some rows only call a component (`ThemePickerItem`, `RpmThresholdSection`, `FuelRangeSettingRow`) that holds the title:
+            // then the title must stand in a file whose function the row calls.
+            val viaComponent = !inRow && rowSources.values.any { file ->
+                usage.containsMatchIn(file) &&
+                    Regex("""\bfun\s+(\w+)\(""").findAll(file).any { fn ->
+                        regions.any { Regex("""\b${Regex.escape(fn.groupValues[1])}\(""").containsMatchIn(it) }
+                    }
+            }
+            assertTrue("title R.string.$name of ${e.rowId} is used neither in its row nor in a component the row calls", inRow || viaComponent)
         }
     }
 
