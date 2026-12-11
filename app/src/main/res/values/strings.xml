@@ -190,6 +190,9 @@
 
     <!-- BottomNav labels -->
     <string name="nav_live">Live</string>
+    <string name="nav_vehicle">Vehicle</string>
+    <string name="nav_more">More</string>
+    <string name="vehicle_section_info">Info</string>
     <string name="nav_trips">Drives</string>
     <string name="nav_exit">Exit</string>
 
@@ -488,6 +491,7 @@
 
     <!-- Logbook: the fourth section of "Drives" -->
     <string name="trips_section_logbook">Logbook</string>
+    <string name="trips_section_tracks">Tracks</string>
     <string name="logbook_title">Logbook</string>
     <string name="logbook_cd_export">Export logbook</string>
     <string name="logbook_cd_import">Import logbook</string>

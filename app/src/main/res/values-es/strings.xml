@@ -191,6 +191,9 @@
 
     <!-- BottomNav labels -->
     <string name="nav_live">En vivo</string>
+    <string name="nav_vehicle">Vehículo</string>
+    <string name="nav_more">Más</string>
+    <string name="vehicle_section_info">Info</string>
     <string name="nav_trips">Viajes</string>
     <string name="nav_exit">Salir</string>
 
@@ -500,6 +503,7 @@
 
     <!-- Logbook: the fourth section of "Drives" -->
     <string name="trips_section_logbook">Bitácora</string>
+    <string name="trips_section_tracks">Rutas</string>
     <string name="logbook_title">Bitácora</string>
     <string name="logbook_cd_export">Exportar bitácora</string>
     <string name="logbook_cd_import">Importar bitácora</string>

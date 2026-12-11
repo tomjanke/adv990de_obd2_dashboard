@@ -147,7 +147,13 @@ class TripsAndFaultsScreenTest {
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, fontScale = fontScale),
             ) {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.requiredWidth(widthDp.dp)) {
-                    SectionSwitch(selected = TripsSection.Trips, onSelect = {})
+                    de.adv990de.obd2.ui.components.SectionSwitch(
+                        options = TripsSection.entries,
+                        selected = TripsSection.Trips,
+                        label = { androidx.compose.ui.res.stringResource(it.labelRes) },
+                        testTag = ::tripsSectionTestTag,
+                        onSelect = {},
+                    )
                 }
             }
         }
