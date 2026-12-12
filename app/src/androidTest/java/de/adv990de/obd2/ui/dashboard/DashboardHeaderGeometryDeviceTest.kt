@@ -30,6 +30,9 @@ import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.fuel.FuelGaugeState
+import de.adv990de.obd2.track.RecordingState
+import de.adv990de.obd2.ui.tracks.RECORDING_BUTTON_TEST_TAG
+import de.adv990de.obd2.ui.tracks.RecordingButton
 import de.adv990de.obd2.ui.components.FUEL_GAUGE_ROW_TEST_TAG
 import de.adv990de.obd2.ui.components.FUEL_GAUGE_TRACK_TEST_TAG
 import de.adv990de.obd2.idleObdRepository
@@ -63,7 +66,7 @@ class DashboardHeaderGeometryDeviceTest {
 
     private val density get() = composeRule.activity.resources.displayMetrics.density
 
-    private fun show(landscape: Boolean, width: Dp, fontScale: Float = 1f, fuel: FuelGaugeState? = null) {
+    private fun show(landscape: Boolean, width: Dp, fontScale: Float = 1f, fuel: FuelGaugeState? = null, realCells: Boolean = false) {
         composeRule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
@@ -76,8 +79,14 @@ class DashboardHeaderGeometryDeviceTest {
                             onFuelResetRequested = { resets++ },
                             modifier = Modifier.testTag(ROOT),
                             trailingContent = {
-                                Box(Modifier.size(56.dp).testTag(TRACK))
-                                Box(Modifier.size(56.dp).testTag(BLUETOOTH))
+                                if (realCells) {
+                                    // Die echten Zellen (IconButton, Marken), nicht ihre Platzhalter.
+                                    RecordingButton(recording = RecordingState.Idle, onStart = {}, onStopRequest = {})
+                                    ConnectionIndicator(isConnected = false, isReconnecting = false, hasError = true, onOpenSettings = {})
+                                } else {
+                                    Box(Modifier.size(56.dp).testTag(TRACK))
+                                    Box(Modifier.size(56.dp).testTag(BLUETOOTH))
+                                }
                             },
                         )
                     }
@@ -261,6 +270,26 @@ class DashboardHeaderGeometryDeviceTest {
         assertEquals(0, resets)
         composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).performTouchInput { longClick() }
         assertEquals(1, resets)
+    }
+
+    @Test
+    fun atAWindowOf360dpInPortrait_theRealCellsAndTheFuelResetAreaOverlapNothing() {
+        // Review Phase 5: der 360-dp-Test mit Platzhalter-Boxen und ohne Tankanzeige haette einen Fehler an den echten Zellen oder der Reset-Flaeche nicht gesehen.
+        show(landscape = false, width = 360.dp, fuel = gauge, realCells = true)
+        val parts = mapOf(
+            "Band" to segments(),
+            "Gangkasten" to bounds(GEAR_BOX_TEST_TAG),
+            "Track-Zelle" to bounds(RECORDING_BUTTON_TEST_TAG),
+            "Bluetooth-Zelle" to bounds(CONNECTION_INDICATOR_TEST_TAG),
+            "Oel-Haelfte" to bounds(OIL_BAR_STRIP_TEST_TAG),
+            "Tank-Reset-Flaeche" to fuel(),
+        )
+        assertEquals("Track-Zelle ist 56 dp breit", 56f, parts.getValue("Track-Zelle").width / density, 1f)
+        assertEquals("Bluetooth-Zelle ist 56 dp breit", 56f, parts.getValue("Bluetooth-Zelle").width / density, 1f)
+        val names = parts.keys.toList()
+        for (i in names.indices) for (j in i + 1 until names.size) {
+            assertFalse("${names[i]} und ${names[j]} ueberlappen", parts.getValue(names[i]).overlaps(parts.getValue(names[j])))
+        }
     }
 
     @Test

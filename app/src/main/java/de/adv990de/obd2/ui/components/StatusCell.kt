@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +46,7 @@ internal fun BoxScope.StatusBadge(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .align(Alignment.Center)
-            .offset(x = STATUS_BADGE_OFFSET, y = -STATUS_BADGE_OFFSET)
+            .absoluteOffset(x = STATUS_BADGE_OFFSET, y = -STATUS_BADGE_OFFSET) // absolut: die Symbole spiegeln sich unter RTL nicht, die Marke bleibt oben rechts
             .size(STATUS_BADGE_DOT + STATUS_BADGE_RING * 2)
             .background(MaterialTheme.colorScheme.background, CircleShape),
         contentAlignment = Alignment.Center,

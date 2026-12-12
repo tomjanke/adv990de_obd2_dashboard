@@ -53,11 +53,13 @@ class ConnectionIndicatorDeviceTest {
 
     private var opened = 0
 
-    private fun show(connected: Boolean = false, reconnecting: Boolean = false, error: Boolean = false) {
+    private fun show(connected: Boolean = false, reconnecting: Boolean = false, error: Boolean = false, direction: androidx.compose.ui.unit.LayoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr) {
         composeRule.setContent {
-            AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
-                Box(Modifier.background(Color.White)) {
-                    ConnectionIndicator(isConnected = connected, isReconnecting = reconnecting, hasError = error, onOpenSettings = { opened++ })
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) {
+                AppTheme(colorScheme = lightColorScheme(), typography = AppTypography) {
+                    Box(Modifier.background(Color.White)) {
+                        ConnectionIndicator(isConnected = connected, isReconnecting = reconnecting, hasError = error, onOpenSettings = { opened++ })
+                    }
                 }
             }
         }
@@ -118,6 +120,13 @@ class ConnectionIndicatorDeviceTest {
     }
 
     // ── Aussehen ──────────────────────────────────────────────────────────────
+
+    @Test
+    fun theDotStaysAtTheTopRightOfTheGlyph_inARightToLeftLayout() {
+        // Die Glyphen (Bluetooth, Doppelkurve) werden nicht gespiegelt, die Marke darf es auch nicht: `offset` spiegelt unter RTL, `absoluteOffset` nicht.
+        show(connected = true, direction = androidx.compose.ui.unit.LayoutDirection.Rtl)
+        assertTrue("green dot at the top right also in RTL: ${dot(pixels())}", near(dot(pixels()), StatusColors.TrafficLightGreen))
+    }
 
     @Test
     fun theDotIsGreenAtTheTopEndOfTheGlyph_whenConnected() {
