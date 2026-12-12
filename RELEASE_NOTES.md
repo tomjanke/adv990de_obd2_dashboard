@@ -1,5 +1,22 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.57.0 (versionCode 197)
+
+**Changed: the dashboard header is redesigned ("Cockpit Pro"). The RPM band, gear box, track and Bluetooth symbols and one line with the oil strip and the fuel gauge now form the top of the dashboard; the fuel row at the bottom is gone and the tiles are taller. No data, setting or permission changes.**
+
+### What changes
+
+- **Header.** 88 dp high with a hairline below. The RPM band (40 dp) and, to its right, the gear box (now 40 × 68 dp with a 1 dp outline) and two status symbols, each in a 56 dp area: the **track symbol** (the new double-curve route symbol: grey = idle, red with a dot = recording, green with a triangle = following; recording wins over following) and the **Bluetooth symbol** (dot: green connected, yellow pulsing while connecting, red on error). The Bluetooth symbol is tappable (opens the settings) only while not connected, so a mis-tap while riding does nothing. In portrait the order is band, track, Bluetooth, gear box.
+- **One line under the band.** On the left the simulated oil-temperature strip, on the right the fuel gauge, in two equal halves with a thin divider. Without a stored range the oil strip takes the whole line. The remaining range, the pump symbol and the unit now stand on the bottom edge of the bar.
+- **Fuel row removed.** The 40 dp fuel row at the very bottom of the dashboard no longer exists (this reverses the placement decision of 2026-10-15). A long press on the right half of the line still resets the gauge after a confirmation; that touch area is lower than the usual 56 dp (about 390 × 37 dp landscape, 177 × 31 dp portrait) and is a documented exception.
+- **Taller tiles.** Up to 243 dp in landscape (was 200) and 240 dp in portrait (was 170); they are still upper limits and shrink on small windows. The space under the tiles stays empty. With the "Preview · not connected" band the landscape tiles on a Pixel 8 Pro are about 212 dp high.
+- **Bottom bar.** The "Drives" tab now uses the same double-curve symbol.
+- **Fix.** The reserve mark of the fuel gauge could crash the app when the bar was narrower than the mark (narrow windows); fixed. The status dot no longer mirrors in right-to-left layouts.
+- **Unchanged:** all data, settings, recording, the backup package (format 1), no new permission, no new network use, package ID and signing key (an update from 1.56.0 is possible), database v8.
+- **Not verified:** covered by automated tests (JVM, and on the phone in portrait and landscape, positions and sizes read as pixels) and seen on the phone with the simulator, but **not checked on a ride, in sunlight or with gloves**. How readable the split line and the narrow fuel bar are (in portrait the bar is only about 69 dp wide, its segments about 6 dp) is for the project owner to judge on a ride. The recording, following and Bluetooth badges and the alarm banner over the new header were not looked at on the phone. The corner clearance (21 dp) was measured on one device.
+
+---
+
 ## Version 1.56.0 (versionCode 196)
 
 **Changed: the look of the shared controls. Square shapes, hairlines in the outline colour, a line instead of a pill in the bottom bar, no check mark in a selected segment. Function, measurement and data are unchanged.**
