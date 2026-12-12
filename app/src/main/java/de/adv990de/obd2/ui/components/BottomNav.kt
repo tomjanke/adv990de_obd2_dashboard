@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
@@ -18,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
@@ -29,6 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -129,7 +132,7 @@ fun BottomNav(
             AmbientStatusRow(outsideTempC = outsideTempC, useImperial = useImperial, followStatus = followStatus, followStreet = followStreet)
         } else {
             Column {
-                HorizontalDivider()
+                AppHorizontalDivider()
                 NavigationBar(
                     modifier = Modifier.navigationBarsPadding().height(64.dp),
                     // `surface` statt M3-Default `surfaceContainer` (Material3 1.4.0, per javap
@@ -154,11 +157,15 @@ fun BottomNav(
                     // aber einheitlich fuer beide Ausrichtungen. fontFamily/Farbe erbt Text() weiterhin
                     // vom umgebenden LocalTextStyle (Space Grotesk, onSurfaceVariant).
                     val navLabelStyle = TextStyle(fontSize = 12.sp)
+                    val navItemColors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
                     navItems.forEach { (screen, icon, labelRes) ->
                         val label = stringResource(labelRes)
+                        val isSelected = parentTab(currentRoute) == screen
                         NavigationBarItem(
                             // parentTab(): a sub-page keeps the tab it was opened from highlighted.
-                            selected = parentTab(currentRoute) == screen,
+                            selected = isSelected,
+                            modifier = Modifier.selectedLine(isSelected),
+                            colors = navItemColors,
                             onClick = {
                                 val switchTab = {
                                     navController.navigate(screen.route) {
@@ -188,6 +195,7 @@ fun BottomNav(
                     val exitLabel = stringResource(R.string.nav_exit)
                     NavigationBarItem(
                         selected = false,
+                        colors = navItemColors,
                         onClick = { showExitConfirmation = true },
                         icon = { Icon(AppIcons.PowerSettingsNew, contentDescription = exitLabel) },
                         label = { Text(exitLabel, style = navLabelStyle) },
@@ -197,6 +205,21 @@ fun BottomNav(
             }
         }
     }
+}
+
+/** Hoehe der Linie am gewaehlten Punkt der Leiste (Cockpit-Pro, Phase 2: Linie statt Pille). */
+internal val NAV_INDICATOR_HEIGHT = 3.dp
+
+/**
+ * Die Auswahl der Leiste: eine [NAV_INDICATOR_HEIGHT] hohe Linie in `primary` ueber die ganze Breite des Punktes, oben
+ * am Rand (Material zeichnet eine Pille hinter dem Symbol; dort ist der Indikator transparent). Nur Navigationsziele
+ * bekommen sie, "Beenden" nie. Dokumentierte M3-Abweichung (CLAUDE.md).
+ */
+@Composable
+private fun Modifier.selectedLine(selected: Boolean): Modifier {
+    if (!selected) return this
+    val color = MaterialTheme.colorScheme.primary
+    return drawBehind { drawRect(color, size = Size(size.width, NAV_INDICATOR_HEIGHT.toPx())) }
 }
 
 /**

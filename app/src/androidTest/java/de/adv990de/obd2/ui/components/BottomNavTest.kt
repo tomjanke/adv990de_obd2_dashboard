@@ -23,6 +23,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -730,5 +732,85 @@ class BottomNavTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(label(R.string.exit_app_dialog_title)).assertDoesNotExist()
+    }
+
+    // --- Phase 2 der Neugestaltung: Linie oben statt Pille, Haarlinie in `outline` ---
+
+    private fun sameColour(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
+        kotlin.math.abs(a.red - b.red) < 0.04f && kotlin.math.abs(a.green - b.green) < 0.04f && kotlin.math.abs(a.blue - b.blue) < 0.04f
+
+    /** Bildpunkte der Leiste (Trennlinie + Leistenrahmen) und Lage des Punktes [labelRes] in ihr, in Pixeln relativ zur Leiste. */
+    private class BarPixels(val image: androidx.compose.ui.graphics.PixelMap, val cell: androidx.compose.ui.geometry.Rect, val density: Float)
+
+    private fun barPixels(labelRes: Int): BarPixels {
+        val area = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).fetchSemanticsNode().boundsInRoot
+        val cell = composeRule.onNodeWithText(label(labelRes)).fetchSemanticsNode().boundsInRoot
+        val image = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).captureToImage().toPixelMap()
+        val density = composeRule.activity.resources.displayMetrics.density
+        return BarPixels(image, cell.translate(-area.left, -area.top), density)
+    }
+
+    @Test
+    fun theSelectedItemHasA3dpLineOnTop_inPrimary() {
+        launchBottomNav(isMoving = false, hideNavOnDrive = false)
+        val bar = barPixels(R.string.nav_live)
+        val primary = androidx.compose.material3.lightColorScheme().primary
+        val x = bar.cell.center.x.toInt()
+        val top = bar.cell.top.toInt()
+        val lineBottom = top + (3 * bar.density).toInt()
+        assertTrue("first row of the line should be primary", sameColour(bar.image[x, top], primary))
+        assertTrue("last row of the line should be primary", sameColour(bar.image[x, lineBottom - 1], primary))
+        assertTrue("below the line there is no primary any more", !sameColour(bar.image[x, lineBottom + 2], primary))
+        // über die ganze Breite der Zelle
+        assertTrue("left edge of the cell", sameColour(bar.image[bar.cell.left.toInt() + 1, top], primary))
+        assertTrue("right edge of the cell", sameColour(bar.image[bar.cell.right.toInt() - 2, top], primary))
+    }
+
+    @Test
+    fun anUnselectedItemAndTheExitItemHaveNoLine() {
+        launchBottomNav(isMoving = false, hideNavOnDrive = false)
+        val primary = androidx.compose.material3.lightColorScheme().primary
+        for (res in listOf(R.string.nav_trips, R.string.nav_exit)) {
+            val bar = barPixels(res)
+            val x = bar.cell.center.x.toInt()
+            val top = bar.cell.top.toInt()
+            for (dy in 0 until (3 * bar.density).toInt()) {
+                assertTrue("${label(res)}: row $dy must not carry the line", !sameColour(bar.image[x, top + dy], primary))
+            }
+        }
+    }
+
+    @Test
+    fun theSelectedItemHasNoPillBehindItsIcon() {
+        launchBottomNav(isMoving = false, hideNavOnDrive = false)
+        val surface = androidx.compose.material3.lightColorScheme().surface
+        val selected = barPixels(R.string.nav_live)
+        // 28 dp links und rechts der Mitte liegt im Bereich der M3-Pille (64 dp breit), aber ausserhalb des Symbols und des kurzen Textes "Live":
+        // von 4 dp (unter der Linie) bis 50 dp unter der Oberkante des Punktes darf dort kein einziger Bildpunkt von der Leistenfarbe abweichen.
+        val dx = (28 * selected.density).toInt()
+        val top = selected.cell.top.toInt()
+        for (side in listOf(-dx, dx)) {
+            for (dy in (4 * selected.density).toInt()..(50 * selected.density).toInt()) {
+                val pixel = selected.image[selected.cell.center.x.toInt() + side, top + dy]
+                assertTrue("pixel at dx=${side}px, dy=${dy}px is $pixel, not the bar colour $surface: a pill is drawn", sameColour(pixel, surface))
+            }
+        }
+    }
+
+    @Test
+    fun theHairlineAboveTheBarIsOutline() {
+        val outline = androidx.compose.material3.lightColorScheme().outline
+        launchBottomNav(isMoving = false, hideNavOnDrive = false)
+        val bar = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).captureToImage().toPixelMap()
+        assertTrue("the hairline above the bar is outline", sameColour(bar[bar.width / 2, 0], outline))
+    }
+
+    @Test
+    fun theHairlineAboveTheStatusRowIsOutline() {
+        val outline = androidx.compose.material3.lightColorScheme().outline
+        launchBottomNav(isMoving = true, hideNavOnDrive = true)
+        composeRule.waitForIdle()
+        val row = composeRule.onNodeWithTag(BOTTOM_AREA_TAG).captureToImage().toPixelMap()
+        assertTrue("the hairline above the status row is outline", sameColour(row[row.width / 2, 0], outline))
     }
 }

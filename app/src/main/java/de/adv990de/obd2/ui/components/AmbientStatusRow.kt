@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
@@ -58,7 +57,7 @@ import kotlinx.coroutines.delay
  * `null` statt zu werfen, s. dessen KDoc). Die Temperatur folgt der Einstellung "Imperiale
  * Einheiten" ([useImperial] -> °F) ueber dieselbe `convertUnit`-Konvention wie `SensorCard`
  * (s. [formatOutsideTemperature]). Aufbau exakt wie die `NavigationBar`, die diese Row ersetzt
- * (s. `BottomNav.kt`): `HorizontalDivider` darueber, 64dp hohe `surface`-Flaeche (die NavigationBar
+ * (s. `BottomNav.kt`): `AppHorizontalDivider` darueber, 64dp hohe `surface`-Flaeche (die NavigationBar
  * setzt `surface` dort ausdruecklich), `navigationBarsPadding()` VOR der Hoehe und damit ausserhalb
  * der Flaeche — der System-Inset-Streifen darunter zeigt bei beiden denselben Scaffold-Hintergrund.
  * So erzeugt der `AnimatedContent`-Wechsel weder einen Sprung in Hoehe/Inset-Handling noch einen
@@ -120,7 +119,7 @@ fun AmbientStatusRow(outsideTempC: Float?, useImperial: Boolean, followStatus: F
     val locale = LocalLocale.current.platformLocale
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider()
+        AppHorizontalDivider()
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
