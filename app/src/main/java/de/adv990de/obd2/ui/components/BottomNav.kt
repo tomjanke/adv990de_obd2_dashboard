@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +58,7 @@ import kotlinx.coroutines.launch
 
 private val navItems: List<Triple<Screen, ImageVector, Int>> = listOf(
     Triple(Screen.Dashboard, Icons.Default.Home,     R.string.nav_live),
-    Triple(Screen.TripsAndFaults, Icons.AutoMirrored.Filled.List, R.string.nav_trips),
+    Triple(Screen.TripsAndFaults, RouteIcon,                       R.string.nav_trips),
     Triple(Screen.Vehicle, AppIcons.TwoWheeler, R.string.nav_vehicle),
     Triple(Screen.Settings, AppIcons.MoreHoriz, R.string.nav_more),
 )
