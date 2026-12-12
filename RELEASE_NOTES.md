@@ -1,5 +1,21 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.56.0 (versionCode 196)
+
+**Changed: the look of the shared controls. Square shapes, hairlines in the outline colour, a line instead of a pill in the bottom bar, no check mark in a selected segment. Function, measurement and data are unchanged.**
+
+### What changes
+
+- **Square.** Chips, the "Entry" button, cards, menus, the snackbar, the bottom sheet and the date picker lose their rounded corners (one theme setting). Switches, icon buttons and badges stay round; the "Entry" button keeps its fill.
+- **Hairlines everywhere in the outline colour.** Top bars, the line above the bottom bar and above the status row, list dividers on all pages, chips, segments and dialogs use the stronger `outline` colour (1 dp). The quieter colour remains only the gap between the dashboard tiles (and the roadbook HUD frame until the dashboard redesign).
+- **Bottom bar.** The selected item is marked by a 3 dp line in the primary colour on top instead of a pill behind the icon; "Exit" never gets one. Height and colours of the bar and the status row are unchanged.
+- **Segments.** Selected and unselected segments differ by their fill only, no check mark any more (all segment rows: tabs' section switchers, the settings choices, the colour scheme picker, backup, follow direction). In the light default scheme the fill contrast is low (about 1.2 to 1), in the cockpit schemes at least 1.5 to 1.
+- **Dialogs.** All 16 dialogs are square with a 1 dp outline border, and a long text scrolls instead of being cut off (the session details already did).
+- **Unchanged:** all data, settings, recording and the backup package (format 1), no new permission, no new network use, no new setting or string, package ID and signing key (an update from 1.55.0 is possible), database v8. The dashboard arrangement is untouched (next redesign phase).
+- **Not verified:** covered by automated tests (JVM, and on the phone in portrait and landscape, shapes and lines read as pixels), but **not checked on a ride**. Whether the selected segment is easy enough to see without the check mark in sunlight, especially in the light default scheme, is for the project owner to judge. Bottom sheet, menus, snackbar and date picker only follow the new shapes and were not looked at one by one. The pictures in the READMEs and on the website still show the old look (round dialogs, the pill) until the dashboard redesign.
+
+---
+
 ## Version 1.55.0 (versionCode 195)
 
 **Changed: the settings page is reorganised into categories with a search, and the app now slides and fades between screens. No new setting, nothing is removed, no data changes.**
