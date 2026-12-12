@@ -2,7 +2,6 @@ package de.adv990de.obd2.ui.logbook
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.logbook.MaintenanceIntervalInput
@@ -48,7 +48,7 @@ internal fun MaintenanceIntervalDialog(
     val input = parseMaintenanceInterval(text)
     val invalid = input is MaintenanceIntervalInput.Invalid
     val km = (input as? MaintenanceIntervalInput.Valid)?.km ?: 0
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.logbook_interval_title, stringResource(type.labelRes()))) },
         text = {

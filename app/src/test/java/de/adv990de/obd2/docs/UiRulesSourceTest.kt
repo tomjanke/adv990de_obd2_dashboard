@@ -49,8 +49,9 @@ class UiRulesSourceTest {
     fun `the guard itself finds the known window components`() {
         val files = mainSources.filter { windowComponents.containsMatchIn(it.readText().substringBefore("@Preview")) }.map { it.name }
 
-        assertTrue("BottomNav (AlertDialog) gefunden: $files", "BottomNav.kt" in files)
-        assertTrue("ConfirmDeleteDialog gefunden: $files", "ConfirmDeleteDialog.kt" in files)
+        // Seit Phase 2 oeffnet nur noch AppAlertDialog.kt einen AlertDialog; alle Dialoge der App gehen durch ihn (DialogSourceTest) und er setzt die 56-dp-Regel selbst.
+        assertTrue("AppAlertDialog (AlertDialog) gefunden: $files", "AppAlertDialog.kt" in files)
+        assertTrue("kein Aufrufer ruft AlertDialog( noch selbst: $files", "BottomNav.kt" !in files && "ConfirmDeleteDialog.kt" !in files)
         assertTrue("SlotComponents (ModalBottomSheet) gefunden: $files", "SlotComponents.kt" in files)
     }
 

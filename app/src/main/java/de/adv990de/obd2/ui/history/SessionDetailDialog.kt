@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.db.entity.SessionEntity
 import de.adv990de.obd2.data.MinMax
@@ -79,9 +79,11 @@ internal fun SessionDetailDialog(
     // Activity) und nicht im Slot des Dialogs: dort waere es das Fenster des Dialogs selbst, dessen Groesse von dieser Breite abhaengt.
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val contentMinWidth = detailContentMinWidth(windowWidth)
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Der Inhalt scrollt selbst (unten): kein zweites, verschachteltes Scrollen.
+        scrollableText = false,
         // Der Beginn der Fahrt ist der Titel: er sagt, welche Fahrt es ist, und steht auch bei wenig Hoehe fest sichtbar.
         title = { Text(formatDateTime(session.startTime)) },
         text = {

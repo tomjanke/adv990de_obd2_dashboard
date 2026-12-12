@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLocale
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.map.MapInfo
 import de.adv990de.obd2.map.MapRefresh
@@ -179,7 +179,7 @@ private fun RefreshStatus(refresh: MapRefresh) {
 /** Die Rueckfrage: Daten aus dem Netz, nur im WLAN; die jetzige Karte bleibt, bis die neue fertig ist. Beide Knoepfe mindestens 56 dp (eigenes Fenster). */
 @Composable
 internal fun UpdateMapDialog(size: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.map_update_dialog_title)) },
         text = { Text(stringResource(R.string.map_update_dialog_text, size)) },
@@ -199,7 +199,7 @@ internal fun UpdateMapDialog(size: String, onConfirm: () -> Unit, onDismiss: () 
 /** Die Rückfrage zum Laden einer Karte bei ausgeschaltetem „Karten laden“: was an Protomaps geht, nur WLAN. Beide Knöpfe mindestens 56 dp (eigenes Fenster). */
 @Composable
 internal fun LoadMapDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.map_load_dialog_title)) },
         text = { Text(stringResource(R.string.map_load_dialog_text)) },

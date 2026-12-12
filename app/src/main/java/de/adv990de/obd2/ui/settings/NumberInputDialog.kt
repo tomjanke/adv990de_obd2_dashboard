@@ -2,7 +2,6 @@ package de.adv990de.obd2.ui.settings
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.theme.ProvideMinTouchTarget
 
@@ -62,7 +62,7 @@ internal fun NumberInputDialog(
     var text by rememberSaveable { mutableStateOf(initialText) }
     val current = status(text)
     val invalid = current is InputStatus.Invalid
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

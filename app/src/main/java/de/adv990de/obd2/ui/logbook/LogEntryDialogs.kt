@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.logbook.FormField
 import de.adv990de.obd2.logbook.LogEntry
@@ -101,7 +101,7 @@ internal fun DateField(date: LocalDate, today: LocalDate, error: String?, locale
 @Composable
 internal fun WarningsDialog(warnings: List<LogIssue.Warning>, onConfirm: () -> Unit, onCheck: () -> Unit) {
     val locale = LocalLocale.current.platformLocale
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onCheck,
         title = { Text(stringResource(R.string.logbook_warning_title)) },
         text = {
@@ -146,7 +146,7 @@ private fun warningText(warning: LogIssue.Warning, locale: Locale): String = whe
 /** "Tankanzeige zuruecksetzen?" nach einer neuen vollen Tankung von heute. */
 @Composable
 internal fun GaugeDialog(onYes: () -> Unit, onNo: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onNo,
         title = { Text(stringResource(R.string.logbook_gauge_title)) },
         text = { Text(stringResource(R.string.logbook_gauge_message)) },
@@ -170,7 +170,7 @@ internal fun GaugeDialog(onYes: () -> Unit, onNo: () -> Unit) {
 @Composable
 internal fun GaugeCreditDialog(amountMl: Int, km: Int, onYes: () -> Unit, onNo: () -> Unit) {
     val locale = LocalLocale.current.platformLocale
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onNo,
         title = { Text(stringResource(R.string.logbook_gauge_credit_title)) },
         text = { Text(stringResource(R.string.logbook_gauge_credit_message, formatLiters(amountMl, locale), km)) },

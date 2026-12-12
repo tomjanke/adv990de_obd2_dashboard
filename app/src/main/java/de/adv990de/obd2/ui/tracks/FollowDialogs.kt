@@ -1,7 +1,6 @@
 package de.adv990de.obd2.ui.tracks
 
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.track.FollowInfo
 import de.adv990de.obd2.ui.theme.PreviewTheme
@@ -27,7 +27,7 @@ internal const val FOLLOW_RECORDING_OK_TEST_TAG = "follow_recording_ok"
  */
 @Composable
 internal fun FollowMenuDialog(info: FollowInfo, onOpenMap: () -> Unit, onStop: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(if (info.name != null) stringResource(R.string.follow_menu_title, info.name) else stringResource(R.string.follow_menu_title_unnamed))
@@ -48,7 +48,7 @@ internal fun FollowMenuDialog(info: FollowInfo, onOpenMap: () -> Unit, onStop: (
 /** Es wird schon einem anderen Track gefolgt: erst nach der Bestaetigung wechselt die Sitzung. [current] ist der Name des laufenden Tracks. */
 @Composable
 internal fun FollowReplaceDialog(current: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.track_follow_replace_title)) },
         text = { Text(stringResource(R.string.track_follow_replace_text, current ?: stringResource(R.string.follow_menu_title_unnamed))) },
@@ -68,7 +68,7 @@ internal fun FollowReplaceDialog(current: String?, onConfirm: () -> Unit, onDism
 /** Eine Aufzeichnung laeuft: dann laesst sich kein Track nachfahren (Aufzeichnen und Nachfahren laufen nicht zugleich). */
 @Composable
 internal fun FollowRecordingDialog(onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.track_follow_recording_title)) },
         text = { Text(stringResource(R.string.track_follow_recording_text)) },

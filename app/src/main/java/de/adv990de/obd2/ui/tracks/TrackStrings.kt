@@ -4,7 +4,6 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.permission.LocationPermissionState
 import de.adv990de.obd2.ui.theme.ProvideMinTouchTarget
@@ -71,7 +71,7 @@ internal fun rememberStartRecording(vm: TracksViewModel, permission: LocationPer
 /** Die Rueckfrage vor dem Beenden einer Aufzeichnung (ein versehentlicher Tipp mit Handschuhen soll sie nicht beenden). Ein Dialog, kein Bottom Sheet. */
 @Composable
 internal fun StopRecordingDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tracks_stop_title)) },
         text = { Text(stringResource(R.string.tracks_stop_text)) },
