@@ -18,7 +18,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -29,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.components.SectionLabel
 import de.adv990de.obd2.ui.navigation.rememberClosePage
@@ -56,7 +56,7 @@ internal fun readLicenseAsset(context: Context, assetName: String): String? =
 fun LicensesScreen(navController: NavController) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(stringResource(R.string.licenses_title)) },
                 navigationIcon = {
                     IconButton(onClick = rememberClosePage(navController)) {

@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.UiText
 import de.adv990de.obd2.ui.navigation.PAGE_SLIDE_MS
@@ -159,7 +159,7 @@ internal fun SettingsHostContent(
             if (search.active) {
                 SettingsSearchTopBar(query = search.query, onQueryChange = search.onQueryChange, onClose = search.onClose)
             } else {
-                TopAppBar(
+                AppTopBar(
                     title = { Text(stringResource(if (detailOnly) selected.titleRes else R.string.settings_title)) },
                     navigationIcon = {
                         if (detailOnly) {

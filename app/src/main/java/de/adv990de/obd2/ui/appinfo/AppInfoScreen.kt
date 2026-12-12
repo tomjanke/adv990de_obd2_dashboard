@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import androidx.navigation.NavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.crash.CrashReportingStatus
 import de.adv990de.obd2.ui.components.AppIcons
 import de.adv990de.obd2.ui.navigation.openSubPage
@@ -93,7 +93,7 @@ fun AppInfoScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(stringResource(R.string.app_info_title)) },
                 navigationIcon = {
                     IconButton(onClick = rememberClosePage(navController)) {

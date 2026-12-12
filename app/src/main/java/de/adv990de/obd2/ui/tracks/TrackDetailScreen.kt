@@ -32,7 +32,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.map.MapTiles
 import de.adv990de.obd2.map.TrackMapState
@@ -182,7 +182,7 @@ internal fun TrackDetailContent(
     val canExport = state is TrackDetailState.Ready && state.bounds != null
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 // Eine Zeile mit Auslassungspunkten; ohne `softWrap = false` bricht Compose an einer Leerstelle um und zeigt nur das erste Stueck, ohne Hinweis.
                 title = { Text(title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {

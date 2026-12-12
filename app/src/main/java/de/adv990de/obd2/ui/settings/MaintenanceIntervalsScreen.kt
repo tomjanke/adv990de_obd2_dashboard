@@ -18,7 +18,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.logbook.MAINTENANCE_TYPES
@@ -59,7 +59,7 @@ internal fun MaintenanceIntervalsScreen(navController: NavController, vm: Mainte
     val intervals by vm.intervals.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(stringResource(R.string.settings_maintenance_title)) },
                 navigationIcon = {
                     IconButton(onClick = rememberClosePage(navController), modifier = Modifier.heightIn(min = SettingsRowMinHeight)) {

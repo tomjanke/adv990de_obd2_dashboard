@@ -10,7 +10,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.components.LiveValueText
 import de.adv990de.obd2.ui.theme.asLiveValue
@@ -44,7 +44,7 @@ fun VehicleInfoScreen(
     LaunchedEffect(isConnected) { vm.load() }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.vehicle_info_title)) }) },
+        topBar = { AppTopBar(title = { Text(stringResource(R.string.vehicle_info_title)) }) },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             header()

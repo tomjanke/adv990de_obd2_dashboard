@@ -42,7 +42,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.track.RecordingState
 import de.adv990de.obd2.track.TRACK_NAME_MAX
@@ -174,7 +174,7 @@ fun TracksScreen(navController: NavController, header: @Composable () -> Unit = 
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(stringResource(R.string.tracks_title)) },
                 actions = {
                     // Abkuerzung auf die Seite „Daten sichern und wiederherstellen“ im Modus Importieren, der Dateidialog oeffnet sich dort gleich: immer moeglich, auch ohne Tracks.

@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.logbook.FluidReport
 import de.adv990de.obd2.logbook.FuelReport
@@ -79,7 +79,7 @@ internal fun LogbookStatsScreen(navController: NavController, vm: LogbookStatsVi
     val title = vm.type?.let { stringResource(it.statsTitleRes()) }.orEmpty()
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = closePage, modifier = Modifier.heightIn(min = TouchMinHeight)) {
