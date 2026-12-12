@@ -33,9 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import de.adv990de.obd2.ui.components.AppSegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -317,12 +316,12 @@ private fun DirectionChoice(direction: FollowDirection, onDirection: (FollowDire
             Triple(FollowDirection.REVERSE, R.string.track_follow_dir_reverse, FOLLOW_DIRECTION_REVERSE_TEST_TAG),
         )
         options.forEachIndexed { index, (value, label, tag) ->
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = direction == value,
                 onClick = { onDirection(value) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                index = index,
+                count = options.size,
                 modifier = Modifier.heightIn(min = 56.dp).testTag(tag),
-                icon = {},
             ) {
                 Text(
                     stringResource(label),

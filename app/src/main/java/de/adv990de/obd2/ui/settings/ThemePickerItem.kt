@@ -13,9 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import de.adv990de.obd2.ui.components.AppSegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -64,12 +63,12 @@ internal fun ThemePickerItem(
         )
         Spacer(modifier = Modifier.height(8.dp))
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = !isColorTheme,
                 onClick = { onThemeChange(AppPreferences.THEME_SYSTEM) },
-                shape = SegmentedButtonDefaults.itemShape(0, 4),
+                index = 0,
+                count = 4,
                 modifier = Modifier.heightIn(min = SegmentedButtonMinHeight),
-                icon = {},
                 label = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.width(16.dp).height(3.dp).background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(1.dp)))
@@ -77,12 +76,12 @@ internal fun ThemePickerItem(
                     }
                 }
             )
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = theme == AppPreferences.THEME_BLUE,
                 onClick = { onThemeChange(AppPreferences.THEME_BLUE) },
-                shape = SegmentedButtonDefaults.itemShape(1, 4),
+                index = 1,
+                count = 4,
                 modifier = Modifier.heightIn(min = SegmentedButtonMinHeight),
-                icon = {},
                 label = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.width(16.dp).height(3.dp).background(blueColorScheme.primary, RoundedCornerShape(1.dp)))
@@ -90,12 +89,12 @@ internal fun ThemePickerItem(
                     }
                 }
             )
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = theme == AppPreferences.THEME_AMBER,
                 onClick = { onThemeChange(AppPreferences.THEME_AMBER) },
-                shape = SegmentedButtonDefaults.itemShape(2, 4),
+                index = 2,
+                count = 4,
                 modifier = Modifier.heightIn(min = SegmentedButtonMinHeight),
-                icon = {},
                 label = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.width(16.dp).height(3.dp).background(amberColorScheme.primary, RoundedCornerShape(1.dp)))
@@ -103,12 +102,12 @@ internal fun ThemePickerItem(
                     }
                 }
             )
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = theme == AppPreferences.THEME_GREEN,
                 onClick = { onThemeChange(AppPreferences.THEME_GREEN) },
-                shape = SegmentedButtonDefaults.itemShape(3, 4),
+                index = 3,
+                count = 4,
                 modifier = Modifier.heightIn(min = SegmentedButtonMinHeight),
-                icon = {},
                 label = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.width(16.dp).height(3.dp).background(greenColorScheme.primary, RoundedCornerShape(1.dp)))
@@ -145,12 +144,12 @@ internal fun ThemePickerItem(
             Spacer(modifier = Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 brightnessOptions.forEachIndexed { index, option ->
-                    SegmentedButton(
+                    AppSegmentedButton(
                         selected = theme == option,
                         onClick = { onThemeChange(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index, brightnessOptions.size),
+                        index = index,
+                        count = brightnessOptions.size,
                         modifier = Modifier.heightIn(min = SegmentedButtonMinHeight),
-                        icon = {},
                         label = { Text(brightnessLabels[index]) }
                     )
                 }

@@ -14,12 +14,12 @@ import androidx.compose.ui.unit.dp
  * Material3 1.5.0 verlangt fuer `Shapes` eine `CornerBasedShape` (`RectangleShape` ist keine): Ecken mit 0 dp sind
  * pixelgleich eckig und das, was `Shapes` annimmt (Ruling im Plan-Ledger, Task 1).
  */
-private val SQUARE = RoundedCornerShape(0.dp)
+val SquareCorners = RoundedCornerShape(0.dp)
 
 val CockpitShapes: Shapes = Shapes(
-    extraSmall = SQUARE,
-    small = SQUARE,
-    medium = SQUARE,
-    large = SQUARE,
-    extraLarge = SQUARE,
+    extraSmall = SquareCorners,
+    small = SquareCorners,
+    medium = SquareCorners,
+    large = SquareCorners,
+    extraLarge = SquareCorners,
 )

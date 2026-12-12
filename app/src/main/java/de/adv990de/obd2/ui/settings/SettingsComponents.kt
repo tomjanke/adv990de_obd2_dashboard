@@ -17,9 +17,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import de.adv990de.obd2.ui.components.AppSegmentedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -121,15 +120,15 @@ internal fun ChoiceSetting(
                     optionDescriptionPlural != null -> pluralStringResource(optionDescriptionPlural, option, option)
                     else -> null
                 }
-                SegmentedButton(
+                AppSegmentedButton(
                     selected = option == selected,
                     onClick = { onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    index = index,
+                    count = options.size,
                     contentPadding = ChoiceSegmentContentPadding,
                     // The min height has to sit on EACH segment: a min height on the row only makes
                     // the row taller, the buttons keep their 40 dp M3 default (ChoiceSettingTest).
                     modifier = Modifier.heightIn(min = SegmentedButtonMinHeight),
-                    icon = {},
                     label = {
                         Text(
                             label,

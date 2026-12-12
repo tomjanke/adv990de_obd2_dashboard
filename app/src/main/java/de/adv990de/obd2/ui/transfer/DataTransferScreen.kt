@@ -27,9 +27,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import de.adv990de.obd2.ui.components.AppSegmentedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -246,10 +245,11 @@ internal fun TransferModeSwitch(mode: TransferMode, onSelect: (TransferMode) -> 
     val modes = TransferMode.entries
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         modes.forEachIndexed { index, item ->
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = item == mode,
                 onClick = { onSelect(item) },
-                shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                index = index,
+                count = modes.size,
                 modifier = Modifier.heightIn(min = ControlMinHeight).testTag(if (item == TransferMode.EXPORT) TRANSFER_MODE_EXPORT_TEST_TAG else TRANSFER_MODE_IMPORT_TEST_TAG),
             ) {
                 Text(stringResource(if (item == TransferMode.EXPORT) R.string.transfer_mode_export else R.string.transfer_mode_import))
@@ -312,17 +312,19 @@ internal fun DataTransferExportContent(state: ExportUi, actions: ExportActions, 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionLabel(stringResource(R.string.transfer_format_label), modifier = Modifier.padding(horizontal = 16.dp))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = state.format == ExportFormat.PACKAGE,
                 onClick = { actions.onFormat(ExportFormat.PACKAGE) },
-                shape = SegmentedButtonDefaults.itemShape(0, 2),
+                index = 0,
+                count = 2,
                 modifier = Modifier.heightIn(min = ControlMinHeight).testTag(TRANSFER_FORMAT_PACKAGE_TEST_TAG),
             ) { Text(stringResource(R.string.transfer_format_package)) }
-            SegmentedButton(
+            AppSegmentedButton(
                 selected = state.format == ExportFormat.CSV,
                 onClick = { actions.onFormat(ExportFormat.CSV) },
                 enabled = state.csvAllowed,
-                shape = SegmentedButtonDefaults.itemShape(1, 2),
+                index = 1,
+                count = 2,
                 modifier = Modifier.heightIn(min = ControlMinHeight).testTag(TRANSFER_FORMAT_CSV_TEST_TAG),
             ) { Text(stringResource(R.string.transfer_format_csv)) }
         }
