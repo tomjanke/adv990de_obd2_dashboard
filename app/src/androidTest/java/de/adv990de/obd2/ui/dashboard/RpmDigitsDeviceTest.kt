@@ -158,7 +158,11 @@ class RpmDigitsDeviceTest {
         assertTrue("strip above the window: ${color(bar, 2, 1)}", near(scheme.primary, color(bar, 2, 1)))
         assertTrue("strip below the window: ${color(bar, 2, bar.height - 2)}", near(scheme.primary, color(bar, 2, bar.height - 2)))
         // Right of the window the lit segments go on in the middle of the bar.
-        assertTrue("lit segment right of the window: ${color(bar, plate.right + 4, bar.height / 2)}", near(scheme.primary, color(bar, plate.right + 4, bar.height / 2)))
+        // (Probe over a few pixels: since phase 5 the band is narrower, a single point right of the window can fall into the gap between two segments.)
+        assertTrue(
+            "lit segment right of the window: ${color(bar, plate.right + 4, bar.height / 2)}",
+            (plate.right + 4..plate.right + 4 + (12 * density).toInt()).any { near(scheme.primary, color(bar, it, bar.height / 2)) },
+        )
     }
 
     @Test

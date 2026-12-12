@@ -210,6 +210,7 @@ fun DashboardScreen(
                 isLive = isLive,
                 alertsEnabled = rpmAlertsEnabled(isLive, demoRpm),
                 digitsEnabled = rpmDigitsEnabled(isLive, demoRpm),
+                isLandscape = isLandscape,
                 trailingContent = {
                     RecordingButton(
                         recording,

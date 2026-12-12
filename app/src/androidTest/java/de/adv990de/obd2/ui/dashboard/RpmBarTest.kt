@@ -287,11 +287,11 @@ class RpmBarTest {
     )
 
     @Test
-    fun rpmBarRow_staysExactly78DpHigh() {
+    fun rpmBarHeader_staysExactly88DpHigh() {
         showGeometryBar()
 
         val height = composeRule.onNodeWithTag(rpmBarRootTag).fetchSemanticsNode().size.height
-        org.junit.Assert.assertEquals("Zeilenhoehe $height px", 78 * density, height.toFloat(), 1.5f)
+        org.junit.Assert.assertEquals("Kopfhoehe $height px", 88 * density, height.toFloat(), 1.5f)
     }
 
     @Test
@@ -311,19 +311,14 @@ class RpmBarTest {
     }
 
     @Test
-    fun oilRow_adds_up_toTheColumn_segments_gap_row_is_62dp() {
+    fun theOilLine_standsTwelveDpBelowTheBand_andIsTheGearBoxsBottomEdge() {
         showGeometryBar()
 
         val segments = rpmSegments().fetchSemanticsNode().boundsInRoot
         val strip = oilStrip().fetchSemanticsNode().boundsInRoot
-        // Nutzerwunsch 2026-10-15 („Abstand zwischen RPM-Bar und Oeltemperaturbalken etwas groesser, z. B. 2“): Streifen und Kanne stehen unten buendig in der
-        // 20-dp-Zeile statt mittig — Luecke 2 dp + (20 dp Zeile - 16 dp Streifen) = 6 dp zwischen Segmenten und Streifen (vorher mittig: 2 + 2 = 4 dp);
-        // der Streifen endet an der Unterkante der Spalte, die Segmente bleiben 40 dp hoch.
-        org.junit.Assert.assertEquals("Abstand Segmente -> Streifen", 6 * density, strip.top - segments.bottom, 1.5f)
-        org.junit.Assert.assertEquals(
-            "Segmente + Luecke + Oel-Zeile = 40 + 2 + 20 dp, der Streifen schliesst die Spalte unten ab",
-            62 * density, strip.bottom - segments.top, 1.5f,
-        )
+        // Phase 5: die Linie liegt 12 dp unter dem Band (y 48 -> y 60) und ist 16 dp hoch; Band-Oberkante bis Linien-Unterkante = 40 + 12 + 16 = 68 dp = Hoehe des Gangkastens.
+        org.junit.Assert.assertEquals("Abstand Band -> Streifen", 12 * density, strip.top - segments.bottom, 1.5f)
+        org.junit.Assert.assertEquals("Band + Luecke + Linie = 68 dp", 68 * density, strip.bottom - segments.top, 1.5f)
     }
 
     @Test
@@ -359,23 +354,22 @@ class RpmBarTest {
     }
 
     @Test
-    fun theOilCan_boxStarts11dpFromTheEdge_soItsVisibleEdgeSitsAt12dpLikeThePump() {
+    fun theOilCan_boxStarts11dpFromTheEdge_soItsVisibleEdgeSitsAt12dp() {
         showGeometryBar()
 
-        // 8 dp Zeilenrand der Tankzeile + 4 dp Eigenrand des Material-Symbols = 12 dp sichtbar; die Kanne hat 1 dp Eigenrand -> 11 dp.
-        // Dass die SICHTBAREN Kanten wirklich gleich liegen, misst DashboardLeftEdgeAlignmentDeviceTest gegen die echte Tankzeile.
+        // Die sichtbare Kante soll 12 dp vom Rand liegen; die Kanne hat 1 dp Eigenrand -> die Box beginnt bei 11 dp (LINE_START_PADDING).
         val left = composeRule.onNodeWithTag(OIL_BAR_ICON_TEST_TAG).fetchSemanticsNode().boundsInRoot.left
         org.junit.Assert.assertEquals("Kanne beginnt 11 dp vom Rand: $left px", 11 * density, left, 1.5f)
     }
 
     @Test
-    fun theGearBox_keepsItsRightMargin_8dp() {
+    fun theGearBox_standsBeforeTheTwoStatusCells_133dpFromTheRightEdge_inLandscape() {
         showGeometryBar()
 
         val root = composeRule.onNodeWithTag(rpmBarRootTag).fetchSemanticsNode().boundsInRoot
         val gearBox = composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.dashboard_gear_desc, 3))
             .fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertEquals("rechts bleiben 8 dp Rand", 8 * density, root.right - gearBox.right, 1.5f)
+        org.junit.Assert.assertEquals("rechts bleiben 133 dp (21 + zwei Zellen)", 133 * density, root.right - gearBox.right, 1.5f)
     }
 
     // ── Der Timer als fortlaufender Farbwechsel des Streifens (Nutzerwunsch 2026-10-16) ──

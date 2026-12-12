@@ -2,6 +2,7 @@ package de.adv990de.obd2.ui.dashboard
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,8 +39,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.LiveValueText
 import de.adv990de.obd2.ui.components.SEGMENT_GAP
 import de.adv990de.obd2.ui.components.segmentWidthPx
@@ -55,6 +59,40 @@ private const val RPM_BAR_MAX = 10_000f
 
 /** Eine Stufe der Segmentanzeige. 200 rpm ergeben 50 Segmente ueber die volle Breite. */
 private const val RPM_SEGMENT = 200f
+
+/** Test-only selectors: der Gangkasten und die Linie mit Oel (und Tank) unter dem Band. */
+internal const val GEAR_BOX_TEST_TAG = "gear_box"
+internal const val GAUGE_LINE_TEST_TAG = "gauge_line"
+
+// ── Masse des Kopfes (Phase 5, Entwurf „Eine Linie“; Spec 2026-12-12-dashboard-phase5-design.md) ──
+
+/** Hoehe des Kopfes mit der 1-dp-Haarlinie unten: 87 dp Inhalt + 1 dp. */
+internal val HEADER_HEIGHT = 88.dp
+internal val HEADER_TOP_PADDING = 8.dp
+internal val HEADER_BOTTOM_PADDING = 11.dp
+/** Das Drehzahlband (y 8 bis 48). */
+internal val RPM_BAND_HEIGHT = 40.dp
+internal val BAND_TO_LINE_GAP = 12.dp
+/** Die Linie mit Oel (und Tank) unter dem Band (y 60 bis 76): 16 dp hohe Balken. */
+internal val GAUGE_LINE_HEIGHT = 16.dp
+internal val GEAR_BOX_WIDTH = 40.dp
+/** Vom Oberrand des Bandes bis zur Unterkante der Linie: 40 + 12 + 16. */
+internal val GEAR_BOX_HEIGHT = 68.dp
+/** Linker Rand der Linie: die Oelkanne beginnt 11 dp vom Rand, ihre Zeichnung 1 dp weiter (sichtbare Kante bei 12 dp). */
+internal val LINE_START_PADDING = 11.dp
+/** Luecke zwischen der Oel- und der Tank-Haelfte der Linie. */
+internal val LINE_HALVES_GAP = 28.dp
+
+/**
+ * Die rechten Raender der Teile des Kopfes (Abstand zum rechten Rand): alles haengt am rechten Rand, die Breite des Bandes ergibt sich daraus. **Querformat (997 dp):** Statuszellen 21 dp vom Rand (ausserhalb der
+ * Display-Rundung), Gangkasten 133 dp (= 21 + 112), Band und Linie enden 181 dp (= 133 + 40 + 8) vom Rand. **Hochformat (448 dp):** Gangkasten 8 dp vom Rand, die Zellen direkt links davon (48 dp), das Band endet 176 dp
+ * (= 48 + 112 + 16) vom Rand, die Linie 56 dp (= 8 + 40 + 8), also unter den Zellen. [cellsTop]: Oberkante der Zellen (quer 12 dp, Symbolmitte y 40; hoch 0 dp, Symbolmitte y 28).
+ */
+internal data class HeaderInsets(val cellsEnd: Dp, val cellsTop: Dp, val gearEnd: Dp, val bandEnd: Dp, val lineEnd: Dp)
+
+internal fun headerInsets(isLandscape: Boolean): HeaderInsets =
+    if (isLandscape) HeaderInsets(cellsEnd = 21.dp, cellsTop = 12.dp, gearEnd = 133.dp, bandEnd = 181.dp, lineEnd = 181.dp)
+    else HeaderInsets(cellsEnd = 48.dp, cellsTop = 0.dp, gearEnd = 8.dp, bandEnd = 176.dp, lineEnd = 56.dp)
 
 @Composable
 internal fun RpmBar(
@@ -86,6 +124,9 @@ internal fun RpmBar(
     /** Fahrzeug steht und Motor laeuft: die Gang-Box zeigt ein gruenes "N" statt eines Gangs
      *  (s. [gearBoxContent] fuer die Praezedenz). Position wie [oilBarColor] aus Lint-Gruenden. */
     isNeutral: Boolean = false,
+    /** Quer- oder Hochformat: bestimmt, wo die Statuszellen stehen (s. [headerInsets]). Standard Querformat. */
+    isLandscape: Boolean = true,
+    /** Die Statuszellen (Track, dann Bluetooth), je 56 × 56 dp; sie stehen rechts im Kopf. */
     trailingContent: @Composable (() -> Unit)? = null
 ) {
     val blinkPeriodMs: Long = rpmBlinkPeriodMs(rpm, threshold, alertsEnabled)
@@ -124,33 +165,33 @@ internal fun RpmBar(
     val digitsPlateColor = MaterialTheme.colorScheme.background
     val digitsTextColor = MaterialTheme.colorScheme.onSurface
 
-    Row(
-        modifier = modifier
-            // 78dp (zuvor 72dp): die Gang-Box daneben braucht seit 2026-09-24 (User-Wunsch,
-            // Ganganzeige == ValueTileStyle) eine Innenhoehe von mind. 61,36dp
-            // (ValueTileStyle.lineHeight bei fixiertem fontScale=1f) statt der zuvor 56dp.
-            .height(78.dp)
-            // Links kein Rand (Nutzerwunsch 2026-10-15): die Segmente stehen buendig am Bildschirmrand wie die Kachel. Rechts bleiben 8 dp
-            // (dort stehen Gang-Box und Bluetooth-Symbol, kein Balken), oben und unten ebenfalls.
-            .padding(end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Column statt einzelnem Box: die RPM-Segmente (80% Hoehenanteil) und darunter die
-        // Oel-Temperatur-Leiste (20%) teilen sich das `weight(1f)`-Feld links neben der
-        // unveraenderten Gang-Box (Plan: <intern>/superpowers/archive/plans/2026-09-27-oil-temperature-bar.md).
-        // Dazwischen 2dp Luecke, in der der Hintergrund durchscheint: ohne sie verschmelzen
-        // Segmente und Leiste zu einer Flaeche, sobald beide gleich gefaerbt sind — grau auf grau
-        // ohne Verbindung, rot auf rot bei kaltem Motor im Schaltblitz-Bereich.
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            // Der Segmentbalken war ein nacktes Canvas — fuer TalkBack unsichtbar (UID-13). Die Beschreibung nennt die Drehzahl
-            // auf 100 gerundet, damit der Screenreader bei der 20-Hz-Demo-Bewegung nicht bei jedem Schritt spricht; ohne
-            // Verbindung gibt es keine Drehzahl, die man ansagen koennte.
-            val rpmDescription = if (isLive) {
-                stringResource(R.string.dashboard_rpm_bar_desc, rpmForSpeech(rpm))
-            } else {
-                stringResource(R.string.dashboard_rpm_bar_unavailable_desc)
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = rpmDescription }) {
+    val insets = headerInsets(isLandscape)
+    val rpmDescription = if (isLive) {
+        stringResource(R.string.dashboard_rpm_bar_desc, rpmForSpeech(rpm))
+    } else {
+        stringResource(R.string.dashboard_rpm_bar_unavailable_desc)
+    }
+    val gearBox = gearBoxContent(gear, isNeutral, isLive)
+    val gearDescription = when (gearBox) {
+        GearBoxContent.Neutral -> stringResource(R.string.dashboard_gear_neutral_desc)
+        is GearBoxContent.Engaged -> stringResource(R.string.dashboard_gear_desc, gearBox.gear)
+        GearBoxContent.Unknown -> stringResource(R.string.dashboard_gear_unknown_desc)
+    }
+
+    // Der Kopf (Phase 5, Entwurf „Eine Linie“): eine Box, deren Teile **rechts verankert** sind ([headerInsets]) — die absoluten Masse der Spec gelten nur fuer 997 dp quer und 448 dp hoch, auf anderen
+    // Breiten waechst das Band mit. Unten eine 1-dp-Haarlinie in `outline`.
+    Column(modifier = modifier.fillMaxWidth().height(HEADER_HEIGHT)) {
+        Box(modifier = Modifier.fillMaxWidth().height(HEADER_HEIGHT - 1.dp)) {
+            // Das Band: 50 Segmente à 200 rpm, buendig am linken Rand (Nutzerwunsch 2026-10-15), 40 dp hoch ab y 8. Der Segmentbalken war ein nacktes Canvas — fuer TalkBack unsichtbar (UID-13); die Beschreibung nennt
+            // die Drehzahl auf 100 gerundet, damit der Screenreader bei der 20-Hz-Demo-Bewegung nicht bei jedem Schritt spricht; ohne Verbindung gibt es keine Drehzahl, die man ansagen koennte.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .padding(top = HEADER_TOP_PADDING, end = insets.bandEnd)
+                    .height(RPM_BAND_HEIGHT)
+                    .semantics { contentDescription = rpmDescription },
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -188,15 +229,16 @@ internal fun RpmBar(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            // Oel-Zeile (Nutzerwunsch 2026-10-15): die Oelkanne direkt vor dem Streifen, analog zum Tankstellen-Symbol der Tankzeile; der Streifen ist
-            // so hoch wie der Tankbalken (16 dp). Die Segmente nehmen den Rest der Spalte (62 - 2 - 20 = 40 dp, vorher 48), die Zeilenhoehe von
-            // 78 dp und die Gang-Box bleiben. Das Symbol ist neutral (onSurfaceVariant), nur der Streifen traegt die Farbe.
-            // Kanne und Streifen stehen unten buendig in der Zeile (Nutzerwunsch 2026-10-15: mehr Abstand zu den Segmenten): sichtbare Luecke
-            // 2 dp Spacer + (OIL_ROW_HEIGHT - OIL_BAR_HEIGHT) = 6 dp statt 4 dp bei zentrierter Anordnung — ohne die Segmente niedriger zu machen.
+            // Die eine Linie unter dem Band (y 60 bis 76, 16 dp hohe Balken): die Oelkanne vor dem Streifen (die Zeichnung beginnt 1 dp im Kasten: sichtbare Kante bei 12 dp). Der Streifen
+            // nimmt die ganze Linie (die Tankanzeige kommt als zweite Haelfte dazu). Das Symbol ist neutral (onSurfaceVariant), nur der Streifen traegt die Farbe.
             Row(
-                modifier = Modifier.fillMaxWidth().height(OIL_ROW_HEIGHT).padding(start = OIL_ROW_START_PADDING),
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .padding(start = LINE_START_PADDING, end = insets.lineEnd, top = HEADER_TOP_PADDING + RPM_BAND_HEIGHT + BAND_TO_LINE_GAP)
+                    .height(GAUGE_LINE_HEIGHT)
+                    .testTag(GAUGE_LINE_TEST_TAG),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_oil_can),
@@ -212,47 +254,46 @@ internal fun RpmBar(
                     modifier = Modifier.weight(1f).height(OIL_BAR_HEIGHT).testTag(OIL_BAR_STRIP_TEST_TAG),
                 )
             }
-        }
-        val gearBox = gearBoxContent(gear, isNeutral, isLive)
-        val gearDescription = when (gearBox) {
-            GearBoxContent.Neutral -> stringResource(R.string.dashboard_gear_neutral_desc)
-            is GearBoxContent.Engaged -> stringResource(R.string.dashboard_gear_desc, gearBox.gear)
-            GearBoxContent.Unknown -> stringResource(R.string.dashboard_gear_unknown_desc)
-        }
-        Box(
-            modifier = Modifier
-                .padding(start = 8.dp)
-                // 40dp (zuvor 32dp): ValueTileStyle.fontSize (53,1sp bei fixiertem fontScale=1f)
-                // ist breiter als die vorherige, auf 46sp zugeschnittene Box erlaubte.
-                .width(40.dp)
-                .fillMaxHeight()
-                .semantics { contentDescription = gearDescription },
-            contentAlignment = Alignment.Center,
-        ) {
-            // Diese Ziffer lebt in einer fest dimensionierten 32dp-Box (s. GearIndicatorStyle-KDoc)
-            // — mit dem System-Schriftskalierungsfaktor mitzuwachsen wuerde sie darin abschneiden.
-            // fontScale hier lokal auf 1f zu fixieren betrifft nur diese eine Ziffer, nicht den Rest
-            // der App; der contentDescription oben bleibt unveraendert lesbar (TalkBack liest Text,
-            // nicht Pixelgroesse).
-            val fixedScaleDensity = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(fixedScaleDensity.density, fontScale = 1f)) {
-                LiveValueText(
-                    value = when (gearBox) {
-                        GearBoxContent.Neutral -> stringResource(R.string.dashboard_gear_neutral_symbol)
-                        is GearBoxContent.Engaged -> gearBox.gear.toString()
-                        GearBoxContent.Unknown -> "–"
-                    },
-                    style = GearIndicatorStyle,
-                    color = gearBoxColor(
-                        gearBox,
-                        engagedColor = MaterialTheme.colorScheme.primary,
-                        unknownColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign = TextAlign.Center,
-                )
+            // Der Gangkasten: 40 × 68 dp ab y 8 (vom Oberrand des Bandes bis zur Unterkante der Linie), 1 dp Rahmen in `outline`.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = insets.gearEnd, top = HEADER_TOP_PADDING)
+                    .size(GEAR_BOX_WIDTH, GEAR_BOX_HEIGHT)
+                    .border(1.dp, MaterialTheme.colorScheme.outline)
+                    .testTag(GEAR_BOX_TEST_TAG)
+                    .semantics { contentDescription = gearDescription },
+                contentAlignment = Alignment.Center,
+            ) {
+                // Diese Ziffer lebt in einer fest dimensionierten Box (s. GearIndicatorStyle-KDoc)
+                // — mit dem System-Schriftskalierungsfaktor mitzuwachsen wuerde sie darin abschneiden.
+                // fontScale hier lokal auf 1f zu fixieren betrifft nur diese eine Ziffer, nicht den Rest
+                // der App; der contentDescription oben bleibt unveraendert lesbar (TalkBack liest Text,
+                // nicht Pixelgroesse).
+                val fixedScaleDensity = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(fixedScaleDensity.density, fontScale = 1f)) {
+                    LiveValueText(
+                        value = when (gearBox) {
+                            GearBoxContent.Neutral -> stringResource(R.string.dashboard_gear_neutral_symbol)
+                            is GearBoxContent.Engaged -> gearBox.gear.toString()
+                            GearBoxContent.Unknown -> "–"
+                        },
+                        style = GearIndicatorStyle,
+                        color = gearBoxColor(
+                            gearBox,
+                            engagedColor = MaterialTheme.colorScheme.primary,
+                            unknownColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            // Die Statuszellen (Track, dann Bluetooth, je 56 × 56 dp): quer rechts neben dem Gangkasten, hochkant links davon.
+            Row(modifier = Modifier.align(Alignment.TopEnd).padding(end = insets.cellsEnd, top = insets.cellsTop)) {
+                trailingContent?.invoke()
             }
         }
-        trailingContent?.invoke()
+        AppHorizontalDivider()
     }
 }
 

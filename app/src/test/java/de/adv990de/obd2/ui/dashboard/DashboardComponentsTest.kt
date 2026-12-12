@@ -500,5 +500,36 @@ class DashboardComponentsTest {
         assertEquals(0, rpmForSpeech(Float.POSITIVE_INFINITY))
         assertEquals(0, rpmForSpeech(-120f))
     }
-}
 
+    // ── Der Kopf des Dashboards (Phase 5): die Masse addieren sich ───────────────────────────────
+
+    @Test
+    fun `the header content adds up to 87 dp and the hairline makes it 88`() {
+        // oben 8 + Band 40 + Luecke 12 + Linie 16 + unten 11 = 87; dazu die 1-dp-Haarlinie
+        assertEquals(87f, (HEADER_TOP_PADDING + RPM_BAND_HEIGHT + BAND_TO_LINE_GAP + GAUGE_LINE_HEIGHT + HEADER_BOTTOM_PADDING).value, 0f)
+        assertEquals(88f, HEADER_HEIGHT.value, 0f)
+    }
+
+    @Test
+    fun `the gear box spans from the top of the band to the bottom of the line`() {
+        assertEquals((RPM_BAND_HEIGHT + BAND_TO_LINE_GAP + GAUGE_LINE_HEIGHT).value, GEAR_BOX_HEIGHT.value, 0f)
+        assertEquals(68f, GEAR_BOX_HEIGHT.value, 0f)
+        assertEquals(40f, GEAR_BOX_WIDTH.value, 0f)
+    }
+
+    @Test
+    fun `the right anchored insets of both layouts put every element where the spec says at 997 and 448 dp`() {
+        val wide = headerInsets(isLandscape = true)
+        // Querformat 997 dp: Bluetooth-Zelle endet 21 dp vor dem Rand, Gangkasten 824..864, Band und Linie enden bei 816.
+        assertEquals(21f, wide.cellsEnd.value, 0f)
+        assertEquals(133f, wide.gearEnd.value, 0f)
+        assertEquals(181f, wide.bandEnd.value, 0f)
+        assertEquals(181f, wide.lineEnd.value, 0f)
+        val narrow = headerInsets(isLandscape = false)
+        // Hochformat 448 dp: Gangkasten 400..440, Zellen 288..400, Band bis 272, Linie bis 392.
+        assertEquals(48f, narrow.cellsEnd.value, 0f)
+        assertEquals(8f, narrow.gearEnd.value, 0f)
+        assertEquals(176f, narrow.bandEnd.value, 0f)
+        assertEquals(56f, narrow.lineEnd.value, 0f)
+    }
+}
