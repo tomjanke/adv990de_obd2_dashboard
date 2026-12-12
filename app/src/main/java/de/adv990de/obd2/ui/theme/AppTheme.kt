@@ -32,6 +32,8 @@ val MIN_TOUCH_TARGET: Dp = 56.dp
  * werden (QS C: Exit-Dialog, Bluetooth-Knopf, Verbinden/Trennen lagen darunter). Wer ein Touch-Ziel ohne
  * Material-Komponente baut (`clickable`), setzt `heightIn(min = MIN_TOUCH_TARGET)` selbst.
  *
+ * Alle Formen sind eckig ([CockpitShapes], Phase 2 der Neugestaltung).
+ *
  * Ausserdem setzt das Theme (ab Android 15) die Symbolfarbe der Statusleiste passend zum Hintergrund des Schemas
  * ([StatusBarIconsEffect]).
  */
@@ -43,7 +45,7 @@ fun AppTheme(
 ) {
     // Die Symbole der Statusleiste passen zum Hintergrund dieses Schemas, nicht zum Systemmodus (s. SystemBars.kt).
     StatusBarIconsEffect(colorScheme)
-    MaterialTheme(colorScheme = colorScheme, typography = typography) {
+    MaterialTheme(colorScheme = colorScheme, typography = typography, shapes = CockpitShapes) {
         ProvideMinTouchTarget(content)
     }
 }

@@ -167,5 +167,19 @@ class ColorSchemesTest {
         assertTrue("$name: outlineVariant hue", hueDistance(s.outlineVariant, s.primary) <= 30f)
         assertNotEquals("$name: M3 default outlineVariant must not be used", darkColorScheme().outlineVariant, s.outlineVariant)
     }
-}
 
+    @Test
+    fun `outline is the hairline of phase 2 - at least 2 to 1 against the surface in every cockpit scheme`() = forEachScheme { name, s ->
+        val visible = contrast(s.outline, s.surface)
+        assertTrue("$name: the outline hairline is only $visible:1 against the surface, needs >= 2.0", visible >= 2.0f)
+    }
+
+    @Test
+    fun `the selected segment differs from the unselected one in the default scheme too, light and dark`() {
+        // Phase 2 drops the check mark: the fill alone carries the selection (also in the default scheme).
+        listOf("light" to androidx.compose.material3.lightColorScheme(), "dark" to darkColorScheme()).forEach { (name, s) ->
+            val visible = contrast(s.secondaryContainer, s.surface)
+            assertTrue("default $name: secondaryContainer vs surface is $visible:1, needs >= 1.2", visible >= 1.2f)
+        }
+    }
+}
