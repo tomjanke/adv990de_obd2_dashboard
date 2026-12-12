@@ -1,7 +1,10 @@
 package de.adv990de.obd2.ui.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -9,20 +12,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.components.STATUS_BADGE_DOT
+import de.adv990de.obd2.ui.components.STATUS_CELL_SIZE
+import de.adv990de.obd2.ui.components.StatusBadge
 import de.adv990de.obd2.ui.components.StatusDot
+import de.adv990de.obd2.ui.components.StatusGlyphBox
 import de.adv990de.obd2.ui.theme.PreviewTheme
 
+/** Test-Tag der 56-dp-Zelle des Bluetooth-Symbols. */
+internal const val CONNECTION_INDICATOR_TEST_TAG = "connection_indicator"
+
 /**
- * Das Bluetooth-Symbol mit dem Verbindungs-Punkt rechts neben der Drehzahlleiste (`RpmBar(trailingContent)`).
+ * Das Bluetooth-Symbol im Kopf des Dashboards (`RpmBar(trailingContent)`, Phase 5): eine **56-dp-Zelle** ([STATUS_CELL_SIZE], der Platz ist immer reserviert) mit 32-dp-Symbol, der **Verbindungs-Punkt oben
+ * rechts am Symbol** ([StatusBadge]). Der Punkt und seine Farbe kommen aus [dashboardStatusDotState] und [connectionDotColor]: verbunden gruen, verbindend gelb (pulsiert), Fehler rot, **sonst kein Punkt**.
  *
- * Verbunden: ein reines Symbol ohne Polster, der Punkt sitzt direkt daneben. Nicht verbunden: das Symbol ist ein Knopf zu den Einstellungen
- * ([onOpenSettings]; die Navigation bleibt beim Aufrufer), der Punkt rueckt ueber einen negativen Abstand an das Glyph heran. Der Punkt und seine Farbe
- * kommen aus [dashboardStatusDotState] und [connectionDotColor]; ohne Zustand (nie verbunden, nichts fehlgeschlagen) gibt es keinen Punkt.
+ * **Nur ohne Verbindung antippbar:** dann ist das Symbol ein Knopf zu den Einstellungen ([onOpenSettings]; die Navigation bleibt beim Aufrufer). Bei stehender Verbindung ist es ein reines Symbol ohne Wirkung —
+ * ein Fehltipp waehrend der Fahrt soll die Anzeige nicht verlassen. Symbol `primary` bei Verbindung, sonst `onSurfaceVariant`. TalkBack bekommt die Beschreibung der Zelle.
  */
 @Composable
 internal fun ConnectionIndicator(
@@ -36,46 +49,27 @@ internal fun ConnectionIndicator(
         isReconnecting = isReconnecting,
         hasError = hasError,
     )
+    val description = stringResource(
+        when {
+            isConnected -> R.string.dashboard_bt_connected_desc
+            isReconnecting -> R.string.dashboard_bt_connecting_desc
+            else -> R.string.dashboard_bt_disconnected_desc
+        },
+    )
+    val tint = if (isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val cell = Modifier.size(STATUS_CELL_SIZE).testTag(CONNECTION_INDICATOR_TEST_TAG).semantics { contentDescription = description }
+    val glyph: @Composable () -> Unit = {
+        StatusGlyphBox {
+            Icon(painterResource(R.drawable.ic_bluetooth), contentDescription = null, modifier = Modifier.fillMaxSize(), tint = tint)
+            if (dotState != null) {
+                StatusBadge { StatusDot(state = dotState, size = STATUS_BADGE_DOT, color = connectionDotColor(dotState)) }
+            }
+        }
+    }
     if (isConnected) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            // 0dp: Dot soll so nah wie moeglich am Bluetooth-Icon sitzen.
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            if (dotState != null) {
-                StatusDot(state = dotState, color = connectionDotColor(dotState))
-            }
-            Icon(
-                painterResource(R.drawable.ic_bluetooth),
-                contentDescription = stringResource(R.string.dashboard_bt_connected_desc),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
+        Box(cell, contentAlignment = Alignment.Center) { glyph() }
     } else {
-        Row(
-            modifier = Modifier.padding(start = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            // Negativer Abstand gleicht IconButtons eigenes ~12dp-Innenpolster
-            // um sein 24dp-Icon aus (Default-Touch-Ziel 48dp) — sonst saehe der
-            // Dot hier deutlich weiter vom Icon-Glyphen entfernt aus als bei der
-            // verbundenen Variante oben, die ein reines Icon ohne Polster nutzt.
-            horizontalArrangement = Arrangement.spacedBy((-12).dp),
-        ) {
-            if (dotState != null) {
-                StatusDot(state = dotState, color = connectionDotColor(dotState))
-            }
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    painterResource(R.drawable.ic_bluetooth),
-                    contentDescription = stringResource(
-                        if (isReconnecting) R.string.dashboard_bt_connecting_desc
-                        else R.string.dashboard_bt_disconnected_desc
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        IconButton(onClick = onOpenSettings, modifier = cell) { glyph() }
     }
 }
 

@@ -1,14 +1,12 @@
 package de.adv990de.obd2.ui.tracks
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -17,17 +15,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
 import de.adv990de.obd2.track.RecordingState
+import de.adv990de.obd2.ui.components.RouteIcon
+import de.adv990de.obd2.ui.components.STATUS_CELL_SIZE
+import de.adv990de.obd2.ui.components.StatusBadge
+import de.adv990de.obd2.ui.components.StatusBadgeDot
+import de.adv990de.obd2.ui.components.StatusBadgePlay
+import de.adv990de.obd2.ui.components.StatusGlyphBox
 import de.adv990de.obd2.ui.theme.PreviewTheme
 import de.adv990de.obd2.ui.theme.StatusColors
 
 internal const val RECORDING_BUTTON_TEST_TAG = "recording_button"
 
 /**
- * Der Knopf fuer die Streckenaufzeichnung im Dashboard (neben dem Bluetooth-Symbol): ein Ring zum Starten, ein **gefuellter roter Punkt**, solange aufgezeichnet wird — ein Tipp darauf
- * fragt vor dem Beenden zurueck ([onStopRequest]), damit ein versehentlicher Tipp mit Handschuhen nichts beendet. Waehrend des Anlegens ist er gesperrt.
- *
- * **Beim Nachfahren ([following])** ist er ein **gruener Kreis mit kleinem Play-Dreieck** (Nutzerwunsch 2026-11-22): er zeigt den Zustand, und ein Tipp oeffnet den Dialog des Nachfahrens
- * ([onFollowMenu]: zur Karte, beenden) — Aufzeichnen und Nachfahren laufen nicht zugleich. Nicht animiert (kein Blinken).
+ * Das Track-Symbol im Kopf des Dashboards (neben dem Bluetooth-Symbol, Phase 5): die **Doppelkurve** ([RouteIcon]) in einer 56-dp-Zelle ([STATUS_CELL_SIZE]), 32 dp gross, der Zustand als Farbe
+ * **und** Marke oben rechts: grau ohne Marke = keine Aufzeichnung, **rot mit rotem Punkt = Aufnahme laeuft**, **gruen mit Play-Dreieck = Nachfahren**. Ein Tipp startet die Aufzeichnung, fragt vor dem Beenden
+ * zurueck ([onStopRequest]) und oeffnet beim Nachfahren den Dialog ([onFollowMenu]: zur Karte, beenden) — Aufzeichnen und Nachfahren laufen nicht zugleich, laeuft die Aufnahme, gewinnt sie. Waehrend des
+ * Anlegens ist der Knopf gesperrt. Nicht animiert (kein Blinken).
  */
 @Composable
 internal fun RecordingButton(
@@ -47,7 +50,11 @@ internal fun RecordingButton(
             else -> R.string.dashboard_track_start_cd
         },
     )
-    val ring = MaterialTheme.colorScheme.onSurfaceVariant
+    val glyphColor = when {
+        showFollowing -> StatusColors.TrafficLightGreen
+        running -> StatusColors.Critical
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     IconButton(
         onClick = when {
             showFollowing -> onFollowMenu
@@ -55,33 +62,13 @@ internal fun RecordingButton(
             else -> onStart
         },
         enabled = recording !is RecordingState.Starting,
-        modifier = modifier.size(56.dp).testTag(RECORDING_BUTTON_TEST_TAG).semantics { contentDescription = description },
+        modifier = modifier.size(STATUS_CELL_SIZE).testTag(RECORDING_BUTTON_TEST_TAG).semantics { contentDescription = description },
     ) {
-        Canvas(Modifier.size(24.dp)) {
-            val r = size.minDimension / 2 - 2.dp.toPx()
+        StatusGlyphBox {
+            Icon(imageVector = RouteIcon, contentDescription = null, modifier = Modifier.fillMaxSize(), tint = glyphColor)
             when {
-                showFollowing -> {
-                    drawCircle(StatusColors.TrafficLightGreen, radius = r)
-                    // Ein kleines Play-Dreieck, optisch mittig (der Schwerpunkt liegt etwas links von der Mitte der Huelle).
-                    val c = center
-                    val h = 5.dp.toPx()
-                    val w = 8.dp.toPx()
-                    val left = c.x - w * 0.4f
-                    drawPath(
-                        Path().apply {
-                            moveTo(left, c.y - h)
-                            lineTo(left + w, c.y)
-                            lineTo(left, c.y + h)
-                            close()
-                        },
-                        StatusColors.OnTrafficLightGreen,
-                    )
-                }
-                running -> drawCircle(StatusColors.Critical, radius = r)
-                else -> {
-                    drawCircle(ring, radius = r, style = Stroke(width = 2.dp.toPx()))
-                    drawCircle(ring, radius = 3.dp.toPx(), center = Offset(center.x, center.y))
-                }
+                showFollowing -> StatusBadge { StatusBadgePlay() }
+                running -> StatusBadge { StatusBadgeDot(StatusColors.Critical) }
             }
         }
     }

@@ -7,6 +7,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -35,7 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** Der Aufnahmeknopf des Dashboards in seinen Zustaenden, als Bildpunkte gelesen: Ring, roter Punkt, **gruener Kreis mit Play-Dreieck** beim Nachfahren. */
+/** Das Track-Symbol des Dashboards (56-dp-Zelle, Doppelkurve) in seinen Zustaenden, als Bildpunkte gelesen: grau ohne Marke, rot mit roter Marke, gruen mit gruener Marke und Play-Dreieck beim Nachfahren. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class RecordingButtonDeviceTest {
@@ -69,60 +72,67 @@ class RecordingButtonDeviceTest {
 
     private fun near(a: Color, b: Color, tolerance: Float = 0.03f) = abs(a.red - b.red) < tolerance && abs(a.green - b.green) < tolerance && abs(a.blue - b.blue) < tolerance
 
-    /** Die Pixel des Knopfes: der Mittelpunkt und ein Punkt im Kreis ausserhalb des Zeichens. */
+    /** Die Pixel der Zelle (56 × 56 dp). */
     private fun pixels() = button().captureToImage().toPixelMap()
 
-    @Test
-    fun followingIsAGreenCircleWithADarkPlayTriangle() {
-        show(following = true)
-        val p = pixels()
-        val cx = p.width / 2
-        val cy = p.height / 2
-        val unit = p.width / 56f // ein dp in Bildpunkten (der Knopf ist 56 dp breit)
-        // Ein Punkt links oben im Kreis (ausserhalb des Dreiecks): das Gruen der Ampel.
-        val circle = p[(cx - 8 * unit).toInt(), (cy - 4 * unit).toInt()]
-        assertTrue("green circle: $circle", near(circle, StatusColors.TrafficLightGreen))
-        // Das Dreieck sitzt in der Mitte und ist dunkel.
-        val glyph = p[cx, cy]
-        assertTrue("dark triangle in the middle: $glyph", near(glyph, StatusColors.OnTrafficLightGreen))
-        // Das Dreieck ist klein: ein Punkt 7 dp rechts der Mitte ist wieder Gruen.
-        val beyond = p[(cx + 7 * unit).toInt(), cy]
-        assertTrue("the triangle is small: $beyond", near(beyond, StatusColors.TrafficLightGreen))
+    /** Wie viele Bildpunkte der Zelle die Farbe [c] haben (die Striche des Symbols sind geglaettet, ein paar Bildpunkte am Rand weichen ab). */
+    private fun countNear(p: androidx.compose.ui.graphics.PixelMap, c: Color): Int {
+        var n = 0
+        for (y in 0 until p.height) for (x in 0 until p.width) if (near(p[x, y], c)) n++
+        return n
     }
 
-    @Test
-    fun theTriangleStaysInsideTheCircleAndNothingIsGreenOutsideIt() {
-        show(following = true)
-        val p = pixels()
+    /** Der Mittelpunkt der Marke: 12,8 dp rechts und oberhalb der Mitte der Zelle (Mockup `badge()`, 0,40 × 32 dp). */
+    private fun badgeCentre(p: androidx.compose.ui.graphics.PixelMap): Color {
         val unit = p.width / 56f
-        val corner = p[(2 * unit).toInt(), (2 * unit).toInt()]
-        assertTrue("outside the circle nothing is drawn: $corner", near(corner, Color.White))
+        return p[(p.width / 2 + 12.8f * unit).toInt(), (p.height / 2 - 12.8f * unit).toInt()]
     }
 
     @Test
-    fun recordingIsARedCircle_idleIsARing() {
-        show(recording)
-        val red = pixels().let { it[it.width / 2, it.height / 2] }
-        assertTrue("red dot: $red", near(red, StatusColors.Critical))
+    fun theCellIs56dpWide_andItsTouchTargetToo() {
+        show(RecordingState.Idle)
+        button().assertWidthIsEqualTo(56.dp).assertHeightIsEqualTo(56.dp)
+        button().assertTouchTargetAtLeast56(Density(composeRule.activity))
     }
 
     @Test
-    fun idleIsAnOutlineWithADot_notFilled() {
+    fun idleIsAGreyGlyphWithoutAMark() {
         show(RecordingState.Idle)
         val p = pixels()
+        val grey = lightColorScheme().onSurfaceVariant
+        assertTrue("the glyph is drawn in onSurfaceVariant", countNear(p, grey) > 60)
+        assertEquals("nothing red", 0, countNear(p, StatusColors.Critical))
+        assertEquals("nothing green", 0, countNear(p, StatusColors.TrafficLightGreen))
+        assertTrue("no mark at the top end: ${badgeCentre(p)}", near(badgeCentre(p), lightColorScheme().background) || near(badgeCentre(p), Color.White))
+    }
+
+    @Test
+    fun recordingIsARedGlyphWithARedMark() {
+        show(recording)
+        val p = pixels()
+        assertTrue("the glyph is red", countNear(p, StatusColors.Critical) > 100)
+        assertTrue("a red mark at the top end: ${badgeCentre(p)}", near(badgeCentre(p), StatusColors.Critical))
+    }
+
+    @Test
+    fun followingIsAGreenGlyphWithAGreenMarkAndADarkPlayTriangle() {
+        show(following = true)
+        val p = pixels()
         val unit = p.width / 56f
-        val ringColor = lightColorScheme().onSurfaceVariant
-        val dot = p[p.width / 2, p.height / 2]
-        assertTrue("a dot in the middle: $dot", near(dot, ringColor))
-        val inside = p[(p.width / 2 + 7 * unit).toInt(), p.height / 2]
-        assertTrue("between dot and ring it is empty: $inside", near(inside, Color.White))
+        assertTrue("the glyph is green", countNear(p, StatusColors.TrafficLightGreen) > 100)
+        val bx = p.width / 2 + 12.8f * unit
+        val by = p.height / 2 - 12.8f * unit
+        assertTrue("the triangle is dark in the middle of the mark: ${p[bx.toInt(), by.toInt()]}", near(p[bx.toInt(), by.toInt()], StatusColors.OnTrafficLightGreen))
+        val beside = p[(bx - 4.2f * unit).toInt(), by.toInt()]
+        assertTrue("the mark is green beside the triangle: $beside", near(beside, StatusColors.TrafficLightGreen))
     }
 
     @Test
     fun recordingWinsWhenBothAreTrue() {
         show(recording, following = true)
-        val red = pixels().let { it[it.width / 2, it.height / 2] }
-        assertTrue("a recording is shown as such: $red", near(red, StatusColors.Critical))
+        val p = pixels()
+        assertTrue("a recording is shown as such: ${badgeCentre(p)}", near(badgeCentre(p), StatusColors.Critical))
+        assertEquals("no green", 0, countNear(p, StatusColors.TrafficLightGreen))
         button().performClick()
         assertEquals(1, stops)
         assertEquals(0, menus)
