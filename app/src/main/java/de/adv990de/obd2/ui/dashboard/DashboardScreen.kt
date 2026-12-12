@@ -271,15 +271,14 @@ fun DashboardScreen(
             // Feste Kachelhoehen statt weight(1f): zuvor dehnten sich die Kacheln ueber die
             // gesamte Resthoehe, wodurch Label (oben links) und Wert (unten rechts) mehrere
             // hundert dp auseinanderlagen — bei 0,5 s Blickzeit nicht mehr zuzuordnen.
-            // Portrait (170dp) entspricht der Anatomie in CLAUDE.md. Querformat ist bewusst
-            // hoeher (200dp, dokumentierte Ausnahme in CLAUDE.md): dort bleibt sonst ein
-            // grosser Teil der Bildschirmhoehe unter der Kachel-Reihe leer. Das Ausblenden
+            // Seit Phase 5 (Kopf 88 dp, keine Tankzeile unten mehr): quer 243 dp, hoch 240 dp als Obergrenzen
+            // (TILE_HEIGHT_*, dokumentierte Ausnahme in CLAUDE.md); der Rest bleibt leer. Das Ausblenden
             // des Hauptmenues waehrend der Fahrt gibt seit 2026-09-27 keinen Platz mehr frei
             // (die AmbientStatusRow nimmt exakt dessen Hoehe ein) — die Begruendung beruht
             // allein auf der Querformat-Geometrie. Der zusaetzliche Raum ist bewusster
             // Atemraum zwischen Label und Sparkline/Wert, nicht zusaetzlicher Inhalt — eine
             // zweite Kachel-Reihe waere der groessere Eingriff gewesen.
-            val tileHeight = if (isLandscape) 200.dp else 170.dp
+            val tileHeight = tileHeightFor(isLandscape)
             // Alarmband: ueberlagert die obere Kante des Rasters und verschiebt NICHTS (Entscheidung des Nutzers 2026-10-18; vorher eine eigene Zeile, die den Kacheln Hoehe nahm und im
             // Querformat bis auf 105 dp druecken konnte). Das Band steht nach dem Raster in der Box und liegt damit darueber; das Wertefeld jeder Kachel liegt unterhalb (Test).
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {

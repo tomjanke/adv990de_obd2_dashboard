@@ -708,6 +708,22 @@ class DashboardScreenTest {
     }
 
     @Test
+    fun theTiles_growToTheirPhase5Cap_butNeverBeyondIt_andNeverBelow120Dp() {
+        launchDashboardScreen()
+        val density = composeRule.activity.resources.displayMetrics.density
+        val rpmTile = composeRule.onNode(
+            androidx.compose.ui.test.hasContentDescription(composeRule.activity.getString(R.string.pid_rpm) + ": ", substring = true),
+        ).fetchSemanticsNode().boundsInRoot
+        val heightDp = rpmTile.height / density
+        val landscape = composeRule.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val cap = if (landscape) 243f else 240f
+        assertTrue("Kachel ${heightDp} dp hoch, Obergrenze $cap", heightDp <= cap + 0.5f)
+        assertTrue("Kachel ${heightDp} dp hoch, mindestens 120", heightDp >= 120f)
+        // Auf dem Testgeraet (Pixel 8 Pro, 448 dp bzw. rund 997 x 448 dp) ist in beiden Ausrichtungen genug Platz fuer die volle Kappe (Tankanzeige im Kopf, nichts unten).
+        assertEquals("die Kacheln erreichen die Kappe (landscape=$landscape)", cap, heightDp, 1f)
+    }
+
+    @Test
     fun theFuelGauge_isShownInTheHeader_aboveTheTiles_andThereIsNoRowAtTheBottom() {
         launchWithFuelRange(rangeKm = 320, drivenKm = 100f)
 

@@ -20,6 +20,16 @@ import de.adv990de.obd2.terrain.TerrainDisplay
 import de.adv990de.obd2.ui.theme.PreviewTheme
 
 /**
+ * Obergrenzen der Kachelhoehe (Phase 5, Entwurf „Eine Linie“): der Kopf ist 88 dp hoch (vorher 78 dp plus eine 40-dp-Tankzeile unten), die Kacheln wachsen in den frei gewordenen Platz — quer 200 -> 243 dp, hoch
+ * 170 -> 240 dp (die 240 dp hochkant sind meine Festlegung im Entwurf, nicht gemessen). Es sind **Obergrenzen**: auf niedrigeren Fenstern schrumpft die Reihe auf den verfuegbaren Platz (die Mindesthoehe von 120 dp
+ * bleibt, CLAUDE.md „Layout-Patterns“); der Platz unter den Kacheln bleibt leer (Atemraum, Entscheidung des Nutzers).
+ */
+internal val TILE_HEIGHT_LANDSCAPE = 243.dp
+internal val TILE_HEIGHT_PORTRAIT = 240.dp
+
+internal fun tileHeightFor(isLandscape: Boolean) = if (isLandscape) TILE_HEIGHT_LANDSCAPE else TILE_HEIGHT_PORTRAIT
+
+/**
  * Das Kachelraster des Dashboards: Querformat vier gleich breite Spalten in einer Reihe (nutzt die Breite, statt eine Spalte zu stapeln und eine halbe Kachel leer zu lassen),
  * Hochformat zwei Spalten in zwei Reihen (CLAUDE.md: "2 Spalten Standard"). Zwischen den Kacheln liegt eine 1-dp-Trennlinie aus `outlineVariant` als Hintergrund (Cockpit-Look,
  * keine Abstaende). Die Kachelhoehe ist fest ([tileHeight], Begruendung am Aufrufer): sie bestimmt der Aufrufer, das Raster nimmt keine Resthoehe.
@@ -143,7 +153,7 @@ private fun SlotGridPreviewContent(isLandscape: Boolean) {
         gpsPermissionMissing = false,
         isLive = true,
         isLandscape = isLandscape,
-        tileHeight = if (isLandscape) 200.dp else 170.dp,
+        tileHeight = tileHeightFor(isLandscape),
         onLongPress = {},
     )
 }

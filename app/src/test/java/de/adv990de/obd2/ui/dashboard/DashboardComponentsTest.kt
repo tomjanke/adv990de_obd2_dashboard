@@ -533,3 +533,13 @@ class DashboardComponentsTest {
         assertEquals(56f, narrow.lineEnd.value, 0f)
     }
 }
+
+class TileHeightCapsTest {
+    @org.junit.Test
+    fun `tile height caps are 243 dp landscape and 240 dp portrait`() {
+        org.junit.Assert.assertEquals(243f, TILE_HEIGHT_LANDSCAPE.value, 0f)
+        org.junit.Assert.assertEquals(240f, TILE_HEIGHT_PORTRAIT.value, 0f)
+        org.junit.Assert.assertEquals(TILE_HEIGHT_LANDSCAPE, tileHeightFor(isLandscape = true))
+        org.junit.Assert.assertEquals(TILE_HEIGHT_PORTRAIT, tileHeightFor(isLandscape = false))
+    }
+}
