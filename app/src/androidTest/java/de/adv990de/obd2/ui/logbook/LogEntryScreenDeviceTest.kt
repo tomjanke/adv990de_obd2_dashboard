@@ -164,6 +164,13 @@ class LogEntryScreenDeviceTest {
         composeRule.waitForIdle()
     }
 
+    /** Der Warn-Dialog ist ein eigenes Fenster und steht erst einige Frames nach dem Tipp da: `waitForIdle` allein wartet darauf nicht. */
+    private fun awaitWarningDialog() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag(LOGBOOK_WARNING_CONFIRM_TEST_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     // --- Felder je Art ---
 
     @Test
@@ -373,6 +380,7 @@ class LogEntryScreenDeviceTest {
         fillFuel(odometer = "40362")   // frueheres Datum hat den hoeheren Stand: Widerspruch
 
         tapSave()
+        awaitWarningDialog()
         composeRule.onNodeWithText(string(R.string.logbook_warning_title)).assertIsDisplayed()
         assertEquals("nichts geschrieben, solange gefragt wird", 1, inDatabase().size)
 
@@ -382,6 +390,7 @@ class LogEntryScreenDeviceTest {
         assertEquals(1, inDatabase().size)
 
         tapSave()
+        awaitWarningDialog()
         composeRule.onNodeWithTag(LOGBOOK_WARNING_CONFIRM_TEST_TAG).assertHeightIsAtLeast(56.dp).performClick()
         composeRule.waitForIdle()
 
