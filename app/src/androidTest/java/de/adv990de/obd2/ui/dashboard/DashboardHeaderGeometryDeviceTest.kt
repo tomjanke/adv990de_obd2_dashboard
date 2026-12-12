@@ -192,7 +192,8 @@ class DashboardHeaderGeometryDeviceTest {
     @Test
     fun theGearDigitKeepsItsFixedFontScale_atASystemFontScaleOf1_3() {
         show(landscape = true, width = 997.dp, fontScale = 1.3f)
-        composeRule.onNodeWithText("3").assertIsDisplayed()
+        // assertExists, nicht assertIsDisplayed: der 997 dp breite Kopf ragt im 448-dp-Fenster des Hochformats ueber den Rand, der Gangkasten liegt dort ausserhalb des Sichtbaren (nur die Masse zaehlen).
+        composeRule.onNodeWithText("3").assertExists()
         val digit = bounds(GEAR_BOX_TEST_TAG)
         near(68f, digit.height / density, "Gangkasten bleibt 68 dp hoch")
         near(40f, digit.width / density, "Gangkasten bleibt 40 dp breit")
