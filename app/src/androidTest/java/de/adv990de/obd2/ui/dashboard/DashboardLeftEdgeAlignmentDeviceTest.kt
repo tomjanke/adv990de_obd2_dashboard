@@ -17,10 +17,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.data.ObdRepository
-import de.adv990de.obd2.fuel.FuelGaugeState
 import de.adv990de.obd2.idleObdRepository
-import de.adv990de.obd2.ui.components.FUEL_GAUGE_ROW_TEST_TAG
-import de.adv990de.obd2.ui.components.FuelGaugeRow
 import de.adv990de.obd2.ui.theme.AppTypography
 import de.adv990de.obd2.ui.theme.blueColorScheme
 import org.junit.Assert.assertEquals
@@ -32,12 +29,11 @@ import org.junit.runner.RunWith
 import kotlin.math.abs
 
 /**
- * Die Oelkanne im Drehzahlbalken und das Tankstellen-Symbol der Tankzeile stehen an derselben **sichtbaren** linken Kante
- * (Nutzerwunsch 2026-10-15: „Das Oelsymbol im gleichen Abstand wie das Tankstellen-Icon“).
+ * Die Oelkanne im Kopf des Dashboards steht mit ihrer **sichtbaren** linken Kante 12 dp vom Rand (bis Phase 5 an derselben Kante wie das Tankstellen-Symbol der Tankzeile ganz unten;
+ * Nutzerwunsch 2026-10-15; seit Phase 5 steht die Pumpe in der rechten Haelfte der Linie, die Kopplung entfaellt).
  *
- * Das ist eine Aussage ueber gezeichnete Pixel, nicht ueber Layoutgrenzen: das Material-Symbol hat 4 dp Eigenrand, die selbstgezeichnete Kanne
- * 1 dp — gleiche Boxen ergaeben also eine Kante, die 3 dp daneben liegt. Deshalb misst dieser Test, wo in jeder Zeile der erste Bildpunkt beginnt, der
- * sich vom Hintergrund am Rand abhebt. Eine Ausnahme von der Linie der Klasse `RpmBarTest` („keine Pixel-Pruefung“), mit Absicht: die Zahlen dort
+ * Das ist eine Aussage ueber gezeichnete Pixel, nicht ueber Layoutgrenzen: die selbstgezeichnete Kanne hat 1 dp Eigenrand, die Box beginnt
+ * deshalb bei 11 dp. Deshalb misst dieser Test, wo in der Zeile der erste Bildpunkt beginnt, der sich vom Hintergrund am Rand abhebt. Eine Ausnahme von der Linie der Klasse `RpmBarTest` („keine Pixel-Pruefung“), mit Absicht: die Zahlen dort
  * (11 dp, 8 dp) sind nur der Weg, die Kante ist das Ziel — und ein neues Material-Symbol mit anderem Eigenrand finge sonst niemand.
  */
 @HiltAndroidTest
@@ -62,12 +58,11 @@ class DashboardLeftEdgeAlignmentDeviceTest {
 
     private val density get() = composeRule.activity.resources.displayMetrics.density
 
-    private fun showBarAboveFuelRow() {
+    private fun showHeader() {
         composeRule.setContent {
             MaterialTheme(colorScheme = blueColorScheme, typography = AppTypography) {
                 Column(Modifier.fillMaxWidth()) {
                     RpmBar(rpm = 4500f, threshold = 7000, gear = 3, oilBarColor = OilBarColor.Green)
-                    FuelGaugeRow(state = FuelGaugeState(rangeFullKm = 320, kmSinceFill = 70f), onResetRequested = {})
                 }
             }
         }
@@ -98,20 +93,18 @@ class DashboardLeftEdgeAlignmentDeviceTest {
     }
 
     @Test
-    fun theOilCan_andThePumpIcon_startAtTheSameVisibleLeftEdge() {
-        showBarAboveFuelRow()
+    fun theOilCan_startsAtTheVisibleLeftEdge12Dp() {
+        showHeader()
 
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val can = composeRule.onNodeWithTag(OIL_BAR_ICON_TEST_TAG).fetchSemanticsNode().boundsInRoot
-        val fuelRow = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
-        val searchWidth = (48 * density).toInt()   // Symbole liegen bei 16..40 dp, der Balken der Tankzeile beginnt erst bei 52 dp
+        val searchWidth = (48 * density).toInt()
 
         val canEdge = firstInkX(bitmap, can.top.toInt(), can.bottom.toInt(), searchWidth)
-        val pumpEdge = firstInkX(bitmap, fuelRow.top.toInt(), fuelRow.bottom.toInt(), searchWidth)
 
         assertTrue("Oelkanne gefunden ($canEdge)", canEdge < searchWidth)
-        assertTrue("Tankstellen-Symbol gefunden ($pumpEdge)", pumpEdge < searchWidth)
-        assertEquals("sichtbare linke Kante: Kanne $canEdge px, Tankstellen-Symbol $pumpEdge px", pumpEdge.toFloat(), canEdge.toFloat(), 1.5f)
+        // Phase 5: die Pumpe steht in der rechten Haelfte, nur noch die Kanne sitzt am linken Rand: ihre sichtbare Kante bei 12 dp (Box 11 dp + 1 dp Eigenrand).
+        assertEquals("sichtbare linke Kante der Kanne: $canEdge px", 12 * density, canEdge.toFloat(), 1.5f)
     }
 
     /** Die Tinte eines Symbols: Umriss (px) und Anteil der Tintenpunkte an der Box. Tinte = weicht deutlich (> 260 von 765) vom Hintergrund der Zeile ab (Bildpunkt x = 0). */
@@ -137,7 +130,7 @@ class DashboardLeftEdgeAlignmentDeviceTest {
 
     @Test
     fun theOilCan_isAnOutlineLikeTheOilPressureSymbol_notASolidSilhouette() {
-        showBarAboveFuelRow()
+        showHeader()
 
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val can = composeRule.onNodeWithTag(OIL_BAR_ICON_TEST_TAG).fetchSemanticsNode().boundsInRoot
@@ -151,7 +144,7 @@ class DashboardLeftEdgeAlignmentDeviceTest {
 
     @Test
     fun theOilCan_fillsItsBoxWithOnly1DpOfMarginOnTheLeft() {
-        showBarAboveFuelRow()
+        showHeader()
 
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val can = composeRule.onNodeWithTag(OIL_BAR_ICON_TEST_TAG).fetchSemanticsNode().boundsInRoot
@@ -162,17 +155,5 @@ class DashboardLeftEdgeAlignmentDeviceTest {
         assertEquals("Tinte oben bis unten: ${ink.top}..${ink.bottom} von ${can.top}..${can.bottom}", can.height, (ink.bottom - ink.top + 1).toFloat(), 1.5f)
         assertEquals("linker Eigenrand 1 dp: ${ink.left - can.left} px", 1 * density, ink.left - can.left, 1.5f)
         assertTrue("rechter Rand hoechstens 1,5 dp: ${can.right - ink.right} px", can.right - ink.right <= 1.5f * density)
-    }
-
-    @Test
-    fun thePumpIcon_sitsAt12DpFromTheLeftEdge() {
-        showBarAboveFuelRow()
-
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        val fuelRow = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
-        val pumpEdge = firstInkX(bitmap, fuelRow.top.toInt(), fuelRow.bottom.toInt(), (48 * density).toInt())
-
-        // Nutzerwunsch 2026-10-15: Oelkanne und Tankstellen-Symbol 12 dp vom linken Rand (8 dp Zeilenrand + 4 dp Eigenrand des Symbols; vorher 16 + 4 = 20 dp).
-        assertEquals("Tankstellen-Symbol sichtbar bei 12 dp: $pumpEdge px", 12 * density, pumpEdge.toFloat(), 1.5f)
     }
 }

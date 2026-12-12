@@ -7,8 +7,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Phase 2: all hairlines go through [AppHorizontalDivider] / [AppVerticalDivider] (1 dp, `outline`). The only raw Material divider
- * left is the one above the fuel gauge row on the dashboard — its arrangement is Phase 5 (spec: dashboard layout untouched in Phase 2).
+ * Phase 2: all hairlines go through [AppHorizontalDivider] / [AppVerticalDivider] (1 dp, `outline`). The one raw Material divider that stayed above the dashboard's fuel gauge row
+ * is gone since Phase 5 (the row moved into the header line), so nothing but `Hairlines.kt` calls Material's dividers.
  */
 class DividerSourceTest {
 
@@ -16,7 +16,6 @@ class DividerSourceTest {
 
     private val allowed = mapOf(
         "Hairlines.kt" to "the one place that wraps Material's dividers",
-        "FuelGaugeRow.kt" to "dashboard fuel row: arrangement is Phase 5",
     )
 
     private fun uiSources() = File(projectRoot, "app/src/main/java/de/adv990de/obd2/ui").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()

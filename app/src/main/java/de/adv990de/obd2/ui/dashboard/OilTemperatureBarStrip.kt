@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
-import de.adv990de.obd2.ui.components.FUEL_ROW_START_PADDING
 import de.adv990de.obd2.ui.components.formatOilTimer
 import de.adv990de.obd2.ui.theme.AppTypography
 import de.adv990de.obd2.ui.theme.StatusColors

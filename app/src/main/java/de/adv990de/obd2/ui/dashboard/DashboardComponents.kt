@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -42,7 +44,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
+import de.adv990de.obd2.fuel.FuelGaugeState
 import de.adv990de.obd2.ui.components.AppHorizontalDivider
+import de.adv990de.obd2.ui.components.AppVerticalDivider
+import de.adv990de.obd2.ui.components.FuelGauge
 import de.adv990de.obd2.ui.components.LiveValueText
 import de.adv990de.obd2.ui.components.SEGMENT_GAP
 import de.adv990de.obd2.ui.components.segmentWidthPx
@@ -82,6 +87,10 @@ internal val GEAR_BOX_HEIGHT = 68.dp
 internal val LINE_START_PADDING = 11.dp
 /** Luecke zwischen der Oel- und der Tank-Haelfte der Linie. */
 internal val LINE_HALVES_GAP = 28.dp
+
+/** Wie weit die Beruehrflaeche der Tankanzeige ueber die Oberkante der Linie (y 60) reicht: quer bis y 50 (rund 390 × 37 dp), hoch bis y 56 direkt unter den Statuszellen (rund 177 × 31 dp). Unten reicht sie bis zur Haarlinie ([HEADER_BOTTOM_PADDING]). */
+internal val FUEL_TOUCH_TOP_LANDSCAPE = 10.dp
+internal val FUEL_TOUCH_TOP_PORTRAIT = 4.dp
 
 /**
  * Die rechten Raender der Teile des Kopfes (Abstand zum rechten Rand): alles haengt am rechten Rand, die Breite des Bandes ergibt sich daraus. **Querformat (997 dp):** Statuszellen 21 dp vom Rand (ausserhalb der
@@ -124,6 +133,10 @@ internal fun RpmBar(
     /** Fahrzeug steht und Motor laeuft: die Gang-Box zeigt ein gruenes "N" statt eines Gangs
      *  (s. [gearBoxContent] fuer die Praezedenz). Position wie [oilBarColor] aus Lint-Gruenden. */
     isNeutral: Boolean = false,
+    /** Die Tankanzeige: die rechte Haelfte der Linie unter dem Band (s. [FuelGauge]); `null` = keine Reichweite hinterlegt, dann nimmt das Oel die ganze Linie. */
+    fuel: FuelGaugeState? = null,
+    /** Long-Press auf die Tankanzeige (Rueckfrage zum Zuruecksetzen stellt der Aufrufer). */
+    onFuelResetRequested: () -> Unit = {},
     /** Quer- oder Hochformat: bestimmt, wo die Statuszellen stehen (s. [headerInsets]). Standard Querformat. */
     isLandscape: Boolean = true,
     /** Die Statuszellen (Track, dann Bluetooth), je 56 × 56 dp; sie stehen rechts im Kopf. */
@@ -181,7 +194,11 @@ internal fun RpmBar(
     // Der Kopf (Phase 5, Entwurf „Eine Linie“): eine Box, deren Teile **rechts verankert** sind ([headerInsets]) — die absoluten Masse der Spec gelten nur fuer 997 dp quer und 448 dp hoch, auf anderen
     // Breiten waechst das Band mit. Unten eine 1-dp-Haarlinie in `outline`.
     Column(modifier = modifier.fillMaxWidth().height(HEADER_HEIGHT)) {
-        Box(modifier = Modifier.fillMaxWidth().height(HEADER_HEIGHT - 1.dp)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(HEADER_HEIGHT - 1.dp)) {
+            // Die Linie: von x 11 bis zum rechten Rand der Linie; mit Tankanzeige zwei gleich breite Haelften mit 28 dp Luecke, sonst nimmt das Oel die ganze Linie.
+            val lineWidth = maxWidth - LINE_START_PADDING - insets.lineEnd
+            val halfWidth = if (fuel != null) (lineWidth - LINE_HALVES_GAP) / 2 else lineWidth
+            val lineTop = HEADER_TOP_PADDING + RPM_BAND_HEIGHT + BAND_TO_LINE_GAP
             // Das Band: 50 Segmente à 200 rpm, buendig am linken Rand (Nutzerwunsch 2026-10-15), 40 dp hoch ab y 8. Der Segmentbalken war ein nacktes Canvas — fuer TalkBack unsichtbar (UID-13); die Beschreibung nennt
             // die Drehzahl auf 100 gerundet, damit der Screenreader bei der 20-Hz-Demo-Bewegung nicht bei jedem Schritt spricht; ohne Verbindung gibt es keine Drehzahl, die man ansagen koennte.
             Box(
@@ -229,29 +246,48 @@ internal fun RpmBar(
                     }
                 }
             }
-            // Die eine Linie unter dem Band (y 60 bis 76, 16 dp hohe Balken): die Oelkanne vor dem Streifen (die Zeichnung beginnt 1 dp im Kasten: sichtbare Kante bei 12 dp). Der Streifen
-            // nimmt die ganze Linie (die Tankanzeige kommt als zweite Haelfte dazu). Das Symbol ist neutral (onSurfaceVariant), nur der Streifen traegt die Farbe.
-            Row(
+            // Die eine Linie unter dem Band (y 60 bis 76, 16 dp hohe Balken): links die Oelkanne vor dem Streifen (die Zeichnung beginnt 1 dp im Kasten: sichtbare Kante bei 12 dp), rechts die
+            // Tankanzeige (unten). Das Symbol ist neutral (onSurfaceVariant), nur der Streifen traegt die Farbe. Der Wrapper mit dem Test-Tag ist die ganze Linie.
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(start = LINE_START_PADDING, end = insets.lineEnd, top = HEADER_TOP_PADDING + RPM_BAND_HEIGHT + BAND_TO_LINE_GAP)
+                    .padding(start = LINE_START_PADDING, end = insets.lineEnd, top = lineTop)
                     .height(GAUGE_LINE_HEIGHT)
                     .testTag(GAUGE_LINE_TEST_TAG),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_oil_can),
-                    contentDescription = null,
-                    modifier = Modifier.height(OIL_ICON_HEIGHT).testTag(OIL_BAR_ICON_TEST_TAG),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.width(OIL_ICON_GAP))
-                OilTemperatureBarStrip(
-                    color = oilBarColor,
-                    isLive = isLive,
-                    greenInMillis = oilBarGreenInMillis,
-                    modifier = Modifier.weight(1f).height(OIL_BAR_HEIGHT).testTag(OIL_BAR_STRIP_TEST_TAG),
+                Row(modifier = Modifier.align(Alignment.CenterStart).width(halfWidth), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_oil_can),
+                        contentDescription = null,
+                        modifier = Modifier.height(OIL_ICON_HEIGHT).testTag(OIL_BAR_ICON_TEST_TAG),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.width(OIL_ICON_GAP))
+                    OilTemperatureBarStrip(
+                        color = oilBarColor,
+                        isLive = isLive,
+                        greenInMillis = oilBarGreenInMillis,
+                        modifier = Modifier.weight(1f).height(OIL_BAR_HEIGHT).testTag(OIL_BAR_STRIP_TEST_TAG),
+                    )
+                }
+                if (fuel != null) {
+                    // Die Trennlinie in der Luecke der Haelften: 1 dp, 20 dp hoch (2 dp ueber und unter der Linie), `outline`.
+                    AppVerticalDivider(Modifier.align(Alignment.Center).requiredHeight(20.dp))
+                }
+            }
+            // Die Tankanzeige: rechte Haelfte der Linie. Ihre Beruehrflaeche reicht von der Oberkante der Zone (quer y 50, hoch y 56 — direkt unter den Statuszellen) bis zur Haarlinie unten.
+            if (fuel != null) {
+                val touchTop = if (isLandscape) FUEL_TOUCH_TOP_LANDSCAPE else FUEL_TOUCH_TOP_PORTRAIT
+                FuelGauge(
+                    state = fuel,
+                    onResetRequested = onFuelResetRequested,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = LINE_START_PADDING + halfWidth + LINE_HALVES_GAP, top = lineTop - touchTop)
+                        .width(halfWidth),
+                    touchTopExtension = touchTop,
+                    touchBottomExtension = HEADER_BOTTOM_PADDING,
                 )
             }
             // Der Gangkasten: 40 × 68 dp ab y 8 (vom Oberrand des Bandes bis zur Unterkante der Linie), 1 dp Rahmen in `outline`.

@@ -339,7 +339,7 @@ class DashboardAlarmDeviceTest {
 
     /**
      * Misst die Kachelreihe ohne und mit Band (und mit Tankzeile): mit dem Band ist die Kachel genauso hoch und steht an derselben Stelle (das Band ueberlagert sie), das Band liegt auf ihrer oberen Kante,
-     * der **Wert** der Kachel liegt unter dem Band (er bleibt ablesbar), und Kachel und Tankzeile stehen in dieser Reihenfolge uebereinander. Die gemessenen Masse gehen ins Log (Tag
+     * der **Wert** der Kachel liegt unter dem Band (er bleibt ablesbar), und die Tankanzeige steht im Kopf darueber (nicht mehr als Zeile unter den Kacheln). Die gemessenen Masse gehen ins Log (Tag
      * `DashboardAlarmHeights`) — sie stehen im Bericht, nicht nur in einer Schwelle.
      */
     private fun checkBannerOverlaysTheTiles(label: String) {
@@ -366,7 +366,7 @@ class DashboardAlarmDeviceTest {
         assertTileDidNotMove(label, tileWithout, tileWith)
         assertBannerSitsOnTheTopEdge(label, banner, tileWith)
         assertTrue("$label: der Wert der Kachel ($value) liegt unter dem Band (unten ${banner.bottom})", value.top >= banner.bottom - 1f)
-        assertTrue("$label: Kachel ($tileWith) liegt ueber der Tankzeile ($fuel)", tileWith.bottom <= fuel.top + 1f)
+        assertTrue("$label: die Tankanzeige im Kopf ($fuel) liegt ueber der Kachel ($tileWith) und wird vom Band (${banner.top}) nicht ueberdeckt", fuel.bottom <= tileWith.top + 1f && fuel.bottom <= banner.top + 1f)
     }
 
     @Test

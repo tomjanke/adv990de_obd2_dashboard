@@ -3,7 +3,7 @@ package de.adv990de.obd2.ui.components
 import androidx.compose.ui.unit.dp
 
 /**
- * Abstand zwischen zwei Segmenten einer Segmentanzeige — **eine** Konstante fuer Drehzahlbalken (`RpmBar`) und Tankanzeige (`FuelGaugeRow`)
+ * Abstand zwischen zwei Segmenten einer Segmentanzeige — **eine** Konstante fuer Drehzahlbalken (`RpmBar`) und Tankanzeige (`FuelGauge`)
  * (Nutzerwunsch 2026-10-15: der Abstand der Tank-Segmente entspricht dem der Drehzahl-Segmente). Durch die Luecke scheint der Hintergrund,
  * so bleibt die Skala auch bei unbeleuchteten Segmenten in `surfaceVariant` lesbar. `FuelGaugePlacementSourceTest` verbietet ein zweites Literal.
  */

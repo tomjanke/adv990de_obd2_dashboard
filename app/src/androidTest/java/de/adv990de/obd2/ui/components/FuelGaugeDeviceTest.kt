@@ -1,7 +1,7 @@
 package de.adv990de.obd2.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +57,7 @@ import org.junit.runner.RunWith
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalTestApi::class)
-class FuelGaugeRowDeviceTest {
+class FuelGaugeDeviceTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
@@ -85,8 +85,8 @@ class FuelGaugeRowDeviceTest {
         current.value = state
         composeRule.setContent {
             MaterialTheme(colorScheme = scheme, typography = AppTypography) {
-                Box(Modifier.fillMaxWidth()) {
-                    FuelGaugeRow(state = current.value, onResetRequested = { resets++ })
+                Box(Modifier.width(389.dp).background(scheme.surface)) {
+                    FuelGauge(state = current.value, onResetRequested = { resets++ })
                 }
             }
         }
@@ -425,35 +425,49 @@ class FuelGaugeRowDeviceTest {
     }
 
     @Test
-    fun theRowIsExactly40DpHigh_withEqualSpaceAboveAndBelowTheBar() {
-        // Dokumentierte Ausnahme von der 56-dp-Regel (Nutzerwunsch 2026-10-15: engerer Abstand): 40 dp Zeile, 16 dp Balken, 12 dp Luft je Seite.
+    fun theBarIs16DpHigh_andFillsTheBottomOfTheGauge() {
+        // Phase 5: ohne Verlaengerung ist die Anzeige genau so hoch wie der Balken (16 dp).
         show(FuelGaugeState(320, 100f))
         val density = composeRule.activity.resources.displayMetrics.density
 
-        val row = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val box = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
         val track = inner(FUEL_GAUGE_TRACK_TEST_TAG).fetchSemanticsNode().boundsInRoot
-        val above = track.top - row.top
-        val below = row.bottom - track.bottom
-
-        assertEquals("Zeilenhoehe ${row.height} px", 40 * density, row.height, 1.5f)
         assertEquals("Balkenhoehe ${track.height} px", 16 * density, track.height, 1.5f)
-        assertEquals("Luft oben $above px, unten $below px", above, below, 1.5f)
-        assertEquals("12 dp Luft", 12 * density, above, 1.5f)
+        assertEquals("Anzeigenhoehe ${box.height} px", 16 * density, box.height, 1.5f)
     }
 
     @Test
-    fun theBarEndsAt12DpFromTheRightEdge_andTheLeftMarginIsOnly8Dp() {
-        // Nutzerwunsch 2026-10-15: das Tankstellen-Symbol sitzt naeher am linken Rand (8 dp Zeilenrand + 4 dp Eigenrand des Symbols = 12 dp sichtbar, vorher 16 + 4);
-        // der Balken endet rechts ebenfalls 12 dp vor dem Rand (vorher 16 dp) — links und rechts dieselbe sichtbare Randbreite
-        // (die sichtbare Kante des Symbols misst DashboardLeftEdgeAlignmentDeviceTest als Bildpunkt).
+    fun theTouchAreaReachesOverAndUnderTheBar_byTheGivenExtensions() {
+        composeRule.setContent {
+            MaterialTheme(colorScheme = scheme, typography = AppTypography) {
+                Box(Modifier.width(389.dp).background(scheme.surface)) {
+                    FuelGauge(state = FuelGaugeState(320, 100f), onResetRequested = { resets++ }, touchTopExtension = 10.dp, touchBottomExtension = 11.dp)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val density = composeRule.activity.resources.displayMetrics.density
+
+        val box = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val track = inner(FUEL_GAUGE_TRACK_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("Beruehrflaeche 10 + 16 + 11 dp hoch: ${box.height} px", 37 * density, box.height, 1.5f)
+        assertEquals("10 dp ueber dem Balken", 10 * density, track.top - box.top, 1.5f)
+        assertEquals("11 dp unter dem Balken", 11 * density, box.bottom - track.bottom, 1.5f)
+        assertEquals("der Balken ist weiter 16 dp hoch", 16 * density, track.height, 1.5f)
+        composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).performTouchInput { longClick(androidx.compose.ui.geometry.Offset(width / 2f, 2f)) } // im verlaengerten Teil ueber dem Balken
+        assertEquals("ein Long-Press ueber dem Balken loest den Reset aus", 1, resets)
+    }
+
+    @Test
+    fun theBarStarts108DpFromTheLeftAndEndsAtTheRightEdgeOfTheGauge() {
+        // Symbol (24 dp), 8 dp Abstand, die Zahl (64 dp, seit F5) und 12 dp Abstand vor dem Balken: er beginnt bei 24 + 8 + 64 + 12 = 108 dp; die Anzeige gehoert zur Haelfte, rechts bleibt kein Rand.
         show(FuelGaugeState(320, 100f))
         val density = composeRule.activity.resources.displayMetrics.density
 
-        val row = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val box = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
         val track = inner(FUEL_GAUGE_TRACK_TEST_TAG).fetchSemanticsNode().boundsInRoot
-        assertEquals("rechter Rand ${row.right - track.right} px", 12 * density, row.right - track.right, 1.5f)
-        // Symbol (24 dp), 8 dp Abstand, die Zahl (64 dp, seit F5) und 12 dp Abstand vor dem Balken: er beginnt bei 8 + 24 + 8 + 64 + 12 = 116 dp.
-        assertEquals("Balken beginnt ${track.left - row.left} px vom Zeilenanfang", 116 * density, track.left - row.left, 1.5f)
+        assertEquals("Balken beginnt ${track.left - box.left} px vom Anfang", 108 * density, track.left - box.left, 1.5f)
+        assertEquals("rechts kein Rand: ${box.right - track.right} px", 0f, box.right - track.right, 1.5f)
     }
 
     // --- F5: die Zahl und die Reserve-Marke (Entwurf 2026-10-25-range-design.md) ---
@@ -519,7 +533,7 @@ class FuelGaugeRowDeviceTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                 MaterialTheme(colorScheme = scheme, typography = AppTypography) {
                     Box(Modifier.width(360.dp)) {
-                        FuelGaugeRow(state = FuelGaugeState(rangeFullKm = 1000, kmSinceFill = 0f), onResetRequested = {})
+                        FuelGauge(state = FuelGaugeState(rangeFullKm = 1000, kmSinceFill = 0f), onResetRequested = {})
                     }
                 }
             }
@@ -686,8 +700,8 @@ class FuelGaugeRowDeviceTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = scale)) {
                 MaterialTheme(colorScheme = scheme, typography = AppTypography) {
-                    Box(Modifier.fillMaxWidth()) {
-                        FuelGaugeRow(state = FuelGaugeState(rangeFullKm = 320, kmSinceFill = 100f), onResetRequested = {}) // "220 km": Ziffern und Buchstaben ohne Unterlaengen
+                    Box(Modifier.width(389.dp).background(scheme.surface)) {
+                        FuelGauge(state = FuelGaugeState(rangeFullKm = 320, kmSinceFill = 100f), onResetRequested = {}) // "220 km": Ziffern und Buchstaben ohne Unterlaengen
                     }
                 }
             }
@@ -700,8 +714,8 @@ class FuelGaugeRowDeviceTest {
         val number = inner(FUEL_GAUGE_RANGE_TEST_TAG).fetchSemanticsNode().boundsInRoot
         val unit = inner(FUEL_GAUGE_UNIT_TEST_TAG).fetchSemanticsNode().boundsInRoot
 
-        // Das Symbol: 24 dp Kasten, 8 dp vom Zeilenrand (der Fuss der Zapfsaeule ist die unterste Tinte).
-        val symbolBottom = inkBottom(image, (8 * density).toInt(), (32 * density).toInt(), background)
+        // Das Symbol: 24 dp Kasten am Anfang der Anzeige (der Fuss der Zapfsaeule ist die unterste Tinte).
+        val symbolBottom = inkBottom(image, 0, (24 * density).toInt(), background)
         val numberBottom = inkBottom(image, (number.left - rowBox.left).toInt(), (number.right - rowBox.left).toInt(), background)
         val unitBottom = inkBottom(image, (unit.left - rowBox.left).toInt(), (unit.right - rowBox.left).toInt(), background)
 
@@ -709,6 +723,9 @@ class FuelGaugeRowDeviceTest {
         val tolerance = 2 // Punkte: Ueberhang der runden Ziffern und Kantenglaettung (rund 0,9 dp)
         assertEquals("Zahl und Einheit stehen auf verschiedenen Grundlinien: $numberBottom gegen $unitBottom", numberBottom.toFloat(), unitBottom.toFloat(), tolerance.toFloat())
         assertEquals("Symbol und Zahl stehen auf verschiedenen Grundlinien: $symbolBottom gegen $numberBottom", symbolBottom.toFloat(), numberBottom.toFloat(), tolerance.toFloat())
+        // Phase 5: die gemeinsame Grundlinie ist die Unterkante des Balkens.
+        val trackBottom = inner(FUEL_GAUGE_TRACK_TEST_TAG).fetchSemanticsNode().boundsInRoot.bottom - rowBox.top
+        assertEquals("Grundlinie ($numberBottom) liegt auf der Unterkante des Balkens ($trackBottom)", trackBottom, numberBottom.toFloat(), 3f)
     }
 
     @Test

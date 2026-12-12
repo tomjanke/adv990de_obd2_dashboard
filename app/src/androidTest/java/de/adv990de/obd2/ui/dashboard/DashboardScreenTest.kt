@@ -708,17 +708,17 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun fuelRow_isShownAtTheBottom_belowTheLastTileRow() {
+    fun theFuelGauge_isShownInTheHeader_aboveTheTiles_andThereIsNoRowAtTheBottom() {
         launchWithFuelRange(rangeKm = 320, drivenKm = 100f)
 
         composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).assertIsDisplayed()
         val coolantTileLabel = composeRule.activity.getString(R.string.pid_coolant_temp).uppercase()
-        val tilesBottom = composeRule.onNodeWithText(coolantTileLabel).fetchSemanticsNode().boundsInRoot.bottom
-        val rowTop = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot.top
-        assertTrue("Tankzeile (oben $rowTop) muss unter der Kachel (Label unten $tilesBottom) stehen", rowTop >= tilesBottom)
+        val tilesTop = composeRule.onNodeWithText(coolantTileLabel).fetchSemanticsNode().boundsInRoot.top
+        val fuel = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        // Phase 5: die Tankanzeige ist die rechte Haelfte der Linie im Kopf — ueber den Kacheln, nicht mehr als Zeile ganz unten.
+        assertTrue("Tankanzeige (unten ${fuel.bottom}) steht ueber der Kachel (Label oben $tilesTop)", fuel.bottom <= tilesTop)
         val rootBottom = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.bottom
-        val rowBottom = composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).fetchSemanticsNode().boundsInRoot.bottom
-        assertTrue("Tankzeile (unten $rowBottom) steht ganz unten im Dashboard (Fenster $rootBottom)", rootBottom - rowBottom <= 200f)
+        assertTrue("nichts Tankbezogenes ganz unten: Unterkante der Tankanzeige ${fuel.bottom} gegen Fenster $rootBottom", rootBottom - fuel.bottom > 200f)
     }
 
     @Test

@@ -15,6 +15,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -26,6 +29,9 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.ObdRepository
+import de.adv990de.obd2.fuel.FuelGaugeState
+import de.adv990de.obd2.ui.components.FUEL_GAUGE_ROW_TEST_TAG
+import de.adv990de.obd2.ui.components.FUEL_GAUGE_TRACK_TEST_TAG
 import de.adv990de.obd2.idleObdRepository
 import de.adv990de.obd2.ui.theme.AppTheme
 import de.adv990de.obd2.ui.theme.AppTypography
@@ -52,9 +58,12 @@ class DashboardHeaderGeometryDeviceTest {
 
     @Before fun setup() { hiltRule.inject() }
 
+    private var resets = 0
+    private val gauge = FuelGaugeState(rangeFullKm = 320, kmSinceFill = 70f)
+
     private val density get() = composeRule.activity.resources.displayMetrics.density
 
-    private fun show(landscape: Boolean, width: Dp, fontScale: Float = 1f) {
+    private fun show(landscape: Boolean, width: Dp, fontScale: Float = 1f, fuel: FuelGaugeState? = null) {
         composeRule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
@@ -63,6 +72,8 @@ class DashboardHeaderGeometryDeviceTest {
                         RpmBar(
                             rpm = 4500f, threshold = 7000, gear = 3, oilBarColor = OilBarColor.Green,
                             isLandscape = landscape,
+                            fuel = fuel,
+                            onFuelResetRequested = { resets++ },
                             modifier = Modifier.testTag(ROOT),
                             trailingContent = {
                                 Box(Modifier.size(56.dp).testTag(TRACK))
@@ -185,6 +196,87 @@ class DashboardHeaderGeometryDeviceTest {
         val digit = bounds(GEAR_BOX_TEST_TAG)
         near(68f, digit.height / density, "Gangkasten bleibt 68 dp hoch")
         near(40f, digit.width / density, "Gangkasten bleibt 40 dp breit")
+    }
+
+    // ── die Tankanzeige als rechte Haelfte der Linie ─────────────────────────
+
+    private fun oilStrip() = bounds(OIL_BAR_STRIP_TEST_TAG)
+    private fun oilCan() = bounds(OIL_BAR_ICON_TEST_TAG)
+    private fun fuel() = bounds(FUEL_GAUGE_ROW_TEST_TAG)
+
+    @Test
+    fun landscape_theTwoHalvesAreEquallyWide_with28DpBetween() {
+        show(landscape = true, width = 997.dp, fuel = gauge)
+        val oilWidth = (oilStrip().right - oilCan().left) / density
+        near(388.5f, oilWidth, "Breite der Oel-Haelfte")
+        near(388.5f, fuel().width / density, "Breite der Tank-Haelfte")
+        near(28f, (fuel().left - oilStrip().right) / density, "Luecke zwischen den Haelften")
+        near(816f, x(fuel().right), "die Tank-Haelfte endet am Ende der Linie")
+    }
+
+    @Test
+    fun portrait_theTwoHalvesAreEquallyWide_with28DpBetween() {
+        show(landscape = false, width = 448.dp, fuel = gauge)
+        near(176.5f, (oilStrip().right - oilCan().left) / density, "Breite der Oel-Haelfte")
+        near(176.5f, fuel().width / density, "Breite der Tank-Haelfte")
+        near(28f, (fuel().left - oilStrip().right) / density, "Luecke")
+        near(392f, x(fuel().right), "Ende der Linie")
+    }
+
+    @Test
+    fun withoutAGaugeTheOilStripTakesTheWholeLine_andThereIsNoFuelNode() {
+        show(landscape = true, width = 997.dp, fuel = null)
+        composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).assertDoesNotExist()
+        near(816f, x(oilStrip().right), "Streifen reicht bis zum Ende der Linie")
+    }
+
+    @Test
+    fun landscape_theResetAreaIsTheWholeRightHalf_from_y50_toTheHairline() {
+        show(landscape = true, width = 997.dp, fuel = gauge)
+        assertRect("Reset-Flaeche", fuel(), 427.5f, 50f, 816f, 87f)
+    }
+
+    @Test
+    fun portrait_theResetAreaIsTheWholeRightHalf_from_y56_toTheHairline() {
+        show(landscape = false, width = 448.dp, fuel = gauge)
+        assertRect("Reset-Flaeche", fuel(), 215.5f, 56f, 392f, 87f)
+    }
+
+    @Test
+    fun theResetAreaOverlapsNeitherAStatusCellNorTheBand_inEitherLayout() {
+        for ((landscape, width) in listOf(true to 997.dp, false to 448.dp)) {
+            show(landscape, width, fuel = gauge)
+            for (other in listOf(segments(), bounds(TRACK), bounds(BLUETOOTH), bounds(GEAR_BOX_TEST_TAG))) {
+                assertFalse("die Reset-Flaeche ueberlappt ein Nachbar-Element (landscape=$landscape)", fuel().overlaps(other))
+            }
+            composeRule.activityRule.scenario.recreate()
+        }
+    }
+
+    @Test
+    fun aLongPressOnTheResetAreaAsksToReset_aTapDoesNot() {
+        show(landscape = true, width = 997.dp, fuel = gauge)
+        composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).performClick()
+        assertEquals(0, resets)
+        composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).performTouchInput { longClick() }
+        assertEquals(1, resets)
+    }
+
+    @Test
+    fun atAWindowOf360dpInPortrait_theFuelSegmentsKeepAPositiveWidth() {
+        show(landscape = false, width = 360.dp, fuel = gauge)
+        val track = composeRule.onNodeWithTag(FUEL_GAUGE_TRACK_TEST_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // Grenze, nicht Ziel: bei 360 dp bleiben dem Balken nur rund 24 dp (Segmente rund 1 dp) — die Spec legt nur 448 dp (rund 68 dp, Segmente rund 6 dp) fest. Der Test haelt fest, dass er nie verschwindet oder negativ wird.
+        assertTrue("der Balken ist ${track.width / density} dp breit", track.width / density > 10f)
+    }
+
+    @Test
+    fun withALargeSystemFont_theRangeNumberShrinksInsteadOfBeingCut_andTheCellsKeep56Dp() {
+        show(landscape = false, width = 448.dp, fontScale = 1.3f, fuel = FuelGaugeState(rangeFullKm = 1000, kmSinceFill = 0f))
+        near(56f, bounds(TRACK).width / density, "Track-Zelle bleibt 56 dp")
+        near(56f, bounds(BLUETOOTH).height / density, "Bluetooth-Zelle bleibt 56 dp")
+        val number = composeRule.onNodeWithTag(de.adv990de.obd2.ui.components.FUEL_GAUGE_RANGE_TEST_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("die Zahl ist in ihre 64-dp-Box eingepasst: ${number.width / density} dp", number.width / density <= 64f)
     }
 
     private companion object {

@@ -37,7 +37,6 @@ import androidx.navigation.NavController
 import de.adv990de.obd2.R
 import de.adv990de.obd2.obd.PidRegistry
 import de.adv990de.obd2.obd.model.SensorValue
-import de.adv990de.obd2.ui.components.FuelGaugeRow
 import de.adv990de.obd2.ui.components.FuelResetDialog
 import de.adv990de.obd2.ui.fuel.FuelGaugeViewModel
 import de.adv990de.obd2.ui.navigation.Screen
@@ -210,6 +209,8 @@ fun DashboardScreen(
                 isLive = isLive,
                 alertsEnabled = rpmAlertsEnabled(isLive, demoRpm),
                 digitsEnabled = rpmDigitsEnabled(isLive, demoRpm),
+                fuel = fuelGauge,
+                onFuelResetRequested = { showFuelReset = true },
                 isLandscape = isLandscape,
                 trailingContent = {
                     RecordingButton(
@@ -314,11 +315,6 @@ fun DashboardScreen(
                         showValue = alarmBannerShowsValue(phase),
                     )
                 }
-            }
-            // Ganz unten im Dashboard, direkt ueber dem Hauptmenue bzw. der Statuszeile (die Kachelreihe oben nimmt die Resthoehe,
-            // diese Zeile liegt darunter): die Kacheln behalten ihre Hoehe, die Zeile kostet nur Platz unter ihnen.
-            fuelGauge?.let { gauge ->
-                FuelGaugeRow(state = gauge, onResetRequested = { showFuelReset = true })
             }
         }
 
