@@ -191,7 +191,7 @@ internal fun TrackMapView(
     Box(
         modifier
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline)
             .onSizeChanged { size = it }
             .clipToBounds(),
     ) {

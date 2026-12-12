@@ -90,7 +90,7 @@ internal fun LogbookOverview(state: MaintenanceState, onEditInterval: (LogType) 
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             val columns = if (maxWidth >= WIDE_BREAKPOINT) 3 else 2
             // Die Zellen teilen sich eine Haarlinie (Hintergrund der Reihe, 1 dp Abstand), wie das Kachelraster des Dashboards.
-            Column(Modifier.background(MaterialTheme.colorScheme.outlineVariant), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.background(MaterialTheme.colorScheme.outline), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 state.rows.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                         row.forEach { OverviewCell(it, approximate = state.gpsShareKm > 0, locale = locale, onEdit = { onEditInterval(it.item.type) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
@@ -286,7 +286,7 @@ internal fun LogbookStatsCard(type: LogType, insights: LogbookInsights, onOpen: 
     Column(
         modifier
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline)
             .clickable(onClickLabel = stringResource(R.string.logbook_cd_open_stats), onClick = onOpen)
             .padding(12.dp)
             .testTag(logbookStatsCardTestTag(type)),
