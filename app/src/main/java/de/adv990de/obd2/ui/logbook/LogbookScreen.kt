@@ -52,6 +52,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.components.appFilterChipBorder
 import de.adv990de.obd2.logbook.LogEntry
 import de.adv990de.obd2.logbook.LogFilter
 import de.adv990de.obd2.logbook.LogType
@@ -238,6 +239,7 @@ internal fun LogbookFilterRow(selected: LogFilter, onSelect: (LogFilter) -> Unit
         LogFilter.entries.forEach { filter ->
             FilterChip(
                 selected = filter == selected,
+                border = appFilterChipBorder(selected = filter == selected),
                 onClick = { onSelect(filter) },
                 label = { Text(stringResource(filter.labelRes())) },
                 modifier = Modifier.heightIn(min = RowButtonSize).testTag(logbookFilterTestTag(filter)),

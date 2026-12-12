@@ -46,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.components.appFilterChipBorder
 import de.adv990de.obd2.logbook.FormError
 import de.adv990de.obd2.logbook.FormField
 import de.adv990de.obd2.logbook.LogEntry
@@ -193,6 +194,7 @@ internal fun LogEntryContent(ui: LogEntryUi, actions: LogEntryActions, modifier:
                 LogType.entries.forEach { kind ->
                     FilterChip(
                         selected = kind == type,
+                        border = appFilterChipBorder(selected = kind == type),
                         onClick = { actions.onType(kind) },
                         label = { Text(stringResource(kind.labelRes())) },
                         modifier = Modifier.heightIn(min = TouchMinHeight).testTag(logbookKindTestTag(kind)),

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.components.appFilterChipBorder
 import de.adv990de.obd2.logbook.StatsRange
 import de.adv990de.obd2.ui.theme.PreviewTheme
 
@@ -44,6 +45,7 @@ internal fun StatsRangeChips(selected: StatsRange, onTap: (StatsRange) -> Unit, 
         StatsRange.CHOICES.forEach { range ->
             FilterChip(
                 selected = range == selected,
+                border = appFilterChipBorder(selected = range == selected),
                 onClick = { onTap(range) },
                 label = { Text(stringResource(range.labelRes())) },
                 modifier = Modifier.heightIn(min = 56.dp).testTag(statsRangeTestTag(range)),

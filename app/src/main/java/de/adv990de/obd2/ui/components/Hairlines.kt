@@ -1,10 +1,12 @@
 package de.adv990de.obd2.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,6 +36,18 @@ fun AppHorizontalDivider(modifier: Modifier = Modifier) {
 fun AppVerticalDivider(modifier: Modifier = Modifier) {
     VerticalDivider(modifier = modifier, thickness = HAIRLINE_THICKNESS, color = MaterialTheme.colorScheme.outline)
 }
+
+/**
+ * Rand eines Auswahl-Chips (`FilterChip(border = …)`): ungewaehlt 1 dp `outline` (Material nimmt die leisere
+ * `outlineVariant`), gewaehlt kein sichtbarer Rand — den gewaehlten Chip zeigt allein seine Fuellung.
+ */
+@Composable
+fun appFilterChipBorder(selected: Boolean, enabled: Boolean = true): BorderStroke =
+    FilterChipDefaults.filterChipBorder(
+        enabled = enabled,
+        selected = selected,
+        borderColor = MaterialTheme.colorScheme.outline,
+    )
 
 // region — Previews
 

@@ -154,6 +154,8 @@ private fun LogEntryRow(entry: AppLogEntity) {
         SuggestionChip(
             onClick = {},
             label = { Text(level.name, style = MaterialTheme.typography.labelSmall) },
+            // Statuschip: die Farbe traegt die Bedeutung, kein zusaetzlicher Rand (Phase 2).
+            border = null,
             colors = SuggestionChipDefaults.suggestionChipColors(
                 containerColor = chip.container,
                 labelColor = chip.content
