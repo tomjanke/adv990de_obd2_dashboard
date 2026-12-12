@@ -49,7 +49,24 @@ class AndroidAlarmNotifierDeviceTest {
         createAlarmNotificationChannel(ctx)
         // Direkt über das System geleert, nicht über clear(): das ist selbst Gegenstand eines Tests.
         allIds.forEach { manager.cancel(it) }
+        awaitNotificationsEnabled()
         notifier = AndroidAlarmNotifier(ctx)
+    }
+
+    /**
+     * `AndroidAlarmNotifier.show` verwirft still, wenn `areNotificationsEnabled()` falsch ist. Die Regel erteilt die Berechtigung unmittelbar vor dem Test; im vollen Lauf
+     * kann das System sie einen Augenblick später übernehmen — ohne dieses Warten fehlte dann die erste Benachrichtigung (`clearLeavesTheOtherKindsAlone`, im vollen Lauf einmal rot).
+     */
+    private fun awaitNotificationsEnabled() {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!manager.areNotificationsEnabled() && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        assertTrue("Benachrichtigungen sind für die Test-App nicht erlaubt", manager.areNotificationsEnabled())
+    }
+
+    /** Zustand für die Fehlermeldung eines Ausfalls: erlaubt? Kanal und Wichtigkeit? Sonst bliebe eine zufällige Rote ohne Ursache. */
+    private fun notificationState(): String {
+        val channel = manager.getNotificationChannel(ALARM_CHANNEL_ID)
+        return "erlaubt=${manager.areNotificationsEnabled()}, Kanal=${channel?.importance}, aktive=${manager.activeNotifications.map { it.id }}"
     }
 
     @After
@@ -68,7 +85,7 @@ class AndroidAlarmNotifierDeviceTest {
             Thread.sleep(50)
             found = active(id)?.notification
         }
-        assertNotNull("$what: keine Benachrichtigung mit der Id $id", found)
+        assertNotNull("$what: keine Benachrichtigung mit der Id $id (${notificationState()})", found)
         assertTrue("$what: die Benachrichtigung mit der Id $id hat nicht den erwarteten Inhalt", matches(found!!))
         return found
     }
