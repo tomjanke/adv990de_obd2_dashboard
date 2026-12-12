@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -47,6 +50,7 @@ import org.junit.runner.RunWith
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalTestApi::class)
 class SettingsHostDeviceTest {
 
     @get:Rule(order = 0)
@@ -359,6 +363,84 @@ class SettingsHostDeviceTest {
     fun theConnectionErrorIsNotInTheCompactCategoryList() {
         launchContent(SettingsLayout.Compact, SettingsCategory.Connection, detailOpen = false)
         composeRule.onAllNodesWithText(ERROR_TEXT).assertCountEquals(0)
+    }
+
+    // ── Uebergaenge: Uhr steht still, die Dauer wird gemessen, nicht die Zeit des Testlaufs ─────────
+
+    /** Wie [launchContent], aber mit angehaltener Uhr: der Test dreht sie von Hand weiter. */
+    private fun launchFrozen(layout: SettingsLayout, selected: SettingsCategory, detailOpen: Boolean) {
+        contentLayout = layout
+        contentSelected = selected
+        contentDetailOpen = detailOpen
+        val rows = SettingsCategory.entries.associateWith { c -> listOf(SettingsRow("${c.name}.row") { Text("ROW:${c.name}") }) }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SettingsHostContent(
+                layout = contentLayout,
+                selected = contentSelected,
+                detailOpen = contentDetailOpen,
+                rows = rows,
+                summaries = SettingsCategory.entries.associateWith { "summary" },
+                connectionError = null,
+                onCategoryClick = { contentSelected = it; contentDetailOpen = true },
+                onCloseDetail = { contentDetailOpen = false },
+            )
+        }
+        composeRule.mainClock.advanceTimeBy(1000)
+    }
+
+    /** Linker Rand des Knotens relativ zum Rand des Hosts. */
+    private fun leftOf(tag: String): Dp =
+        composeRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().left - composeRule.onNodeWithTag(SETTINGS_HOST_TEST_TAG).getUnclippedBoundsInRoot().left
+
+    @Test
+    fun compact_openingADetailSlidesIn_for220ms() {
+        launchFrozen(SettingsLayout.Compact, SettingsCategory.Alarms, detailOpen = false)
+        composeRule.runOnUiThread { contentDetailOpen = true }
+        composeRule.mainClock.advanceTimeByFrame() // the transition starts with the first frame after the change
+        composeRule.mainClock.advanceTimeBy(100)
+        val detail100 = leftOf(SETTINGS_LIST_TEST_TAG)
+        assertTrue("detail still right of the edge at 100 ms (left=$detail100)", detail100 > 0.dp)
+        val list100 = leftOf(SETTINGS_CATEGORY_LIST_TEST_TAG)
+        assertTrue("category list moving out towards the start at 100 ms (left=$list100)", list100 < 0.dp)
+        composeRule.mainClock.advanceTimeBy(130)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeByFrame()
+        assertEquals(0.dp, leftOf(SETTINGS_LIST_TEST_TAG))
+        composeRule.onAllNodesWithTag(SETTINGS_CATEGORY_LIST_TEST_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun compact_closingTheDetailSlidesBack() {
+        launchFrozen(SettingsLayout.Compact, SettingsCategory.Alarms, detailOpen = true)
+        composeRule.runOnUiThread { contentDetailOpen = false }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeBy(100)
+        val detail100 = leftOf(SETTINGS_LIST_TEST_TAG)
+        assertTrue("detail moving out towards the end at 100 ms (left=$detail100)", detail100 > 0.dp)
+        val list100 = leftOf(SETTINGS_CATEGORY_LIST_TEST_TAG)
+        assertTrue("category list coming in from the start at 100 ms (left=$list100)", list100 < 0.dp)
+        composeRule.mainClock.advanceTimeBy(130)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onAllNodesWithTag(SETTINGS_LIST_TEST_TAG).assertCountEquals(0)
+        assertEquals(0.dp, leftOf(SETTINGS_CATEGORY_LIST_TEST_TAG))
+    }
+
+    @Test
+    fun wide_switchingACategoryDoesNotAnimateTheLeftList() {
+        launchFrozen(SettingsLayout.Wide, SettingsCategory.Connection, detailOpen = false)
+        composeRule.onNodeWithText("ROW:Connection").assertIsDisplayed()
+        val before = composeRule.onNodeWithTag(SETTINGS_CATEGORY_LIST_TEST_TAG).getUnclippedBoundsInRoot()
+        composeRule.runOnUiThread { contentSelected = SettingsCategory.Alarms }
+        composeRule.mainClock.advanceTimeByFrame()
+        // One frame later the right pane already shows the new category (no cross-fade, no slide) and the left list has not moved.
+        composeRule.onAllNodesWithText("ROW:Connection").assertCountEquals(0)
+        composeRule.onNodeWithText("ROW:Alarms").assertIsDisplayed()
+        assertEquals(before, composeRule.onNodeWithTag(SETTINGS_CATEGORY_LIST_TEST_TAG).getUnclippedBoundsInRoot())
+        assertEquals(0.dp, leftOf(SETTINGS_CATEGORY_LIST_TEST_TAG))
+        composeRule.mainClock.advanceTimeBy(50)
+        assertEquals(before, composeRule.onNodeWithTag(SETTINGS_CATEGORY_LIST_TEST_TAG).getUnclippedBoundsInRoot())
     }
 
     private companion object {

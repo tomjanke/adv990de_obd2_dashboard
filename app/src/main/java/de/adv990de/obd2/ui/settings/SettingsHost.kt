@@ -1,6 +1,11 @@
 package de.adv990de.obd2.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,9 +46,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.UiText
+import de.adv990de.obd2.ui.navigation.PAGE_SLIDE_MS
 import de.adv990de.obd2.ui.theme.PreviewTheme
 import kotlinx.coroutines.delay
 
@@ -170,11 +177,25 @@ internal fun SettingsHostContent(
             search.active -> SettingsSearchResults(search.query, search.results, search.onHit, padding)
             layout == SettingsLayout.Wide ->
                 WidePanes(selected, rows, summaries, connectionError, onCategoryClick, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
-            detailOnly ->
-                SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = false, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
-            else -> SettingsCategoryList(selected = null, summaries = summaries, onCategoryClick = onCategoryClick, padding = padding, showChevron = true,
-                modifier = Modifier.testTag(SETTINGS_CATEGORY_LIST_TEST_TAG),
-            )
+            // Nur im schmalen Layout schiebt sich das Detail ueber die Liste (wie eine Unterseite, derselbe 220-ms-Takt); die Kopfleiste tauscht hart.
+            // Der Wechsel von Suche, breitem Layout oder Drehung beginnt jeweils mit einem frischen AnimatedContent und damit ohne Uebergang.
+            else -> AnimatedContent(
+                targetState = detailOnly,
+                transitionSpec = {
+                    val direction = if (targetState) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
+                    val spec = tween<IntOffset>(PAGE_SLIDE_MS, easing = EaseOutCubic)
+                    slideIntoContainer(direction, spec) togetherWith slideOutOfContainer(direction, spec)
+                },
+                label = "settingsDetail",
+            ) { showDetail ->
+                if (showDetail) {
+                    SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = false, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
+                } else {
+                    SettingsCategoryList(selected = null, summaries = summaries, onCategoryClick = onCategoryClick, padding = padding, showChevron = true,
+                        modifier = Modifier.testTag(SETTINGS_CATEGORY_LIST_TEST_TAG),
+                    )
+                }
+            }
         }
     }
 }
