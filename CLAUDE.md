@@ -1303,8 +1303,8 @@ Ausgelagert (wörtlich) nach `docs/claude-history/qs-durchsichten.md`; die darin
 ## Build & Test (lokal)
 
 ```bash
-./gradlew :app:testDebugUnitTest          # 4767 JVM-Unit-Tests
-./gradlew :app:connectedDebugAndroidTest  # 1397 Instrumentation-Tests (Gerät nötig)
+./gradlew :app:testDebugUnitTest          # 4769 JVM-Unit-Tests
+./gradlew :app:connectedDebugAndroidTest  # 1416 Instrumentation-Tests (Gerät nötig)
 ./gradlew assembleDebug                    # APK
 ./gradlew assembleRelease                  # signiert via env-vars (s. README)
 ```
