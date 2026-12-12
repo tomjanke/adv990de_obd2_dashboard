@@ -195,7 +195,8 @@ fun FuelGauge(
                 // Die Reserve-Marke: ein Strich ueber den Segmenten an der Stelle reserve / Reichweite von links (`null` = keine Marke).
                 reserveMarkFraction?.let { fraction ->
                     val markWidth = FuelReserveMarkWidth.toPx()
-                    val center = (fraction * size.width).coerceIn(markWidth / 2f, size.width - markWidth / 2f)
+                    // Ist der Balken schmaler als die Marke (schmales Fenster, seit Phase 5 hat er nur die Haelfte der Linie), steht sie mittig: `coerceIn` wirft bei einem leeren Bereich.
+                    val center = if (size.width <= markWidth) size.width / 2f else (fraction * size.width).coerceIn(markWidth / 2f, size.width - markWidth / 2f)
                     drawRect(
                         color = StatusColors.Critical,
                         topLeft = Offset(center - markWidth / 2f, 0f),

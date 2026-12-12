@@ -470,6 +470,21 @@ class FuelGaugeDeviceTest {
         assertEquals("rechts kein Rand: ${box.right - track.right} px", 0f, box.right - track.right, 1.5f)
     }
 
+    @Test
+    fun aBarNarrowerThanTheReserveMark_stillDrawsWithoutCrashing() {
+        // Review Phase 5: der Balken hat nur noch die Haelfte der Linie (Breite - 108 dp); bei einem schmalen Fenster ist er schmaler als die 4-dp-Marke, `coerceIn(min > max)` warf dann beim Zeichnen.
+        composeRule.setContent {
+            MaterialTheme(colorScheme = scheme, typography = AppTypography) {
+                Box(Modifier.width(110.dp).background(scheme.surface)) {
+                    FuelGauge(state = FuelGaugeState(rangeFullKm = 280, kmSinceFill = 70f, reserveKm = 40), onResetRequested = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val track = inner(FUEL_GAUGE_TRACK_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("der Balken ist schmaler als die Marke: ${track.width} px", track.width < 4 * composeRule.activity.resources.displayMetrics.density)
+    }
+
     // --- F5: die Zahl und die Reserve-Marke (Entwurf 2026-10-25-range-design.md) ---
 
     private fun numberText() = inner(FUEL_GAUGE_RANGE_TEST_TAG)
