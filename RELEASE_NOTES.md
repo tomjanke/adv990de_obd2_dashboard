@@ -1,5 +1,19 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.55.0 (versionCode 195)
+
+**Changed: the settings page is reorganised into categories with a search, and the app now slides and fades between screens. No new setting, nothing is removed, no data changes.**
+
+### What changes
+
+- **Settings in categories.** The long flat page is now a list of six categories (Connection, Dashboard & display, Alarms, Recording, Vehicle & fuel, Info & maintenance), each with a short status line (for example "Connected: <adapter>", "3 of 3 on", "Range 280 km", "Version 1.55.0"). On a narrow screen you tap a category to open its settings and go back with the arrow; from a window width of 600 dp (the phone in landscape) the list stays on the left and the selected category's settings are on the right. Every setting is where it was, only grouped.
+- **Search.** A magnifier in the settings top bar opens a search over all settings (title, description and category, accents and "ß" ignored). Tapping a result opens its category, scrolls to the row and marks it for two seconds.
+- **Transitions.** Opening a sub-page slides it in from the edge in 220 ms (and back out on return); switching between the bottom-bar tabs cross-fades in 150 ms. In the narrow settings layout the switch from the category list to a category slides the same way. Live values keep their 180 ms update animation. No spring or bounce anywhere.
+- **Unchanged:** all data, other settings, recording, the backup package (format 1), no new permission, no new network use, package ID and signing key (an update from 1.54.1 is possible), database v8.
+- **Not verified:** all of this is covered by automated tests (JVM and on the phone, in portrait and landscape), but **not checked on a ride**. The transitions were measured with a paused clock and **never watched by eye**; behaviour with "remove animations" (developer options) and with the predictive back gesture (Android 14+) was not checked. The search was tested with injected text, not the system keyboard; in landscape the keyboard may cover part of the result list. The Spanish texts are an unreviewed translation. Whether the status lines and the two-column layout read well in the sun is for the project owner to judge.
+
+---
+
 ## Version 1.54.1 (versionCode 194)
 
 **Small follow-up to 1.54.0: the "History" section of the "Vehicle" tab no longer reads fault codes from the vehicle when you open it. Nothing else in the app changes.**
