@@ -13,7 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.LogLevel
@@ -113,7 +113,7 @@ fun AppLogsScreen(
             LazyColumn(Modifier.padding(padding)) {
                 items(logs, key = { it.id }) { entry ->
                     LogEntryRow(entry)
-                    HorizontalDivider()
+                    AppHorizontalDivider()
                 }
             }
         }

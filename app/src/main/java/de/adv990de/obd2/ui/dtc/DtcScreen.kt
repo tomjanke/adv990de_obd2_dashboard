@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -52,6 +51,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.DtcHistoryEntry
@@ -230,7 +230,7 @@ private fun CurrentContent(
             }
         }
         if (isConnected && state.dtcs.isNotEmpty()) {
-            HorizontalDivider()
+            AppHorizontalDivider()
             TextButton(
                 onClick = onOpenFreezeFrame,
                 modifier = Modifier.fillMaxWidth()
@@ -261,7 +261,7 @@ private fun HistoryContent(
                 ) {
                     DtcHistoryRow(item, onDelete = { onDelete(item.entry.code) })
                 }
-                HorizontalDivider()
+                AppHorizontalDivider()
             }
         }
     }
@@ -282,7 +282,7 @@ fun DtcRow(dtc: DtcEntry, containerColor: Color = ListItemDefaults.containerColo
         },
         colors = ListItemDefaults.colors(containerColor = containerColor),
     )
-    HorizontalDivider()
+    AppHorizontalDivider()
 }
 
 /** A recorded code: description, first/last sighting, "Aktiv" while the vehicle reports it, "Ausstehend" if last seen pending. */

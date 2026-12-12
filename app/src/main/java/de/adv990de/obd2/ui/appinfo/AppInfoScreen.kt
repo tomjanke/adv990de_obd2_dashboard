@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,7 @@ import androidx.navigation.NavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.crash.CrashReportingStatus
 import de.adv990de.obd2.ui.components.AppIcons
@@ -116,11 +116,11 @@ fun AppInfoScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             InfoRow(stringResource(R.string.app_info_name_label), stringResource(R.string.app_name))
-            HorizontalDivider()
+            AppHorizontalDivider()
             InfoRow(stringResource(R.string.app_info_version_label), packageInfo.versionName ?: "-")
-            HorizontalDivider()
+            AppHorizontalDivider()
             InfoRow(stringResource(R.string.app_info_build_label), versionCode.toString())
-            HorizontalDivider()
+            AppHorizontalDivider()
             // Was mit Fehlerdaten passiert, steht in der App selbst (QS B33/SEC-10: Sentry war nirgends offengelegt).
             InfoRow(
                 stringResource(R.string.app_info_crash_reports_label),
@@ -132,11 +132,11 @@ fun AppInfoScreen(
                     }
                 ),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
             WeatherAttributionRow(onClick = { openInBrowser(context, OPEN_METEO_URL) })
-            HorizontalDivider()
+            AppHorizontalDivider()
             WeatherLicenseRow(onClick = { openInBrowser(context, CC_BY_4_0_URL) })
-            HorizontalDivider()
+            AppHorizontalDivider()
             // Die Lizenzen der mitgelieferten Bibliotheken und Schriften — eine Seite IN der App (kein Browser).
             LinkRow(
                 text = stringResource(R.string.app_info_licenses),

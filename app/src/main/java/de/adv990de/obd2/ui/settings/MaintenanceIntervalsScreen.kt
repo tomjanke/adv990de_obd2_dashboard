@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.logbook.LogType
@@ -88,7 +88,7 @@ internal fun MaintenanceIntervalsList(intervals: Map<LogType, Int>, onChange: (L
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         }
         items(MAINTENANCE_TYPES, key = { it.name }) { type ->
             val km = intervals[type]
@@ -102,7 +102,7 @@ internal fun MaintenanceIntervalsList(intervals: Map<LogType, Int>, onChange: (L
                     .testTag(maintenanceIntervalRowTestTag(type))
                     .clickable(role = Role.Button) { dialogFor = type.name },
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         }
     }
     dialogFor?.let { name ->

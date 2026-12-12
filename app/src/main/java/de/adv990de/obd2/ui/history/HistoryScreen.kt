@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,6 +47,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.decodeSessionDtcs
@@ -192,7 +192,7 @@ fun HistoryScreen(
                                     onOpen = { detailSessionId = session.id },
                                 )
                             }
-                            HorizontalDivider()
+                            AppHorizontalDivider()
                         }
                     }
                     if (sessions.loadState.append is LoadState.Loading) {

@@ -24,13 +24,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
+import de.adv990de.obd2.ui.components.AppVerticalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.UiText
@@ -222,7 +222,7 @@ private fun WidePanes(
                 selected, summaries, onCategoryClick, padding, showChevron = false,
                 modifier = Modifier.width(listWidth).fillMaxHeight().testTag(SETTINGS_CATEGORY_LIST_TEST_TAG),
             )
-            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            AppVerticalDivider()
             SettingsDetailList(selected, rows.getValue(selected), connectionError, showHeader = true, padding, detailListState, highlightedRowId, scrollRequest, onScrollHandled)
         }
     }
@@ -251,7 +251,7 @@ private fun SettingsCategoryList(
                 onClick = { onCategoryClick(category) },
                 showChevron = showChevron,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            AppHorizontalDivider()
         }
     }
 }

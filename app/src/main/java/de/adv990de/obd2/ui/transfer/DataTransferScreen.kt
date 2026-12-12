@@ -21,13 +21,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.ui.components.AppSegmentedButton
 import androidx.compose.material3.SnackbarHost
@@ -309,7 +309,7 @@ internal fun DataTransferExportContent(state: ExportUi, actions: ExportActions, 
                 )
             }
         }
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        AppHorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionLabel(stringResource(R.string.transfer_format_label), modifier = Modifier.padding(horizontal = 16.dp))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             AppSegmentedButton(
@@ -486,7 +486,7 @@ private fun ImportPreview(state: TransferImportState.Preview, actions: ImportAct
                 }
             }
         }
-        HorizontalDivider()
+        AppHorizontalDivider()
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = actions.onDismiss, modifier = Modifier.weight(1f).heightIn(min = ControlMinHeight).testTag(TRANSFER_CANCEL_TEST_TAG)) {

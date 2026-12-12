@@ -3,7 +3,6 @@ package de.adv990de.obd2.ui.settings
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -11,6 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.R
 import de.adv990de.obd2.alarm.AlarmSettings
 import de.adv990de.obd2.ui.theme.PreviewTheme
@@ -48,7 +48,7 @@ internal fun alarmRows(
             onCheckedChange = onVoltageEnabledChange,
             modifier = Modifier.testTag(ALARM_VOLTAGE_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     if (settings.voltageEnabled) {
         add(SettingsRow("alarms.voltage_notice") {
@@ -60,7 +60,7 @@ internal fun alarmRows(
                 onSelect = onVoltageNoticeChange,
                 modifier = Modifier.testTag(ALARM_VOLTAGE_NOTICE_CHOICE_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
         add(SettingsRow("alarms.voltage_warning") {
             VoltageChoiceSetting(
@@ -71,7 +71,7 @@ internal fun alarmRows(
                 onSelect = onVoltageWarningChange,
                 modifier = Modifier.testTag(ALARM_VOLTAGE_WARNING_CHOICE_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
 
@@ -83,7 +83,7 @@ internal fun alarmRows(
             onCheckedChange = onCoolantEnabledChange,
             modifier = Modifier.testTag(ALARM_COOLANT_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     if (settings.coolantEnabled) {
         add(SettingsRow("alarms.coolant_notice") {
@@ -95,7 +95,7 @@ internal fun alarmRows(
                 onSelect = onCoolantNoticeChange,
                 modifier = Modifier.testTag(ALARM_COOLANT_NOTICE_CHOICE_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
         add(SettingsRow("alarms.coolant_warning") {
             CoolantChoiceSetting(
@@ -106,7 +106,7 @@ internal fun alarmRows(
                 onSelect = onCoolantWarningChange,
                 modifier = Modifier.testTag(ALARM_COOLANT_WARNING_CHOICE_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
 
@@ -118,7 +118,7 @@ internal fun alarmRows(
             onCheckedChange = onFaultsEnabledChange,
             modifier = Modifier.testTag(ALARM_FAULTS_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
 
     // Ohne Benachrichtigungen bleibt das Alarmband im Dashboard die einzige Anzeige — der Nutzer erfährt es hier, nicht erst im Ernstfall.
@@ -130,7 +130,7 @@ internal fun alarmRows(
                 onOpenSettings = onOpenAppSettings,
                 modifier = Modifier.testTag(ALARM_NOTIFICATION_HINT_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
 }

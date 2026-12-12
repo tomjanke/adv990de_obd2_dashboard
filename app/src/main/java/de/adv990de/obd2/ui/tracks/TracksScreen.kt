@@ -29,7 +29,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.ui.components.AppAlertDialog
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
@@ -277,7 +277,7 @@ internal fun TracksContent(
                                 exporting = exporting,
                             )
                         }
-                        HorizontalDivider()
+                        AppHorizontalDivider()
                     }
                 }
             }

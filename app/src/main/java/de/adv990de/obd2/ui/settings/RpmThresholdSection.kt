@@ -1,7 +1,6 @@
 package de.adv990de.obd2.ui.settings
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.theme.AppTypography
 import de.adv990de.obd2.ui.theme.amberColorScheme
@@ -86,7 +86,7 @@ internal fun RpmThresholdSection(
                 stateDescription = thresholdLabel
             }
     )
-    HorizontalDivider()
+    AppHorizontalDivider()
     if (localThreshold > 0) {
         SettingsSwitchRow(
             title = stringResource(R.string.dashboard_rpm_dynamic_label),
@@ -94,7 +94,7 @@ internal fun RpmThresholdSection(
             checked = rpmDynamicThreshold,
             onCheckedChange = onDynamicThresholdChange,
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     }
 }
 

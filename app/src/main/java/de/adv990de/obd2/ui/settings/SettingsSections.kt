@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.R
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.track.RoadbookSensitivity
@@ -54,7 +54,7 @@ internal fun connectionRows(
             checked = showAllBtDevices,
             onCheckedChange = { vm.toggleShowAllBtDevices() },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     for (device in state.bondedDevices) {
         add(SettingsRow("connection.device.${device.address}") {
@@ -67,7 +67,7 @@ internal fun connectionRows(
                 isLastConnected = device.address == state.lastDeviceAddress,
                 isConnected = isConnected
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
     if (state.bondedDevices.isEmpty()) {
@@ -78,7 +78,7 @@ internal fun connectionRows(
             )
         })
     }
-    add(SettingsRow("connection.devices_divider") { HorizontalDivider() })
+    add(SettingsRow("connection.devices_divider") { AppHorizontalDivider() })
     add(SettingsRow("connection.watchdog_timeout") {
         ChoiceSetting(
             headline = stringResource(R.string.settings_obd_watchdog_timeout),
@@ -89,7 +89,7 @@ internal fun connectionRows(
             optionDescriptionPlural = R.plurals.settings_seconds_a11y,
             modifier = Modifier.testTag(OBD_WATCHDOG_CHOICE_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("connection.reconnect_base_delay") {
         // Shows what the chosen base really means (the waits are doubled per attempt) —
@@ -111,7 +111,7 @@ internal fun connectionRows(
             ),
             modifier = Modifier.testTag(RECONNECT_BASE_DELAY_CHOICE_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
 }
 
@@ -141,7 +141,7 @@ internal fun displayRows(
 ): List<SettingsRow> = buildList {
     add(SettingsRow("display.theme") {
         ThemePickerItem(theme = state.theme, onThemeChange = { displayVm.setTheme(it) })
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("display.imperial_units") {
         SettingsSwitchRow(
@@ -150,7 +150,7 @@ internal fun displayRows(
             checked = state.useImperial,
             onCheckedChange = { displayVm.toggleUseImperial() },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("display.dim_in_dark") {
         SettingsSwitchRow(
@@ -160,7 +160,7 @@ internal fun displayRows(
             onCheckedChange = { displayVm.setDimInDark(it) },
             modifier = Modifier.testTag(DIM_IN_DARK_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("display.track_maps") {
         SettingsSwitchRow(
@@ -170,7 +170,7 @@ internal fun displayRows(
             onCheckedChange = { displayVm.setTrackMapsEnabled(it) },
             modifier = Modifier.testTag(TRACK_MAPS_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("display.roadbook") {
         SettingsSwitchRow(
@@ -180,7 +180,7 @@ internal fun displayRows(
             onCheckedChange = { displayVm.setRoadbookEnabled(it) },
             modifier = Modifier.testTag(ROADBOOK_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     if (state.roadbookEnabled) {
         add(SettingsRow("display.roadbook_sensitivity") {
@@ -204,7 +204,7 @@ internal fun displayRows(
                 optionLabel = { labels.getValue(it) },
                 optionDescription = { descriptions.getValue(it) },
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
     add(SettingsRow("display.hide_nav_on_drive") {
@@ -220,7 +220,7 @@ internal fun displayRows(
             onCheckedChange = { driveVm.toggleHideNavOnDrive() },
             modifier = Modifier.testTag(HIDE_NAV_ON_DRIVE_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     // Die Berechtigung wird nur EINMAL angefragt; wer "Nicht erlauben" waehlte, sah nie, warum die
     // Aussentemperatur fehlt (B21).
@@ -232,7 +232,7 @@ internal fun displayRows(
                 onOpenSettings = onOpenAppSettings,
                 modifier = Modifier.testTag(WEATHER_PERMISSION_HINT_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
     add(SettingsRow("display.gps_speed") {
@@ -243,7 +243,7 @@ internal fun displayRows(
             onCheckedChange = onGpsSpeedChange,
             modifier = Modifier.testTag(GPS_SPEED_SWITCH_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     // Schalter AN, Berechtigung weg (entzogen / "Nur dieses Mal" abgelaufen) oder die Anfrage ohne genauen
     // Standort beantwortet: GPS liefert still nichts — der Hinweis sagt es (B10, B21).
@@ -255,7 +255,7 @@ internal fun displayRows(
                 onOpenSettings = onOpenAppSettings,
                 modifier = Modifier.testTag(GPS_PERMISSION_HINT_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
     // Fruehere eigene Seite "Dashboard konfigurieren": Blinkgrenze + dynamische Schwelle.
@@ -273,7 +273,7 @@ internal fun displayRows(
             summary = stringResource(R.string.settings_gear_ratios_summary),
             onClick = { navController.openSubPage(Screen.GearSettings.route) },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
 }
 
@@ -288,7 +288,7 @@ internal fun recordingRows(
             checked = logOnlyDtc,
             onCheckedChange = { recordingVm.toggleLogOnlyDtc() },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     },
 )
 
@@ -302,17 +302,17 @@ internal fun vehicleRows(
     // Reichweite bei vollem Tank: Grundlage der virtuellen Tankanzeige (ohne Wert bleibt die Anzeige ausgeblendet); mit Tankinhalt aus dem Logbuch berechnet.
     SettingsRow("vehicle.fuel_range") {
         FuelRangeSettingRow(rangeFullKm = fuel.rangeFullKm, onRangeChange = onFuelRangeChange, learned = fuel.learned)
-        HorizontalDivider()
+        AppHorizontalDivider()
     },
     // Tankinhalt: macht aus dem Verbrauch des Logbuchs die Reichweite (nur der Nutzer kennt ihn, die App fragt kein Fahrzeug).
     SettingsRow("vehicle.fuel_capacity") {
         FuelCapacitySettingRow(capacityDl = fuel.tankCapacityDl, onCapacityChange = onFuelCapacityChange)
-        HorizontalDivider()
+        AppHorizontalDivider()
     },
     // Reserve der Tankanzeige: eine Marke im Balken, unter der die Zahl rot wird (kein Alarm).
     SettingsRow("vehicle.fuel_reserve") {
         FuelReserveSettingRow(reserveKm = fuel.reserveKm, onReserveChange = onFuelReserveChange)
-        HorizontalDivider()
+        AppHorizontalDivider()
     },
     // Wartungsintervalle des Logbuchs (Phase 3): ohne Vorgabe, der Nutzer nennt die Werte.
     SettingsRow("vehicle.maintenance_intervals") {
@@ -322,7 +322,7 @@ internal fun vehicleRows(
             onClick = { navController.openSubPage(Screen.MaintenanceIntervals.route) },
             modifier = Modifier.testTag(MAINTENANCE_LINK_TEST_TAG),
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     },
 )
 
@@ -338,7 +338,7 @@ internal fun infoRows(navController: NavController, crashVm: CrashReportingSetti
                 onCheckedChange = { crashVm.setEnabled(it) },
                 modifier = Modifier.testTag(CRASH_REPORTS_SWITCH_TEST_TAG),
             )
-            HorizontalDivider()
+            AppHorizontalDivider()
         })
     }
     add(SettingsRow("info.data_transfer") {
@@ -347,7 +347,7 @@ internal fun infoRows(navController: NavController, crashVm: CrashReportingSetti
             summary = stringResource(R.string.settings_data_transfer_summary),
             onClick = { navController.openDataTransfer(Screen.DataTransfer.routeFor()) },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("info.app_logs") {
         SettingsLinkRow(
@@ -355,7 +355,7 @@ internal fun infoRows(navController: NavController, crashVm: CrashReportingSetti
             summary = stringResource(R.string.settings_app_logs_summary),
             onClick = { navController.openSubPage(Screen.AppLogs.route) },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
     add(SettingsRow("info.app_info") {
         SettingsLinkRow(
@@ -363,6 +363,6 @@ internal fun infoRows(navController: NavController, crashVm: CrashReportingSetti
             summary = stringResource(R.string.settings_app_info_summary),
             onClick = { navController.openSubPage(Screen.AppInfo.route) },
         )
-        HorizontalDivider()
+        AppHorizontalDivider()
     })
 }
