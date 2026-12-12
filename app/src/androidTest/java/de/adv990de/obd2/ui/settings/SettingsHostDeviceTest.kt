@@ -25,6 +25,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.BindValue
@@ -403,11 +405,31 @@ class SettingsHostDeviceTest {
         assertTrue("detail still right of the edge at 100 ms (left=$detail100)", detail100 > 0.dp)
         val list100 = leftOf(SETTINGS_CATEGORY_LIST_TEST_TAG)
         assertTrue("category list moving out towards the start at 100 ms (left=$list100)", list100 < 0.dp)
-        composeRule.mainClock.advanceTimeBy(130)
+        composeRule.mainClock.advanceTimeBy(80)
+        val detail180 = leftOf(SETTINGS_LIST_TEST_TAG)
+        assertTrue("detail not yet settled at 180 ms, the slide takes the full 220 ms (left=$detail180)", detail180 > 0.dp)
+        composeRule.mainClock.advanceTimeBy(50)
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(0.dp, leftOf(SETTINGS_LIST_TEST_TAG))
         composeRule.onAllNodesWithTag(SETTINGS_CATEGORY_LIST_TEST_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun compact_theContainerKeepsItsSizeWhileSliding_soTheSlideIsTheOnlyAnimation() {
+        launchFrozen(SettingsLayout.Compact, SettingsCategory.Alarms, detailOpen = false)
+        composeRule.runOnUiThread { contentDetailOpen = true }
+        composeRule.mainClock.advanceTimeByFrame()
+        val sizes = mutableListOf<Pair<Dp, Dp>>()
+        repeat(5) {
+            composeRule.mainClock.advanceTimeBy(40)
+            val b = composeRule.onNodeWithTag(SETTINGS_BODY_TEST_TAG).getUnclippedBoundsInRoot()
+            sizes += b.width to b.height
+        }
+        composeRule.mainClock.advanceTimeBy(300)
+        val b = composeRule.onNodeWithTag(SETTINGS_BODY_TEST_TAG).getUnclippedBoundsInRoot()
+        val settled = b.width to b.height
+        assertEquals("container size during the slide (40 ms steps) vs settled", List(5) { settled }, sizes)
     }
 
     @Test

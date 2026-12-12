@@ -41,6 +41,9 @@ internal const val SETTINGS_LIST_TEST_TAG = "settings_list"
 /** Test-only selector for the whole settings page (the host's scaffold), whichever layout is shown. */
 internal const val SETTINGS_HOST_TEST_TAG = "settings_host"
 
+/** Test-only selector for the animated container that swaps the category list and the detail in the compact layout. */
+internal const val SETTINGS_BODY_TEST_TAG = "settings_body"
+
 /** Test-only selector for the column of category rows (the left pane of the wide layout, the list of the compact one). */
 internal const val SETTINGS_CATEGORY_LIST_TEST_TAG = "settings_category_list"
 

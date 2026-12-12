@@ -181,6 +181,8 @@ internal fun SettingsHostContent(
             // Der Wechsel von Suche, breitem Layout oder Drehung beginnt jeweils mit einem frischen AnimatedContent und damit ohne Uebergang.
             else -> AnimatedContent(
                 targetState = detailOnly,
+                // fillMaxSize: der Behaelter behaelt seine Groesse (sonst animiert AnimatedContent ihn per Feder von der Listenhoehe zur Detailhoehe, eine zweite Uhr neben dem Schieben).
+                modifier = Modifier.fillMaxSize().testTag(SETTINGS_BODY_TEST_TAG),
                 transitionSpec = {
                     val direction = if (targetState) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
                     val spec = tween<IntOffset>(PAGE_SLIDE_MS, easing = EaseOutCubic)
