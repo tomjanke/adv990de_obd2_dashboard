@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Der Doppeltipp beim Navigieren (QS 2026-11-14): eine Seite bleibt waehrend der Ueberblendung (700 ms) beruehrbar. Jede Unterseite wird deshalb ueber [openSubPage] bzw.
+ * Der Doppeltipp beim Navigieren (QS 2026-11-14): eine Seite bleibt waehrend des Uebergangs (Schieben, 220 ms) beruehrbar. Jede Unterseite wird deshalb ueber [openSubPage] bzw.
  * `openDataTransfer` geoeffnet (`launchSingleTop`) und jede Seite ueber `closePage` / `rememberClosePage` geschlossen (nur solange sie oben liegt). Das Verhalten selbst pruefen
  * die Geraete-Tests (`SettingsScreenDeviceTest`, `LicensesScreenTest`); dieser Quelltext-Test haelt fest, dass keine Seite an den Helfern vorbei navigiert — eine neue Seite mit
  * einem nackten `navigate(…)` oder `popBackStack()` fiele sonst erst am Geraet auf.

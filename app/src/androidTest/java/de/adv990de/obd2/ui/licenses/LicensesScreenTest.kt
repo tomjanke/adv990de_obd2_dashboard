@@ -103,7 +103,7 @@ class LicensesScreenTest {
     }
 
     /**
-     * Der Pfeil bleibt waehrend der Ueberblendung zur vorigen Seite beruehrbar (700 ms): ein zweiter Tipp ging vorher eine weitere Ebene zurueck — von den Lizenzen ueber die
+     * Der Pfeil bleibt waehrend der Uebergang zur vorigen Seite (Schieben, 220 ms) beruehrbar: ein zweiter Tipp ging vorher eine weitere Ebene zurueck — von den Lizenzen ueber die
      * App-Info hinweg. Ohne laufende Uhr steht die Seite nach dem ersten Tipp noch unter dem Finger, wie in der App.
      */
     @Test

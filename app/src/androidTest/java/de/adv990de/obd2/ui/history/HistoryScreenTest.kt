@@ -660,7 +660,7 @@ class HistoryScreenTest {
         launchHistoryScreen()
         waitForText("WP0ZZZ99ZTS392124")
 
-        // Without the clock running, the list is still under the finger after the first tap, like the 700 ms of the crossfade in the app.
+        // Without the clock running, the list is still under the finger after the first tap, like during the 220 ms slide of a sub-page in the app.
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithTag(HISTORY_IMPORT_TEST_TAG).performClick()
         composeRule.onNodeWithTag(HISTORY_IMPORT_TEST_TAG).performClick()

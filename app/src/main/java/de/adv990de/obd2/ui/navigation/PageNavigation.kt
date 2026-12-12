@@ -8,7 +8,7 @@ import androidx.navigation.NavController
 
 /**
  * Oeffnet eine Unterseite (Zeile der Einstellungen, Eintrag oder Auswertung des Logbuchs, Freeze-Frame, Lizenzen) ueber **eine** Stelle. Die aufrufende Seite bleibt waehrend
- * der Ueberblendung (700 ms) beruehrbar: ohne `launchSingleTop` legte ein zweiter Tipp die Unterseite ein zweites Mal an — "Zurueck" brauchte zwei Schritte, und unter einem
+ * des Uebergangs (Schieben, 220 ms) beruehrbar: ohne `launchSingleTop` legte ein zweiter Tipp die Unterseite ein zweites Mal an — "Zurueck" brauchte zwei Schritte, und unter einem
  * gespeicherten Logbuch-Eintrag laege ein zweites, leeres Formular. (Die Sicherungsseite hat mit [openDataTransfer] dieselbe Regel.)
  */
 internal fun NavController.openSubPage(route: String) {
@@ -16,7 +16,7 @@ internal fun NavController.openSubPage(route: String) {
 }
 
 /**
- * Schliesst die Seite [page] — aber nur, solange sie noch oben auf dem Stapel liegt. Der Zurueck-Pfeil bleibt waehrend der Ueberblendung zur vorigen Seite beruehrbar; ein
+ * Schliesst die Seite [page] — aber nur, solange sie noch oben auf dem Stapel liegt. Der Zurueck-Pfeil bleibt waehrend des Uebergangs (Schieben, 220 ms) zur vorigen Seite beruehrbar; ein
  * zweiter Tipp (oder ein Speichern, das kurz nach dem Pfeil fertig wird) ginge mit einem nackten `popBackStack()` eine weitere Ebene zurueck: von einer Unterseite der
  * Einstellungen aufs Dashboard. [page] ist der Eintrag, in dem die Seite komponiert ist (`LocalLifecycleOwner` im `NavHost`); ausserhalb eines `NavHost` (Tests, Vorschauen)
  * gibt es keinen Eintrag, dann gilt das alte Verhalten.

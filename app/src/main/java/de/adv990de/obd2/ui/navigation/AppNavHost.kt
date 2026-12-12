@@ -47,7 +47,12 @@ fun AppNavHost(navController: NavHostController) {
         NavHost(
             navController = navController,
             startDestination = Screen.Dashboard.route,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+            // 220 ms Schieben fuer Unterseiten, 150 ms Ueberblenden zwischen Reitern (NavTransitions.kt).
+            enterTransition = appEnterTransition,
+            exitTransition = appExitTransition,
+            popEnterTransition = appPopEnterTransition,
+            popExitTransition = appPopExitTransition,
         ) {
             composable(Screen.Dashboard.route) { DashboardScreen(navController) }
             composable(Screen.FreezeFrame.route) { FreezeFrameScreen(navController) }

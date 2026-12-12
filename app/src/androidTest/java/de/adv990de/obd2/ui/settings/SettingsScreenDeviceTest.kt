@@ -597,7 +597,7 @@ class SettingsScreenDeviceTest {
     }
 
     /**
-     * Die Liste bleibt waehrend der Ueberblendung zur Unterseite beruehrbar (700 ms): ein zweiter Tipp legte die Unterseite vorher ein zweites Mal an, "Zurueck" brauchte dann
+     * Die Liste bleibt waehrend der Uebergang zur Unterseite (Schieben, 220 ms) beruehrbar: ein zweiter Tipp legte die Unterseite vorher ein zweites Mal an, "Zurueck" brauchte dann
      * zwei Schritte. Ohne laufende Uhr steht die Zeile nach dem ersten Tipp noch unter dem Finger, wie in der App.
      */
     @Test
