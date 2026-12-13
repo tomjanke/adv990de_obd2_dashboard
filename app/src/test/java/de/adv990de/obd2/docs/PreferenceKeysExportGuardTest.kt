@@ -112,6 +112,15 @@ class PreferenceKeysExportGuardTest {
     }
 
     @Test
+    fun `the time interval family is expanded to all six kinds too`() {
+        val keys = expand("maintenance_interval_\${type.name.lowercase()}_months")
+        assertEquals(6, keys.size)
+        assertEquals(6, keys.toSet().size)
+        assertTrue(keys.all { it.startsWith("maintenance_interval_") && it.endsWith("_months") && "$" !in it })
+        assertTrue(keys.all { it in SettingsCatalog.exported.map { spec -> spec.key } })
+    }
+
+    @Test
     fun `a key anywhere in the source is found, not only in the preferences classes`() {
         val dir = java.nio.file.Files.createTempDirectory("guard").toFile()
         try {
@@ -129,5 +138,6 @@ class PreferenceKeysExportGuardTest {
         assertTrue("theme" in keys && "slot_pids" in keys && "logbook_gps_km" in keys)
         assertTrue(keys.any { template.containsMatchIn(it) })
         assertTrue(keys.size >= 40)
+        assertTrue("maintenance_interval_\${type.name.lowercase()}_months" in keys)
     }
 }

@@ -59,6 +59,12 @@ class SettingsTransfer @Inject constructor(private val prefs: AppPreferences) {
             { p, v -> p.setMaintenanceInterval(type, v as Int) },
         )
 
+        private fun maintenanceMonths(type: LogType) = Binding(
+            "maintenance_interval_${type.name.lowercase()}_months",
+            { it.maintenanceTimeIntervals.first()[type] ?: 0 },
+            { p, v -> p.setMaintenanceTimeInterval(type, v as Int) },
+        )
+
         private val bindings: List<Binding> = listOf(
             Binding("theme", { it.theme.first() }, { p, v -> p.setTheme(v as String) }),
             Binding("use_imperial", { it.useImperial.first() }, { p, v -> p.setUseImperial(v as Boolean) }),
@@ -93,7 +99,7 @@ class SettingsTransfer @Inject constructor(private val prefs: AppPreferences) {
             Binding("fuel_range_full_km", { it.fuelRangeFullKm.first() }, { p, v -> p.setFuelRangeFullKm(v as Int) }),
             Binding("fuel_reserve_km", { it.fuelReserveKm.first() }, { p, v -> p.setFuelReserveKm(v as Int) }),
             Binding("fuel_tank_capacity_dl", { it.fuelTankCapacityDl.first() }, { p, v -> p.setFuelTankCapacityDl(v as Int) }),
-        ) + MAINTENANCE_TYPES.map(::maintenance) + listOf(
+        ) + MAINTENANCE_TYPES.map(::maintenance) + MAINTENANCE_TYPES.map(::maintenanceMonths) + listOf(
             Binding("wheel_circumference_mm", { it.wheelCircumferenceMm.first() }, { p, v -> p.setWheelCircumferenceMm(v as Float) }),
             Binding("primary_ratio", { it.primaryRatio.first() }, { p, v -> p.setPrimaryRatio(v as Float) }),
             Binding("secondary_ratio", { it.secondaryRatio.first() }, { p, v -> p.setSecondaryRatio(v as Float) }),

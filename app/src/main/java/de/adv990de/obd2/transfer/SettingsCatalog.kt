@@ -45,6 +45,8 @@ object SettingsCatalog {
 
     private fun maintenanceKey(typeName: String) = "maintenance_interval_${typeName.lowercase()}_km"
 
+    private fun maintenanceMonthsKey(typeName: String) = "maintenance_interval_${typeName.lowercase()}_months"
+
     /** Die Einstellungen in der Reihenfolge der Datei. */
     val exported: List<SettingSpec> = listOf(
         SettingSpec(
@@ -85,6 +87,12 @@ object SettingsCatalog {
         SettingSpec(
             maintenanceKey(it.name), SettingsGroup.MAINTENANCE,
             SettingKind.IntIn(MaintenanceIntervalLimits.MIN_KM..MaintenanceIntervalLimits.MAX_KM, zeroMeansUnset = true),
+        )
+    } + MAINTENANCE_TYPES.map {
+        // das Zeitintervall (Monate) je Art, direkt hinter den Kilometer-Intervallen; 0 = nicht festgelegt
+        SettingSpec(
+            maintenanceMonthsKey(it.name), SettingsGroup.MAINTENANCE,
+            SettingKind.IntIn(MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS, zeroMeansUnset = true),
         )
     } + listOf(
         SettingSpec("wheel_circumference_mm", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.WHEEL_CIRCUMFERENCE_MM)),

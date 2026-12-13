@@ -78,6 +78,7 @@ class SettingsTransferTest {
         assertEquals(125, snap["alarm_voltage_notice_dv"])
         assertEquals(0, snap["fuel_range_full_km"])
         for (t in MAINTENANCE_TYPES) assertEquals(0, snap["maintenance_interval_${t.name.lowercase()}_km"])
+        for (t in MAINTENANCE_TYPES) assertEquals(0, snap["maintenance_interval_${t.name.lowercase()}_months"])
         assertEquals(2096f, snap["wheel_circumference_mm"])
         assertEquals(2.9167f, snap["gear_ratio_1"])
         assertEquals(1.04f, snap["gear_ratio_6"])
@@ -86,7 +87,7 @@ class SettingsTransferTest {
     }
 
     @Test
-    fun `all 40 settings survive the trip from one install to another`() = runTest {
+    fun `all 46 settings survive the trip from one install to another`() = runTest {
         val source = freshPrefs()
         SettingsTransfer(source).apply(sampleSettings())
         assertEquals(sampleSettings(), SettingsTransfer(source).snapshot())
@@ -98,6 +99,7 @@ class SettingsTransferTest {
         assertEquals(listOf("010C", "0142", "TERRAIN", ""), target.slotPids.first())
         assertEquals(listOf(2.9168f, 2.2f, 1.7f, 1.4f, 0f, 1.1f), target.gearRatios.first())
         assertEquals(MAINTENANCE_TYPES.size, target.maintenanceIntervals.first().size)
+        assertEquals(MAINTENANCE_TYPES.mapIndexed { i, t -> t to 6 * (i + 1) }.toMap(), target.maintenanceTimeIntervals.first())
         assertEquals(205, target.fuelTankCapacityDl.first())
     }
 
@@ -117,6 +119,7 @@ class SettingsTransferTest {
         roundTrip(source, target)
         assertEquals(SettingsTransfer(source).snapshot(), SettingsTransfer(target).snapshot())
         assertEquals(0, target.maintenanceIntervals.first().size)   // 0 loescht das Intervall
+        assertEquals(0, target.maintenanceTimeIntervals.first().size)
         assertEquals(0, target.fuelRangeFullKm.first())
         assertEquals(listOf("010C", "010D", "0105", ""), target.slotPids.first())
     }
@@ -129,6 +132,48 @@ class SettingsTransferTest {
         val snap = SettingsTransfer(prefs).snapshot()
         assertEquals("dark", snap["theme"])
         assertEquals(sampleSettings() + ("theme" to "dark"), snap)
+    }
+
+    private fun monthsKey(type: de.adv990de.obd2.logbook.LogType) = "maintenance_interval_${type.name.lowercase()}_months"
+
+    @Test
+    fun `a package without the time intervals leaves an existing time interval alone`() = runTest {
+        val prefs = freshPrefs()
+        val chain = MAINTENANCE_TYPES.first()
+        prefs.setMaintenanceTimeInterval(chain, 18)
+        // ein Paket aus einer Version ohne Zeitintervalle: nur die Kilometer-Schluessel, die Monate fehlen
+        val old = sampleSettings().filterKeys { !it.endsWith("_months") }
+        val parsed = parseSettingsJson(settingsToJson(old))
+        assertEquals(emptyList<Any>(), parsed.rejected.map { it.key })
+        SettingsTransfer(prefs).apply(parsed.valid)
+        assertEquals(mapOf(chain to 18), prefs.maintenanceTimeIntervals.first())
+        assertEquals(MAINTENANCE_TYPES.size, prefs.maintenanceIntervals.first().size)   // die Kilometer sind gesetzt
+    }
+
+    @Test
+    fun `a package with the time intervals restores them, zero clears one`() = runTest {
+        val prefs = freshPrefs()
+        val (a, b) = MAINTENANCE_TYPES
+        prefs.setMaintenanceTimeInterval(a, 12)
+        prefs.setMaintenanceTimeInterval(b, 24)
+        val values = mapOf<String, Any>(monthsKey(a) to 0, monthsKey(b) to 120, monthsKey(MAINTENANCE_TYPES[2]) to 1)
+        SettingsTransfer(prefs).apply(parseSettingsJson(settingsToJson(values)).valid)
+        assertEquals(mapOf(b to 120, MAINTENANCE_TYPES[2] to 1), prefs.maintenanceTimeIntervals.first())
+    }
+
+    @Test
+    fun `an invalid time interval is rejected on its own, the other values are still applied`() = runTest {
+        val prefs = freshPrefs()
+        val (a, b) = MAINTENANCE_TYPES
+        prefs.setMaintenanceTimeInterval(a, 12)
+        // von Hand geschrieben: settingsToJson wuerde den ungueltigen Wert nicht pruefen, parseSettingsJson lehnt ihn je Schluessel ab
+        val text = """{"format":1,"values":{"theme":"dark","${monthsKey(a)}":121,"${monthsKey(b)}":6}}"""
+        val parsed = parseSettingsJson(text)
+        assertEquals(listOf(monthsKey(a)), parsed.rejected.map { it.key })
+        assertEquals(mapOf<String, Any>("theme" to "dark", monthsKey(b) to 6), parsed.valid)
+        SettingsTransfer(prefs).apply(parsed.valid)
+        assertEquals(mapOf(a to 12, b to 6), prefs.maintenanceTimeIntervals.first())   // der abgelehnte Schluessel bleibt, wie er war
+        assertEquals("dark", prefs.theme.first())
     }
 
     @Test
