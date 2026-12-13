@@ -30,6 +30,8 @@ internal fun sampleSettings(): Map<String, Any> = buildMap {
     put("fuel_reserve_km", 40)
     put("fuel_tank_capacity_dl", 205)
     MAINTENANCE_TYPES.forEachIndexed { i, t -> put("maintenance_interval_${t.name.lowercase()}_km", 500 * (i + 1)) }
+    MAINTENANCE_TYPES.forEachIndexed { i, t -> put("maintenance_interval_${t.name.lowercase()}_months", 6 * (i + 1)) }
+    put("maintenance_reminders_enabled", true)
     put("wheel_circumference_mm", 2060f)
     put("primary_ratio", 1.8571f)
     put("secondary_ratio", 2.8125f)

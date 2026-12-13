@@ -73,6 +73,9 @@ internal const val ALARM_VOLTAGE_NOTICE_CHOICE_TEST_TAG = "settings_alarm_voltag
 internal const val ALARM_VOLTAGE_WARNING_CHOICE_TEST_TAG = "settings_alarm_voltage_warning_choice"
 internal const val ALARM_COOLANT_NOTICE_CHOICE_TEST_TAG = "settings_alarm_coolant_notice_choice"
 internal const val ALARM_COOLANT_WARNING_CHOICE_TEST_TAG = "settings_alarm_coolant_warning_choice"
+/** Der Schalter der Wartungserinnerung und sein Hinweis auf gesperrte Benachrichtigungen (Kategorie „Fahrzeug & Tank“). */
+internal const val MAINTENANCE_REMINDER_SWITCH_TEST_TAG = "settings_maintenance_reminder_switch"
+internal const val MAINTENANCE_REMINDER_HINT_TEST_TAG = "settings_maintenance_reminder_hint"
 internal const val ALARM_NOTIFICATION_HINT_TEST_TAG = "settings_alarm_notification_hint"
 
 /** The GPS-speed switch's three-way outcome once the user toggles it, decided purely from the

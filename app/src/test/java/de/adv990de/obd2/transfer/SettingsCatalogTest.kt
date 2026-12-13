@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Der Einstellungs-Katalog: welche 40 Einstellungen ein Paket tragen und welche Werte als gueltig gelten (nie raten, nie runden). */
+/** Der Einstellungs-Katalog: welche 47 Einstellungen ein Paket tragen und welche Werte als gueltig gelten (nie raten, nie runden). */
 class SettingsCatalogTest {
 
     private fun spec(key: String) = SettingsCatalog.spec(key) ?: error("not in the catalog: $key")
@@ -22,6 +22,7 @@ class SettingsCatalogTest {
     private fun assertInvalid(reason: SettingReject, key: String, raw: Any?) = assertEquals(SettingCheck.Invalid(reason), check(key, raw))
 
     private val maintenanceKeys = MAINTENANCE_TYPES.map { "maintenance_interval_${it.name.lowercase()}_km" }
+    private val maintenanceMonthKeys = MAINTENANCE_TYPES.map { "maintenance_interval_${it.name.lowercase()}_months" }
 
     @Test
     fun `a whole number far beyond the range is out of range, not a wrong type`() {
@@ -35,7 +36,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `the catalog holds the 40 settings in the order of the file`() {
+    fun `the catalog holds the 47 settings in the order of the file`() {
         val expected = listOf(
             "theme", "use_imperial", "hide_nav_on_drive", "dim_in_dark", "roadbook_enabled", "track_maps_enabled", "roadbook_sensitivity", "use_gps_speed", "rpm_dynamic_threshold", "rpm_blink_threshold",
             "slot_pids",
@@ -43,21 +44,23 @@ class SettingsCatalogTest {
             "alarm_voltage_enabled", "alarm_coolant_enabled", "alarm_faults_enabled",
             "alarm_voltage_notice_dv", "alarm_voltage_warning_dv", "alarm_coolant_notice_c", "alarm_coolant_warning_c",
             "fuel_range_full_km", "fuel_reserve_km", "fuel_tank_capacity_dl",
-        ) + maintenanceKeys + listOf(
+        ) + maintenanceKeys + maintenanceMonthKeys + listOf(
+            "maintenance_reminders_enabled",
             "wheel_circumference_mm", "primary_ratio", "secondary_ratio",
             "gear_ratio_1", "gear_ratio_2", "gear_ratio_3", "gear_ratio_4", "gear_ratio_5", "gear_ratio_6",
         )
-        assertEquals(40, expected.size)
+        assertEquals(47, expected.size)
         assertEquals(expected, SettingsCatalog.exported.map { it.key })
         assertEquals(6, maintenanceKeys.size)
-        assertEquals(40, SettingsCatalog.exported.map { it.key }.toSet().size)
+        assertEquals(6, maintenanceMonthKeys.size)
+        assertEquals(47, SettingsCatalog.exported.map { it.key }.toSet().size)
     }
 
     @Test
     fun `the groups cover the catalog`() {
         val byGroup = SettingsCatalog.exported.groupBy { it.group }
         assertEquals(SettingsGroup.entries.toSet(), byGroup.keys)
-        assertEquals(6, byGroup.getValue(SettingsGroup.MAINTENANCE).size)
+        assertEquals(13, byGroup.getValue(SettingsGroup.MAINTENANCE).size)
         assertEquals(9, byGroup.getValue(SettingsGroup.GEAR).size)
         assertEquals(7, byGroup.getValue(SettingsGroup.ALARMS).size)
     }
@@ -68,7 +71,7 @@ class SettingsCatalogTest {
         assertEquals(
             setOf(
                 "device_address", "device_name", "device_type", "crash_reports_enabled",
-                "weather_location_prompted", "fuel_range_learned_km",
+                "weather_location_prompted", "fuel_range_learned_km", "maintenance_reminder_marks",
             ),
             SettingsCatalog.excluded.keys,
         )
@@ -99,7 +102,7 @@ class SettingsCatalogTest {
             "wheel_circumference_mm" to AppPreferences.DEFAULT_WHEEL_CIRCUMFERENCE_MM,
             "primary_ratio" to AppPreferences.DEFAULT_PRIMARY_RATIO,
             "secondary_ratio" to AppPreferences.DEFAULT_SECONDARY_RATIO,
-        ) + maintenanceKeys.associateWith { 0 } +
+        ) + maintenanceKeys.associateWith { 0 } + maintenanceMonthKeys.associateWith { 0 } + mapOf("maintenance_reminders_enabled" to false) +
             AppPreferences.DEFAULT_GEAR_RATIOS.mapIndexed { i, v -> "gear_ratio_${i + 1}" to v }
         assertEquals(SettingsCatalog.exported.map { it.key }.toSet(), defaults.keys)
         for ((key, value) in defaults) assertValid(value, key, value)
@@ -194,6 +197,24 @@ class SettingsCatalogTest {
             assertInvalid(SettingReject.OUT_OF_RANGE, key, 49)
             assertInvalid(SettingReject.OUT_OF_RANGE, key, 100_001)
             assertInvalid(SettingReject.OUT_OF_RANGE, key, -1)
+        }
+    }
+
+    @Test
+    fun `a maintenance time interval accepts zero for not set and 1 to 120 months`() {
+        for (key in maintenanceMonthKeys) {
+            assertEquals(SettingKind.IntIn(1..120, zeroMeansUnset = true), spec(key).kind)
+            assertEquals(SettingsGroup.MAINTENANCE, spec(key).group)
+            assertValid(0, key, 0)
+            assertValid(1, key, 1)
+            assertValid(120, key, 120)
+            assertValid(24, key, 24.0)
+            assertInvalid(SettingReject.OUT_OF_RANGE, key, 121)
+            assertInvalid(SettingReject.OUT_OF_RANGE, key, -1)
+            assertInvalid(SettingReject.WRONG_TYPE, key, "12")
+            assertInvalid(SettingReject.WRONG_TYPE, key, 12.5)
+            assertInvalid(SettingReject.WRONG_TYPE, key, true)
+            assertInvalid(SettingReject.WRONG_TYPE, key, null)
         }
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -38,6 +39,7 @@ import de.adv990de.obd2.logbook.DueState
 import de.adv990de.obd2.logbook.MaintenanceDue
 import de.adv990de.obd2.logbook.MaintenanceRow
 import de.adv990de.obd2.logbook.StatsRange
+import de.adv990de.obd2.logbook.TimeDue
 import de.adv990de.obd2.logbook.maintenanceRows
 import de.adv990de.obd2.logbook.logbookInsights
 import de.adv990de.obd2.ui.components.BarChart
@@ -76,8 +78,8 @@ internal fun insightSectionsFor(filter: LogFilter): InsightSections = when (filt
 
 /**
  * Die Uebersicht der Wartung: je Kettenpflege klein und gross, Service klein und gross, Reifenwechsel und Kettenkit-Wechsel eine Zelle mit "vor N km", dem Datum und dem Stand des
- * letzten Eintrags (beim Reifenwechsel mit Fabrikat), dem mittleren Abstand und — **mit dem Intervall des Nutzers** — "fällig in N km" (gelb im letzten Zehntel, rot ab der Faelligkeit;
- * die Farbe traegt nichts allein, der Text sagt es). Ohne Intervall steht "Intervall festlegen": ein Tipp auf die Zelle oeffnet den Dialog ([onEditInterval]).
+ * letzten Eintrags (beim Reifenwechsel mit Fabrikat), dem mittleren Abstand und — **mit den Intervallen des Nutzers** — "fällig in N km" und/oder "fällig am Datum" (je eine Zeile; gelb
+ * im letzten Zehntel, rot ab der Faelligkeit; die Farbe traegt nichts allein, der Text sagt es). Ohne Intervall steht "Intervall festlegen": ein Tipp auf die Zelle oeffnet den Dialog ([onEditInterval]).
  *
  * Gerechnet wird mit dem **geschaetzten Stand** ([MaintenanceState.estimatedKm]: hoechster Logbuch-Stand plus GPS-Kilometer); hat die Schaetzung einen GPS-Anteil, steht "ca." an den Zahlen und
  * die Zeile darunter nennt die Rechnung. Zu dritt im Querformat, zu zweit im Hochformat.
@@ -156,19 +158,27 @@ private fun OverviewCell(row: MaintenanceRow, approximate: Boolean, locale: Loca
             last.brand?.let { Text(it, style = detail, color = detailColor, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             item.averageSpacingKm?.let { Text(stringResource(R.string.logbook_overview_spacing, formatKmRounded(it, locale)), style = detail, color = detailColor) }
         }
-        DueLine(row, approximate, locale)
+        DueLines(row, approximate, locale)
     }
 }
 
-/** Die letzte Zeile einer Zelle: "Intervall festlegen" (nichts festgelegt), "alle N km" (Intervall ohne Eintrag) oder "alle N km · fällig in N km" in der Farbe der Stufe. */
+/** Eine Faelligkeitszeile der Zelle: der Text, seine Farbe und die Stufe, nach der die Zeilen geordnet werden (schlechtere zuerst). */
+private class DueLineText(val text: String, val color: Color, val state: DueState?)
+
 @Composable
-private fun DueLine(row: MaintenanceRow, approximate: Boolean, locale: Locale) {
-    val style = MaterialTheme.typography.bodySmall
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+private fun dueStateColor(state: DueState): Color = when (state) {
+    DueState.Ok -> MaterialTheme.colorScheme.onSurfaceVariant
+    DueState.Soon -> StatusColors.warningOn(MaterialTheme.colorScheme.surface)
+    DueState.Overdue -> StatusColors.criticalOn(MaterialTheme.colorScheme.surface)
+}
+
+/** Die Zeile der Faelligkeit nach Kilometern ("alle N km · faellig in N km"), `null` ohne Kilometer-Intervall. */
+@Composable
+private fun kmDueLine(row: MaintenanceRow, approximate: Boolean, locale: Locale): DueLineText? {
     val every = row.intervalKm?.let { stringResource(R.string.logbook_interval_every, formatOdometer(it, locale)) }
-    when (val due = row.due) {
-        MaintenanceDue.NotSet -> Text(stringResource(R.string.logbook_interval_set), style = style, color = MaterialTheme.colorScheme.primary)
-        MaintenanceDue.NoBaseline -> Text(every.orEmpty(), style = style, color = muted)
+    return when (val due = row.due) {
+        MaintenanceDue.NotSet -> null
+        MaintenanceDue.NoBaseline -> DueLineText(every.orEmpty(), MaterialTheme.colorScheme.onSurfaceVariant, null)
         is MaintenanceDue.Planned -> {
             val remaining = due.remainingKm
             val text = when {
@@ -176,17 +186,42 @@ private fun DueLine(row: MaintenanceRow, approximate: Boolean, locale: Locale) {
                 remaining == 0 -> stringResource(R.string.logbook_due_now)
                 else -> stringResource(R.string.logbook_due_overdue, approxNumber(formatOdometer(-remaining, locale), approximate))
             }
-            val surface = MaterialTheme.colorScheme.surface
-            Text(
-                stringResource(R.string.logbook_row_join, every.orEmpty(), text),
-                style = style,
-                color = when (due.state) {
-                    DueState.Ok -> muted
-                    DueState.Soon -> StatusColors.warningOn(surface)
-                    DueState.Overdue -> StatusColors.criticalOn(surface)
-                },
-            )
+            DueLineText(stringResource(R.string.logbook_row_join, every.orEmpty(), text), dueStateColor(due.state), due.state)
         }
+    }
+}
+
+/** Die Zeile der Faelligkeit nach Zeit ("alle N Monate · faellig am Datum"), `null` ohne Zeitintervall. Das Datum ist das des Bezugseintrags plus Intervall, nicht geschaetzt: kein "ca.". */
+@Composable
+private fun timeDueLine(row: MaintenanceRow, locale: Locale): DueLineText? {
+    val every = row.intervalMonths?.let { pluralStringResource(R.plurals.logbook_interval_every_months, it, it) }
+    return when (val due = row.timeDue) {
+        TimeDue.NotSet -> null
+        TimeDue.NoBaseline -> DueLineText(every.orEmpty(), MaterialTheme.colorScheme.onSurfaceVariant, null)
+        is TimeDue.Planned -> {
+            val remaining = due.remainingDays
+            val text = when {
+                remaining > 0 -> stringResource(R.string.logbook_due_date, formatLogDate(due.dueDate, locale))
+                remaining == 0 -> stringResource(R.string.logbook_due_now)
+                else -> pluralStringResource(R.plurals.logbook_due_days_overdue, -remaining, -remaining)
+            }
+            DueLineText(stringResource(R.string.logbook_row_join, every.orEmpty(), text), dueStateColor(due.state), due.state)
+        }
+    }
+}
+
+/**
+ * Die letzten Zeilen einer Zelle: "Intervall festlegen" (nichts festgelegt) oder je festgelegter Regel eine Zeile in der Farbe ihrer Stufe — nach Kilometern ("alle N km · faellig in N km") und
+ * nach Zeit ("alle N Monate · faellig am Datum"); die mit der schlechteren Stufe steht zuerst, bei Gleichstand die Kilometer. Eine Zeile ohne Bezugseintrag nennt nur ihr Intervall.
+ */
+@Composable
+private fun DueLines(row: MaintenanceRow, approximate: Boolean, locale: Locale) {
+    val style = MaterialTheme.typography.bodySmall
+    val lines = listOfNotNull(kmDueLine(row, approximate, locale), timeDueLine(row, locale)).sortedByDescending { it.state?.ordinal ?: -1 }
+    if (lines.isEmpty()) {
+        Text(stringResource(R.string.logbook_interval_set), style = style, color = MaterialTheme.colorScheme.primary)
+    } else {
+        lines.forEach { Text(it.text, style = style, color = it.color) }
     }
 }
 
@@ -352,6 +387,8 @@ private val previewMaintenance = MaintenanceState(
         previewInsights.maintenance,
         mapOf(LogType.CHAIN_SMALL to 500, LogType.CHAIN_LARGE to 2_000, LogType.SERVICE_LARGE to 11_000),
         estimatedKm = 40_912,
+        monthsIntervals = mapOf(LogType.CHAIN_SMALL to 1, LogType.SERVICE_LARGE to 24, LogType.TIRE_CHANGE to 36),
+        today = LocalDate.of(2026, 9, 28),
     ),
     loggedKm = 40_640,
     estimatedKm = 40_912,

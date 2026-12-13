@@ -109,4 +109,21 @@ class MaintenanceStatusTest {
         assertEquals(1, item(items, LogType.CHAIN_LARGE).count)
         assertEquals(0, item(items, LogType.SERVICE_SMALL).count)
     }
+
+    @Test
+    fun `the last date is the newest date of the kind, even if the entry with the highest reading is older`() {
+        val entries = listOf(
+            logEntry(LogType.SERVICE_SMALL, km = 30_000, date = LocalDate.of(2026, 3, 1), id = 1),
+            logEntry(LogType.SERVICE_SMALL, km = 35_000, date = LocalDate.of(2025, 9, 1), id = 2),
+        )
+        val service = item(maintenanceStatus(entries), LogType.SERVICE_SMALL)
+
+        assertEquals(2L, service.last!!.id)
+        assertEquals(LocalDate.of(2026, 3, 1), service.lastDate)
+    }
+
+    @Test
+    fun `a kind without an entry has no last date`() {
+        assertNull(item(maintenanceStatus(listOf(logEntry(LogType.FUEL, km = 5_000))), LogType.TIRE_CHANGE).lastDate)
+    }
 }

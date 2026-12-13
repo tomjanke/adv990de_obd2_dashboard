@@ -37,6 +37,7 @@ internal fun SettingsScreen(
     crashVm: CrashReportingSettingsViewModel = hiltViewModel(),
     fuelVm: FuelSettingsViewModel = hiltViewModel(),
     alarmVm: AlarmSettingsViewModel = hiltViewModel(),
+    reminderVm: MaintenanceReminderSettingsViewModel = hiltViewModel(),
     layoutOverride: SettingsLayout? = null,
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
@@ -46,6 +47,7 @@ internal fun SettingsScreen(
     val fuelCapacityDl by fuelVm.tankCapacityDl.collectAsStateWithLifecycle()
     val fuelReserveKm by fuelVm.reserveKm.collectAsStateWithLifecycle()
     val alarmSettings by alarmVm.settings.collectAsStateWithLifecycle()
+    val maintenanceRemindersEnabled by reminderVm.enabled.collectAsStateWithLifecycle()
     val hideNavOnDrive by driveVm.hideNavOnDrive.collectAsStateWithLifecycle()
     val useGpsSpeed by displayVm.useGpsSpeed.collectAsStateWithLifecycle()
     val weatherLocationPrompted by displayVm.weatherLocationPrompted.collectAsStateWithLifecycle()
@@ -180,6 +182,10 @@ internal fun SettingsScreen(
         fuelVm::setRangeFullKm,
         fuelVm::setTankCapacityDl,
         fuelVm::setReserveKm,
+        remindersEnabled = maintenanceRemindersEnabled,
+        showReminderHint = maintenanceReminderHint(maintenanceRemindersEnabled, notificationsEnabled),
+        onRemindersChange = reminderVm::setEnabled,
+        onOpenAppSettings = openAppSettings,
     )
     val infoList = infoRows(navController, crashVm)
 

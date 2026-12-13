@@ -45,6 +45,8 @@ object SettingsCatalog {
 
     private fun maintenanceKey(typeName: String) = "maintenance_interval_${typeName.lowercase()}_km"
 
+    private fun maintenanceMonthsKey(typeName: String) = "maintenance_interval_${typeName.lowercase()}_months"
+
     /** Die Einstellungen in der Reihenfolge der Datei. */
     val exported: List<SettingSpec> = listOf(
         SettingSpec(
@@ -86,7 +88,15 @@ object SettingsCatalog {
             maintenanceKey(it.name), SettingsGroup.MAINTENANCE,
             SettingKind.IntIn(MaintenanceIntervalLimits.MIN_KM..MaintenanceIntervalLimits.MAX_KM, zeroMeansUnset = true),
         )
+    } + MAINTENANCE_TYPES.map {
+        // das Zeitintervall (Monate) je Art, direkt hinter den Kilometer-Intervallen; 0 = nicht festgelegt
+        SettingSpec(
+            maintenanceMonthsKey(it.name), SettingsGroup.MAINTENANCE,
+            SettingKind.IntIn(MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS, zeroMeansUnset = true),
+        )
     } + listOf(
+        // die Wartungserinnerung (Systembenachrichtigung), Standard aus; die Marken dazu sind Zustand und stehen in `excluded`
+        flag("maintenance_reminders_enabled", SettingsGroup.MAINTENANCE),
         SettingSpec("wheel_circumference_mm", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.WHEEL_CIRCUMFERENCE_MM)),
         SettingSpec("primary_ratio", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.PRIMARY_RATIO)),
         SettingSpec("secondary_ratio", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.SECONDARY_RATIO)),
@@ -103,6 +113,7 @@ object SettingsCatalog {
         "crash_reports_enabled" to "Ob Absturzberichte gesendet werden, entscheidet jede Installation selbst.",
         "weather_location_prompted" to "Das Merkzeichen \"schon gefragt\": die Berechtigung muss am neuen Geraet neu erteilt werden.",
         "fuel_range_learned_km" to "Nur ein Zwischenspeicher fuer das erste Bild; er entsteht aus dem Logbuch neu.",
+        "maintenance_reminder_marks" to "Der Zustand der Wartungserinnerung (zuletzt gemeldete Stufe je Art); er gehoert zu diesem Telefon und entsteht beim naechsten Lauf neu.",
     )
 
     private val byKey: Map<String, SettingSpec> = exported.associateBy { it.key }
