@@ -16,6 +16,8 @@ mockk = "1.14.12"
 lifecycle = "2.11.1"
 appcompat = "1.8.0"
 paging = "3.5.3"
+# WorkManager 2.12.0 (stabil, 2026-09-23; minSdk 24 < unser 26): die taegliche Wartungserinnerung. Nur work-runtime — CoroutineWorker steckt dort seit 2.9.0, work-runtime-ktx ist leer.
+work = "2.12.0"
 kotlinx-serialization = "1.13.0"
 
 [libraries]
@@ -59,6 +61,7 @@ json = { group = "org.json", name = "json", version = "20260814" }
 kxml2 = { group = "net.sf.kxml", name = "kxml2", version = "2.3.0" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 paging-runtime = { group = "androidx.paging", name = "paging-runtime-ktx", version.ref = "paging" }
+work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "work" }
 paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 # Nur der Kern: das Sammelpaket io.sentry:sentry-android zieht den Native-Handler (libsentry.so, ~0,5-0,7 MB je ABI) und Replay
 # nach, die die App nicht braucht (kein eigener Native-Code, keine Bildschirmaufzeichnung). QS B33.

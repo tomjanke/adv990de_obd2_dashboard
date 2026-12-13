@@ -155,6 +155,8 @@ dependencies {
     implementation(libs.paging.runtime)
     implementation(libs.paging.compose)
     implementation(libs.room.paging)
+    // Die taegliche Wartungserinnerung (Logbuch, Phase B); der Worker erreicht Hilt ueber einen @EntryPoint, nicht ueber hilt-work.
+    implementation(libs.work.runtime)
     implementation(libs.sentry.android.core)
 
     testImplementation(libs.junit)
