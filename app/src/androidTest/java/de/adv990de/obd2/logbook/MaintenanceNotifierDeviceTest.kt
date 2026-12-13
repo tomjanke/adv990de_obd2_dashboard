@@ -9,10 +9,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.logbook.formatLogDate
+import de.adv990de.obd2.ui.logbook.formatOdometer
 import de.adv990de.obd2.ui.logbook.labelRes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -107,6 +110,22 @@ class MaintenanceNotifierDeviceTest {
         notifier.show(row(LogType.SERVICE_SMALL, km = -10 to DueState.Overdue, time = Triple(LocalDate.of(2026, 12, 1), -12, DueState.Overdue)))
         val n = awaitActive(maintenanceNotificationId(LogType.SERVICE_SMALL))
         assertTrue(text(n)!!.contains(" · "))
+    }
+
+    @Test
+    fun theTextOfAKilometreOnlyReminderDiffersFromATimeOnlyReminder() {
+        val date = LocalDate.of(2027, 1, 5)
+        val locale = java.util.Locale.getDefault()
+        notifier.show(row(LogType.CHAIN_SMALL, km = 80 to DueState.Soon))
+        notifier.show(row(LogType.TIRE_CHANGE, time = Triple(date, 5, DueState.Soon)))
+        val kmText = text(awaitActive(maintenanceNotificationId(LogType.CHAIN_SMALL)))!!
+        val timeText = text(awaitActive(maintenanceNotificationId(LogType.TIRE_CHANGE)))!!
+
+        assertNotEquals(kmText, timeText)
+        assertTrue("km text names the distance: $kmText", kmText.contains(formatOdometer(80, locale)))
+        assertFalse("km text must not name a date: $kmText", kmText.contains(formatLogDate(date, locale)))
+        assertTrue("time text names the date: $timeText", timeText.contains(formatLogDate(date, locale)))
+        assertFalse("time text must not name the distance: $timeText", timeText.contains(ctx.getString(R.string.logbook_fmt_approx, formatOdometer(80, locale))))
     }
 
     @Test

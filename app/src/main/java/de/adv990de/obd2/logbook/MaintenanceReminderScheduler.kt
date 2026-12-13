@@ -11,6 +11,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import de.adv990de.obd2.data.LogLevel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -32,10 +35,45 @@ interface MaintenanceReminderScheduler {
 
 /**
  * Hält die Planung gleich dem Schalter: jeder Wert des Flusses (der erste ist der Stand beim App-Start, dann jede Änderung — auch ein Import aus einem Paket, der den Schalter ohne die Oberfläche
- * setzt) plant ein ([MaintenanceReminderScheduler.enable]) oder ab ([MaintenanceReminderScheduler.disable]). Läuft bis zum Abbruch; `Obd2Application` startet es im `@ApplicationScope`.
+ * setzt) plant ein ([MaintenanceReminderScheduler.enable]) oder ab ([MaintenanceReminderScheduler.disable]). Läuft, bis der Fluss endet oder die Coroutine abgebrochen wird.
+ *
+ * **Ein Fehler des Planers beendet nie die App und nie diesen Sammler:** jede Ausnahme außer der Abbruch-Ausnahme wird als WARN über [log] gemeldet, der nächste Wert wird wieder behandelt
+ * (WorkManager kann beim Start einen Fehler melden, etwa eine noch nicht bereite Datenbank).
  */
-suspend fun syncReminderScheduling(enabled: Flow<Boolean>, scheduler: MaintenanceReminderScheduler) {
-    enabled.collect { if (it) scheduler.enable() else scheduler.disable() }
+suspend fun syncReminderScheduling(
+    enabled: Flow<Boolean>,
+    scheduler: MaintenanceReminderScheduler,
+    log: suspend (LogLevel, String) -> Unit = { _, _ -> },
+) {
+    enabled.collect { on ->
+        try {
+            if (on) scheduler.enable() else scheduler.disable()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log(LogLevel.WARN, "Maintenance reminder scheduling failed (${if (on) "enable" else "disable"}): ${e.javaClass.simpleName}")
+        }
+    }
+}
+
+/** Wartezeit, bevor ein beendeter Fluss des Schalters neu abonniert wird. */
+const val REMINDER_RESUBSCRIBE_DELAY_MS = 60_000L
+
+/**
+ * [syncReminderScheduling] für die Laufzeit der App: **endet der Fluss, wird er nach [retryDelayMs] neu abonniert.** Der Schalter-Fluss der `AppPreferences` wandelt einen E/A-Fehler in Standardwerte
+ * (aus) um und **endet danach** (`catch` auf dem DataStore-Fluss) — ohne Neuabonnieren sähe der Sammler nie wieder eine Änderung, und die Planung bliebe bis zum nächsten App-Start stehen.
+ * Der Preis: auf den Standardwert „aus“ eines solchen Fehlers folgt `disable()`, der nächste lesbare Wert „an“ plant wieder ein (die 24 Stunden beginnen dann neu). Die Abbruch-Ausnahme geht durch.
+ */
+suspend fun keepReminderSchedulingInSync(
+    enabled: Flow<Boolean>,
+    scheduler: MaintenanceReminderScheduler,
+    retryDelayMs: Long = REMINDER_RESUBSCRIBE_DELAY_MS,
+    log: suspend (LogLevel, String) -> Unit = { _, _ -> },
+) {
+    while (true) {
+        syncReminderScheduling(enabled, scheduler, log)
+        delay(retryDelayMs)
+    }
 }
 
 /**
@@ -74,7 +112,7 @@ class MaintenanceReminderWorker(context: Context, params: WorkerParameters) : Co
         val runner = EntryPointAccessors.fromApplication(applicationContext, MaintenanceReminderEntryPoint::class.java).runner()
         try {
             runner.run()
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Best effort: die nächste Prüfung versucht es wieder.

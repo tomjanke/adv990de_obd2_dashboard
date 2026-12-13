@@ -4,13 +4,14 @@ import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 import de.adv990de.obd2.alarm.createAlarmNotificationChannel
 import de.adv990de.obd2.crash.CrashReportingController
+import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.DataRetention
 import de.adv990de.obd2.data.TrackMapDownloader
 import de.adv990de.obd2.di.ApplicationScope
 import de.adv990de.obd2.logbook.MaintenanceReminderScheduler
 import de.adv990de.obd2.logbook.createMaintenanceNotificationChannel
-import de.adv990de.obd2.logbook.syncReminderScheduling
+import de.adv990de.obd2.logbook.keepReminderSchedulingInSync
 import de.adv990de.obd2.track.TrackRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -30,6 +31,8 @@ class Obd2Application : Application() {
     @Inject lateinit var trackMapDownloader: TrackMapDownloader
 
     @Inject lateinit var appPreferences: AppPreferences
+
+    @Inject lateinit var appLogRepository: AppLogRepository
 
     @Inject lateinit var maintenanceReminderScheduler: MaintenanceReminderScheduler
 
@@ -59,6 +62,6 @@ class Obd2Application : Application() {
         applicationScope.launch { serviceController.keepServiceTypeCurrent() }
 
         // Die tägliche Prüfung der Wartungserinnerung folgt dem Schalter (Stand beim Start, jede Änderung, auch ein Import): ein, wenn er an ist, sonst ab. KEEP lässt eine bestehende Arbeit in Ruhe.
-        applicationScope.launch { syncReminderScheduling(appPreferences.maintenanceRemindersEnabled, maintenanceReminderScheduler) }
+        applicationScope.launch { keepReminderSchedulingInSync(appPreferences.maintenanceRemindersEnabled, maintenanceReminderScheduler) { level, message -> appLogRepository.log(level, message) } }
     }
 }
