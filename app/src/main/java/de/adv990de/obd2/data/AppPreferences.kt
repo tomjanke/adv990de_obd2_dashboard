@@ -422,6 +422,12 @@ class AppPreferences @Inject constructor(
     /** [km] = 0 loescht das Intervall der [type]; sonst muss er in `MaintenanceIntervalLimits` liegen. */
     suspend fun setMaintenanceInterval(type: LogType, km: Int) = maintenance.setInterval(type, km)
 
+    /** Die vom Nutzer festgelegten Zeitintervalle der Wartung in Monaten je Art; eine Art ohne Intervall fehlt (es gibt keine Vorgabe). */
+    val maintenanceTimeIntervals: Flow<Map<LogType, Int>> = maintenance.timeIntervals
+
+    /** [months] = 0 loescht das Zeitintervall der [type]; sonst muss er in `MaintenanceIntervalLimits` liegen. */
+    suspend fun setMaintenanceTimeInterval(type: LogType, months: Int) = maintenance.setTimeInterval(type, months)
+
     /** Der GPS-Zaehler fuer den geschaetzten Kilometerstand; `null`, solange keiner gespeichert ist. **Wirft bei einem E/A-Fehler** statt `null` zu melden (s. [MaintenancePreferences.gpsOdometer]). */
     val gpsOdometer: Flow<GpsOdometer?> = maintenance.gpsOdometer
 

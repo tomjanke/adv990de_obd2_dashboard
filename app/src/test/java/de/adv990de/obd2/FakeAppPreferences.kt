@@ -47,6 +47,7 @@ internal fun fakeAppPreferences(
     fuelRangeLearnedKm: Int = 0,
     alarmSettings: AlarmSettings = AlarmSettings(),
     maintenanceIntervals: Map<LogType, Int> = emptyMap(),
+    maintenanceTimeIntervals: Map<LogType, Int> = emptyMap(),
     gpsOdometer: GpsOdometer? = null,
 ): AppPreferences = mockk {
     every { this@mockk.lastDevice } returns flowOf(lastDevice)
@@ -78,5 +79,6 @@ internal fun fakeAppPreferences(
     every { this@mockk.fuelRangeLearnedKm } returns flowOf(fuelRangeLearnedKm)
     every { this@mockk.alarmSettings } returns flowOf(alarmSettings)
     every { this@mockk.maintenanceIntervals } returns flowOf(maintenanceIntervals)
+    every { this@mockk.maintenanceTimeIntervals } returns flowOf(maintenanceTimeIntervals)
     every { this@mockk.gpsOdometer } returns flowOf(gpsOdometer)
 }

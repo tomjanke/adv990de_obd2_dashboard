@@ -132,6 +132,118 @@ class MaintenancePreferencesTest {
         }
     }
 
+    // --- Zeitintervalle (Monate) ---
+
+    private fun timeKey(name: String) = intPreferencesKey("maintenance_interval_${name}_months")
+
+    private val kindNames = listOf("chain_small", "chain_large", "service_small", "service_large", "tire_change", "chain_kit_change")
+
+    @Test
+    fun `no time interval is set when nothing is stored`() = runTest {
+        assertEquals(emptyMap<LogType, Int>(), makePreferences().maintenanceTimeIntervals.first())
+    }
+
+    @Test
+    fun `a time interval is read back for its kind and leaves the others unset`() = runTest {
+        val prefs = makePreferences()
+        prefs.setMaintenanceTimeInterval(LogType.TIRE_CHANGE, 24)
+        prefs.setMaintenanceTimeInterval(LogType.SERVICE_LARGE, 12)
+
+        assertEquals(mapOf(LogType.TIRE_CHANGE to 24, LogType.SERVICE_LARGE to 12), prefs.maintenanceTimeIntervals.first())
+    }
+
+    @Test
+    fun `setting a time interval again replaces it, zero clears it and removes the key`() = runTest {
+        val (prefs, dataStore) = makePreferencesWithDataStore()
+        prefs.setMaintenanceTimeInterval(LogType.CHAIN_KIT_CHANGE, 36)
+        prefs.setMaintenanceTimeInterval(LogType.CHAIN_KIT_CHANGE, 48)
+        assertEquals(mapOf(LogType.CHAIN_KIT_CHANGE to 48), prefs.maintenanceTimeIntervals.first())
+
+        prefs.setMaintenanceTimeInterval(LogType.CHAIN_KIT_CHANGE, 0)
+        assertEquals(emptyMap<LogType, Int>(), prefs.maintenanceTimeIntervals.first())
+        assertNull(dataStore.data.first()[timeKey("chain_kit_change")])
+    }
+
+    @Test
+    fun `the time limits are inclusive, a value outside them is refused`() = runTest {
+        val prefs = makePreferences()
+        prefs.setMaintenanceTimeInterval(LogType.CHAIN_SMALL, 1)
+        prefs.setMaintenanceTimeInterval(LogType.SERVICE_SMALL, 120)
+        assertEquals(mapOf(LogType.CHAIN_SMALL to 1, LogType.SERVICE_SMALL to 120), prefs.maintenanceTimeIntervals.first())
+
+        for (bad in listOf(121, -1, 1_000)) {
+            try {
+                prefs.setMaintenanceTimeInterval(LogType.CHAIN_SMALL, bad)
+                fail("$bad should be refused")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        assertEquals(1, prefs.maintenanceTimeIntervals.first()[LogType.CHAIN_SMALL])
+    }
+
+    @Test
+    fun `only the six maintenance kinds have a time interval`() = runTest {
+        val prefs = makePreferences()
+        for (type in listOf(LogType.FUEL, LogType.OIL, LogType.COOLANT)) {
+            try {
+                prefs.setMaintenanceTimeInterval(type, 12)
+                fail("$type should be refused")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        assertEquals(emptyMap<LogType, Int>(), prefs.maintenanceTimeIntervals.first())
+    }
+
+    @Test
+    fun `a stored time value outside the limits or for another kind reads as not set`() = runTest {
+        val (prefs, dataStore) = makePreferencesWithDataStore()
+        dataStore.edit {
+            it[timeKey("chain_small")] = 0
+            it[timeKey("chain_large")] = 121
+            it[timeKey("service_small")] = -1
+            it[timeKey("fuel")] = 12                // keine Wartungsart
+            it[timeKey("service_large")] = 12       // gueltig
+        }
+
+        assertEquals(mapOf(LogType.SERVICE_LARGE to 12), prefs.maintenanceTimeIntervals.first())
+    }
+
+    @Test
+    fun `the time key names are the persisted ones, written through the setter`() = runTest {
+        val (prefs, dataStore) = makePreferencesWithDataStore()
+        for ((i, type) in MAINTENANCE_TYPES.withIndex()) prefs.setMaintenanceTimeInterval(type, 6 + i)
+
+        val stored = dataStore.data.first()
+        for ((i, name) in kindNames.withIndex()) assertEquals(name, 6 + i, stored[timeKey(name)])
+    }
+
+    @Test
+    fun `the time key names are the persisted ones, written raw and read through the flow`() = runTest {
+        val (prefs, dataStore) = makePreferencesWithDataStore()
+        dataStore.edit { for ((i, name) in kindNames.withIndex()) it[timeKey(name)] = 6 + i }
+
+        val expected = MAINTENANCE_TYPES.withIndex().associate { (i, type) -> type to 6 + i }
+        assertEquals(expected, prefs.maintenanceTimeIntervals.first())
+    }
+
+    @Test
+    fun `the kilometre and the time interval of one kind do not affect each other`() = runTest {
+        val prefs = makePreferences()
+        prefs.setMaintenanceInterval(LogType.CHAIN_SMALL, 1_000)
+        prefs.setMaintenanceTimeInterval(LogType.CHAIN_SMALL, 6)
+        assertEquals(mapOf(LogType.CHAIN_SMALL to 1_000), prefs.maintenanceIntervals.first())
+        assertEquals(mapOf(LogType.CHAIN_SMALL to 6), prefs.maintenanceTimeIntervals.first())
+
+        prefs.setMaintenanceInterval(LogType.CHAIN_SMALL, 0)
+        assertEquals(emptyMap<LogType, Int>(), prefs.maintenanceIntervals.first())
+        assertEquals(mapOf(LogType.CHAIN_SMALL to 6), prefs.maintenanceTimeIntervals.first())
+
+        prefs.setMaintenanceInterval(LogType.CHAIN_SMALL, 2_000)
+        prefs.setMaintenanceTimeInterval(LogType.CHAIN_SMALL, 0)
+        assertEquals(mapOf(LogType.CHAIN_SMALL to 2_000), prefs.maintenanceIntervals.first())
+        assertEquals(emptyMap<LogType, Int>(), prefs.maintenanceTimeIntervals.first())
+    }
+
     // --- GPS-Zaehler ---
 
     private val anchorKey = intPreferencesKey("logbook_gps_anchor_km")

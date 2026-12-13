@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * Die Wartungsintervalle des Logbuchs (je Art in km, vom Nutzer festgelegt — **ohne Vorgabe**) und der GPS-Zaehler fuer den geschaetzten Kilometerstand ([GpsOdometer]) im DataStore.
+ * Die Wartungsintervalle des Logbuchs (je Art in km und in Monaten, vom Nutzer festgelegt — **ohne Vorgabe**) und der GPS-Zaehler fuer den geschaetzten Kilometerstand ([GpsOdometer]) im DataStore.
  * Herausgeloest aus [AppPreferences] (wie [AlarmPreferences]); `AppPreferences` reicht Fluesse und Setter unveraendert nach aussen durch, [data] ist ihr Lese-Fluss.
  *
  * Die Schluessel sind persistierter Zustand — nie umbenennen oder mit anderer Bedeutung wiederverwenden (`MaintenancePreferencesTest` haelt sie fest). Ein gespeicherter Wert ausserhalb der
@@ -44,6 +44,23 @@ internal class MaintenancePreferences(
         dataStore.edit { prefs -> if (km == 0) prefs.remove(intervalKey(type)) else prefs[intervalKey(type)] = km }
     }
 
+    /** Die festgelegten Zeitintervalle in Monaten (unabhaengig vom Kilometerintervall derselben Art); eine Art ohne gueltigen Wert fehlt in der Karte. */
+    val timeIntervals: Flow<Map<LogType, Int>> = data.map { prefs ->
+        buildMap {
+            for (type in MAINTENANCE_TYPES) {
+                val months = prefs[timeKey(type)] ?: continue
+                if (months in MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS) put(type, months)
+            }
+        }
+    }.distinctUntilChanged()
+
+    /** [months] = 0 loescht das Zeitintervall der Art; sonst muss der Wert in [MaintenanceIntervalLimits] liegen (die Eingabe prueft das schon, das ist das Netz). */
+    suspend fun setTimeInterval(type: LogType, months: Int) {
+        require(type in MAINTENANCE_TYPES) { "no maintenance interval for $type" }
+        require(months == 0 || months in MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS) { "maintenance time interval out of bounds: $months" }
+        dataStore.edit { prefs -> if (months == 0) prefs.remove(timeKey(type)) else prefs[timeKey(type)] = months }
+    }
+
     /**
      * Der GPS-Zaehler; `null`, solange keiner gespeichert ist. Ein negativer oder nicht endlicher Wert liest als 0.
      *
@@ -66,6 +83,8 @@ internal class MaintenancePreferences(
 
     private companion object {
         fun intervalKey(type: LogType) = intPreferencesKey("maintenance_interval_${type.name.lowercase()}_km")
+
+        fun timeKey(type: LogType) = intPreferencesKey("maintenance_interval_${type.name.lowercase()}_months")
 
         val KEY_GPS_ANCHOR_KM = intPreferencesKey("logbook_gps_anchor_km")
         val KEY_GPS_KM = floatPreferencesKey("logbook_gps_km")
