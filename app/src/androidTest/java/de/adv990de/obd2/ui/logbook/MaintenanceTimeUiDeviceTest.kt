@@ -1,5 +1,7 @@
 package de.adv990de.obd2.ui.logbook
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,13 +10,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -52,6 +58,7 @@ import de.adv990de.obd2.ui.theme.AppTypography
 import de.adv990de.obd2.ui.theme.StatusColors
 import de.adv990de.obd2.ui.theme.blueColorScheme
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +79,12 @@ class MaintenanceTimeUiDeviceTest {
     @get:Rule(order = 1) val composeRule = createAndroidComposeRule<HiltTestActivity>()
 
     @BindValue @JvmField val obdRepository: ObdRepository = idleObdRepository()
+
+    @After
+    fun unlockOrientation() {
+        // Die Activity endet mit dem Test; der Wunsch nach einer Ausrichtung soll das Geraet nicht festhalten, falls ein Test vorher scheitert.
+        composeRule.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
 
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
     private fun plural(id: Int, n: Int, vararg args: Any) = composeRule.activity.resources.getQuantityString(id, n, *args)
@@ -235,12 +248,63 @@ class MaintenanceTimeUiDeviceTest {
     }
 
     @Test
+    fun inLandscape_bothFieldsAndTheSaveButtonAreVisibleWithoutScrolling() {
+        // Das Querformat erzwingen (der Nutzer faehrt ueberwiegend quer); ohne Tastatur muss der ganze Dialog sichtbar sein.
+        composeRule.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        composeRule.waitUntil(5_000) { composeRule.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
+        composeRule.waitForIdle()
+        showDialog(km = 5_000, months = 24)
+
+        assertEverythingVisibleWithoutScrolling()
+        // Die Fehlerzeile erscheint am Feld selbst: auch mit ungueltiger Eingabe bleibt alles sichtbar.
+        monthsField().performTextReplacement("999")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.logbook_interval_months_error)).assertIsDisplayed()
+        assertEverythingVisibleWithoutScrolling()
+    }
+
+    @Test
+    fun inPortrait_theFieldsStandOnTopOfEachOther_andNothingScrolls() {
+        composeRule.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        composeRule.waitUntil(5_000) { composeRule.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT }
+        composeRule.waitForIdle()
+        showDialog(km = 5_000, months = 24)
+
+        val km = kmField().getBoundsInRoot()
+        val months = monthsField().getBoundsInRoot()
+        assertTrue("im schmalen Fenster steht das Monatsfeld ($months) unter dem Kilometerfeld ($km)", km.bottom <= months.top)
+        assertEverythingVisibleWithoutScrolling()
+    }
+
+    /**
+     * Beide Felder samt Hilfe-/Fehlertext und "Speichern" liegen ganz im sichtbaren Teil des Dialogs. `assertIsDisplayed` allein genuegt nicht: es meldet auch ein Feld als sichtbar,
+     * dessen untere Haelfte der scrollende Text abschneidet. Deshalb wird gegen den Sichtbereich des scrollenden Textes (der groesste Knoten mit Scroll-Aktion) gemessen.
+     */
+    private fun assertEverythingVisibleWithoutScrolling() {
+        kmField().assertIsDisplayed()
+        monthsField().assertIsDisplayed()
+        saveButton().assertIsDisplayed()
+        val viewport = composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().map { it.boundsInRoot }.maxByOrNull { it.height }
+            ?: error("kein scrollender Text im Dialog")
+        for ((name, node) in listOf("Kilometerfeld" to kmField(), "Monatsfeld" to monthsField())) {
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            assertTrue("$name ($bounds) liegt ganz im Sichtbereich $viewport", bounds.top >= viewport.top - 1f && bounds.bottom <= viewport.bottom + 1f)
+        }
+        // Die Fehler- bzw. Hilfezeile jedes Feldes darf auch nicht abgeschnitten sein: der Inhalt des Scrollers ist nicht hoeher als sein Sichtbereich.
+        val scroller = composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().maxByOrNull { it.boundsInRoot.height }!!
+        val range = scroller.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+        assertTrue("der Text im Dialog scrollt (maxValue=${range?.maxValue?.invoke()})", range == null || range.maxValue() <= 0.5f)
+    }
+
+    @Test
     fun atFontScale1_3_theFieldsDoNotOverlap() {
         showDialog(km = 5_000, months = 24, fontScale = 1.3f)
 
         val km = kmField().getBoundsInRoot()
         val months = monthsField().getBoundsInRoot()
-        assertTrue("Kilometerfeld ($km) endet vor dem Monatsfeld ($months)", km.bottom <= months.top)
+        // Untereinander (schmales Fenster) oder nebeneinander (breites Fenster): die Felder ueberlappen sich in keinem Fall.
+        val separated = km.bottom <= months.top || months.bottom <= km.top || km.right <= months.left || months.right <= km.left
+        assertTrue("Kilometerfeld ($km) und Monatsfeld ($months) ueberlappen sich nicht", separated)
     }
 
     // --- Uebersicht ---
