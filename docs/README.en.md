@@ -361,12 +361,16 @@ The others are "normal" permissions without a dialog.
 | `BLUETOOTH` | ≤30 | Legacy Bluetooth (`BLUETOOTH_ADMIN` went away with the BLE scan) |
 | `ACCESS_FINE_LOCATION` | all | Source of the speed (opt-in, only asked for when switched on), location for the outside temperature and for recording tracks (there FINE is required, asked for when a recording starts); Bluetooth needs no location |
 | `ACCESS_COARSE_LOCATION` | all | asked for together with FINE (Android 12+ lets the user choose between precise and approximate); alone it is enough for the outside temperature |
-| `POST_NOTIFICATIONS` | 33+ | Foreground service notification and alarm notifications (optional: without it the service runs and the dashboard shows the alarms, only the notifications are missing; the settings point this out) |
+| `POST_NOTIFICATIONS` | 33+ | Foreground service notification, alarm notifications and the optional maintenance reminder (optional: without it the service runs and the dashboard shows the alarms, only the notifications are missing, and the maintenance reminder cannot show anything; the settings point this out) |
 | `FOREGROUND_SERVICE` | all | Foreground service (normal permission, no dialog) |
 | `FOREGROUND_SERVICE_CONNECTED_DEVICE` | 34+ | Service type required from Android 14 (normal permission) |
 | `FOREGROUND_SERVICE_LOCATION` | 34+ | Service type `location`: keeps the GPS speed running while the adapter is connected, with the screen off or another app in front — **without** background location ("Allow all the time"), which the app does not declare (normal permission; the type is requested when "Speed from GPS" is on and a location is granted, and during a track recording, also without an adapter) |
 | `INTERNET` | all | the weather query (Open-Meteo) and the maps of the tracks (Protomaps), both normal permission; Sentry stays inactive without a DSN |
 | `ACCESS_NETWORK_STATE` | all | only reads whether the network is "not metered" (Wi-Fi) and validated, so maps load only there (normal permission, no dialog) |
+| `WAKE_LOCK` | all | added by the WorkManager library (since the maintenance reminder): keeps the device awake for the moment the daily check runs (normal permission, no dialog) |
+| `RECEIVE_BOOT_COMPLETED` | all | added by the WorkManager library: lets it plan its jobs again after a restart (normal permission, no dialog) |
+
+**WorkManager (since the maintenance reminder):** the library schedules the daily reminder check and brings its permissions (above) and a few components through the manifest merge — read from the merged release manifest: `SystemJobService` (exported, but only the system may bind it: `BIND_JOB_SERVICE`), `DiagnosticsReceiver` (exported, only callers holding `DUMP` may use it), `WorkManagerInitializer` (starts the library with the app), plus internal, not exported parts (`SystemForegroundService`, a force-stop receiver and a boot receiver that is switched off by default). The app plans work only when the maintenance reminder is switched on; the library contacts no server.
 
 **Location for the outside temperature:** precise (FINE) or approximate (COARSE) is enough. It is asked for
 when "Hide navigation bar while driving" is switched on — independent of "Speed from GPS" (where

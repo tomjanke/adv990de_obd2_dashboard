@@ -361,12 +361,16 @@ Die übrigen sind „normale“ Berechtigungen ohne Dialog.
 | `BLUETOOTH` | ≤30 | Legacy-Bluetooth (`BLUETOOTH_ADMIN` entfiel mit dem BLE-Scan) |
 | `ACCESS_FINE_LOCATION` | alle | Quelle der Geschwindigkeit (opt-in, wird erst beim Einschalten angefragt), Standort für die Außentemperatur und die Aufzeichnung von Tracks (dort ist FINE Pflicht, angefragt beim Start der Aufzeichnung); für Bluetooth wird kein Standort gebraucht |
 | `ACCESS_COARSE_LOCATION` | alle | zusammen mit FINE angefragt (Android 12+ lässt den Nutzer zwischen genau und ungefähr wählen); genügt allein für die Außentemperatur |
-| `POST_NOTIFICATIONS` | 33+ | Foreground-Service-Notification und Alarm-Benachrichtigungen (optional: ohne sie läuft der Dienst und zeigt das Dashboard die Alarme, nur die Benachrichtigungen fehlen; die Einstellungen weisen darauf hin) |
+| `POST_NOTIFICATIONS` | 33+ | Foreground-Service-Notification, Alarm-Benachrichtigungen und die freiwillige Wartungserinnerung (optional: ohne sie läuft der Dienst und zeigt das Dashboard die Alarme, nur die Benachrichtigungen fehlen, und die Wartungserinnerung kann nichts anzeigen; die Einstellungen weisen darauf hin) |
 | `FOREGROUND_SERVICE` | alle | Foreground Service (normale Berechtigung, kein Dialog) |
 | `FOREGROUND_SERVICE_CONNECTED_DEVICE` | 34+ | Service-Type-Required ab Android 14 (normale Berechtigung) |
 | `FOREGROUND_SERVICE_LOCATION` | 34+ | Service-Typ `location`: hält die GPS-Geschwindigkeit am Laufen, solange der Adapter verbunden ist, auch bei ausgeschaltetem Bildschirm oder einer anderen App davor — **ohne** den Hintergrund-Standort („Immer zulassen“), den die App nicht deklariert (normale Berechtigung; der Typ wird angefordert, wenn „Geschwindigkeit per GPS“ an und ein Standort erteilt ist, und während einer Track-Aufzeichnung, auch ohne Adapter) |
 | `INTERNET` | alle | die Wetterabfrage (Open-Meteo) und die Karten der Tracks (Protomaps), beides normale Berechtigung; Sentry bleibt ohne DSN inaktiv |
 | `ACCESS_NETWORK_STATE` | alle | liest nur, ob das Netz „nicht getaktet“ (WLAN) und geprüft ist, damit Karten nur dort geladen werden (normale Berechtigung, kein Dialog) |
+| `WAKE_LOCK` | alle | von der Bibliothek WorkManager (seit der Wartungserinnerung) hinzugefügt: hält das Gerät für den Moment wach, in dem die tägliche Prüfung läuft (normale Berechtigung, kein Dialog) |
+| `RECEIVE_BOOT_COMPLETED` | alle | von der Bibliothek WorkManager hinzugefügt: erlaubt ihr, ihre Aufträge nach einem Neustart wieder einzuplanen (normale Berechtigung, kein Dialog) |
+
+**WorkManager (seit der Wartungserinnerung):** die Bibliothek plant die tägliche Prüfung der Erinnerung ein und bringt ihre Berechtigungen (oben) und einige Komponenten über die Manifest-Zusammenführung mit — gelesen aus dem zusammengeführten Release-Manifest: `SystemJobService` (exportiert, aber nur das System darf sich binden: `BIND_JOB_SERVICE`), `DiagnosticsReceiver` (exportiert, nur Aufrufer mit `DUMP` dürfen ihn nutzen), `WorkManagerInitializer` (startet die Bibliothek mit der App) sowie interne, nicht exportierte Teile (`SystemForegroundService`, ein Empfänger für „Beenden erzwingen“ und ein Empfänger für den Neustart, der standardmäßig abgeschaltet ist). Die App plant nur Arbeit ein, wenn die Wartungserinnerung eingeschaltet ist; die Bibliothek kontaktiert keinen Server.
 
 **Standort für die Außentemperatur:** Genau (FINE) oder ungefähr (COARSE) genügt. Angefragt wird
 beim Einschalten von „Navigationsleiste beim Fahren ausblenden" — unabhängig von „Geschwindigkeit per
