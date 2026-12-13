@@ -671,9 +671,21 @@
     <string name="logbook_interval_label">Interval (km)</string>
     <string name="logbook_interval_help">The maintenance is due after this many kilometres from the last entry. Leave empty to clear the interval.</string>
     <string name="logbook_interval_error">A whole number from 50 to 100,000</string>
+    <string name="logbook_interval_months_label">Interval (months)</string>
+    <string name="logbook_interval_months_help">Or after this many months from the last entry, whichever comes first. Leave empty for no time interval.</string>
+    <string name="logbook_interval_months_error">A whole number from 1 to 120</string>
+    <plurals name="logbook_interval_every_months">
+        <item quantity="one">every month</item>
+        <item quantity="other">every %1$d months</item>
+    </plurals>
+    <string name="logbook_due_date">due on %1$s</string>
+    <plurals name="logbook_due_days_overdue">
+        <item quantity="one">overdue by %1$d day</item>
+        <item quantity="other">overdue by %1$d days</item>
+    </plurals>
     <string name="settings_maintenance_title">Maintenance intervals</string>
     <string name="settings_maintenance_summary">Chain care, service, tires: when maintenance is due</string>
-    <string name="settings_maintenance_intro">After how many kilometres a maintenance is due. Without an interval there is no reminder. The logbook shows “due in N km” from the last entry of the kind, counted with the estimated odometer reading (the last reading in the log plus the kilometres counted by GPS).</string>
+    <string name="settings_maintenance_intro">After how many kilometres or months a maintenance is due. Without an interval there is no reminder. If both are set, whichever comes first counts. The logbook shows “due in N km” from the last entry of the kind, counted with the estimated odometer reading (the last reading in the log plus the kilometres counted by GPS).</string>
     <string name="settings_maintenance_not_set">Not set</string>
     <string name="transfer_error_not_a_backup">This file is not a backup of this app.</string>
     <string name="transfer_error_applog_csv">An app log cannot be imported.</string>

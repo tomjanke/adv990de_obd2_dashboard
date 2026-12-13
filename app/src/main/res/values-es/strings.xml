@@ -692,9 +692,23 @@
     <string name="logbook_interval_label">Intervalo (km)</string>
     <string name="logbook_interval_help">El mantenimiento vence pasados estos kilómetros desde la última entrada. Déjalo vacío para borrar el intervalo.</string>
     <string name="logbook_interval_error">Un número entero de 50 a 100 000</string>
+    <string name="logbook_interval_months_label">Intervalo (meses)</string>
+    <string name="logbook_interval_months_help">O pasados estos meses desde la última entrada, lo que ocurra primero. Déjalo vacío si no quieres un intervalo de tiempo.</string>
+    <string name="logbook_interval_months_error">Un número entero de 1 a 120</string>
+    <plurals name="logbook_interval_every_months">
+        <item quantity="one">cada mes</item>
+        <item quantity="many">cada %1$d meses</item>
+        <item quantity="other">cada %1$d meses</item>
+    </plurals>
+    <string name="logbook_due_date">vence el %1$s</string>
+    <plurals name="logbook_due_days_overdue">
+        <item quantity="one">vencido hace %1$d día</item>
+        <item quantity="many">vencido hace %1$d días</item>
+        <item quantity="other">vencido hace %1$d días</item>
+    </plurals>
     <string name="settings_maintenance_title">Mantenimiento</string>
     <string name="settings_maintenance_summary">Cuidado de la cadena, revisión, neumáticos: cuándo toca el mantenimiento</string>
-    <string name="settings_maintenance_intro">Tras cuántos kilómetros toca un mantenimiento. Sin intervalo no hay recordatorio. La bitácora muestra “vence en N km” a partir de la última entrada de ese tipo, contado con el kilometraje estimado (la última lectura de la bitácora más los kilómetros contados por GPS).</string>
+    <string name="settings_maintenance_intro">Tras cuántos kilómetros o meses toca un mantenimiento. Sin intervalo no hay recordatorio. Si defines ambos, cuenta lo que ocurra primero. La bitácora muestra “vence en N km” a partir de la última entrada de ese tipo, contado con el kilometraje estimado (la última lectura de la bitácora más los kilómetros contados por GPS).</string>
     <string name="settings_maintenance_not_set">Sin definir</string>
     <string name="transfer_error_not_a_backup">Este archivo no es una copia de seguridad de esta app.</string>
     <string name="transfer_error_applog_csv">Un registro de la app no se puede importar.</string>

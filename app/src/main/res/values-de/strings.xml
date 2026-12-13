@@ -671,9 +671,21 @@
     <string name="logbook_interval_label">Intervall (km)</string>
     <string name="logbook_interval_help">Nach so vielen Kilometern ab dem letzten Eintrag ist die Wartung fällig. Leer lassen, um das Intervall zu löschen.</string>
     <string name="logbook_interval_error">Eine ganze Zahl von 50 bis 100.000</string>
+    <string name="logbook_interval_months_label">Intervall (Monate)</string>
+    <string name="logbook_interval_months_help">Oder nach so vielen Monaten ab dem letzten Eintrag, je nachdem, was zuerst eintritt. Leer lassen, wenn es kein Zeitintervall geben soll.</string>
+    <string name="logbook_interval_months_error">Eine ganze Zahl von 1 bis 120</string>
+    <plurals name="logbook_interval_every_months">
+        <item quantity="one">jeden Monat</item>
+        <item quantity="other">alle %1$d Monate</item>
+    </plurals>
+    <string name="logbook_due_date">fällig am %1$s</string>
+    <plurals name="logbook_due_days_overdue">
+        <item quantity="one">überfällig seit %1$d Tag</item>
+        <item quantity="other">überfällig seit %1$d Tagen</item>
+    </plurals>
     <string name="settings_maintenance_title">Wartungsintervalle</string>
     <string name="settings_maintenance_summary">Kettenpflege, Service, Reifen: wann die Wartung fällig wird</string>
-    <string name="settings_maintenance_intro">Nach wie vielen Kilometern eine Wartung fällig ist. Ohne Intervall gibt es keine Erinnerung. Das Logbuch zeigt „fällig in N km“ ab dem letzten Eintrag der Art, gerechnet mit dem geschätzten Kilometerstand (letzter Stand im Logbuch plus die per GPS gezählten Kilometer).</string>
+    <string name="settings_maintenance_intro">Nach wie vielen Kilometern oder Monaten eine Wartung fällig ist. Ohne Intervall gibt es keine Erinnerung. Sind beide festgelegt, zählt, was zuerst eintritt. Das Logbuch zeigt „fällig in N km“ ab dem letzten Eintrag der Art, gerechnet mit dem geschätzten Kilometerstand (letzter Stand im Logbuch plus die per GPS gezählten Kilometer).</string>
     <string name="settings_maintenance_not_set">Nicht festgelegt</string>
     <string name="transfer_error_not_a_backup">Diese Datei ist keine Sicherung dieser App.</string>
     <string name="transfer_error_applog_csv">Ein App-Log lässt sich nicht einlesen.</string>

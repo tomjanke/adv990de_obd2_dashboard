@@ -44,6 +44,7 @@ import de.adv990de.obd2.idleObdRepository
 import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.logbook.MAINTENANCE_TYPES
 import de.adv990de.obd2.ui.logbook.INTERVAL_FIELD_TEST_TAG
+import de.adv990de.obd2.ui.logbook.INTERVAL_MONTHS_FIELD_TEST_TAG
 import de.adv990de.obd2.ui.logbook.INTERVAL_SAVE_TEST_TAG
 import de.adv990de.obd2.ui.logbook.formatOdometer
 import de.adv990de.obd2.ui.navigation.Screen
@@ -92,7 +93,8 @@ class MaintenanceIntervalsScreenDeviceTest {
                 var intervals by remember { mutableStateOf(initial) }
                 MaintenanceIntervalsList(
                     intervals,
-                    onChange = { type, km ->
+                    monthsIntervals = emptyMap(),
+                    onChange = { type, km, _ ->
                         saved += type to km
                         intervals = if (km == 0) intervals - type else intervals + (type to km)
                     },
@@ -180,7 +182,8 @@ class MaintenanceIntervalsScreenDeviceTest {
         row(LogType.CHAIN_LARGE).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(INTERVAL_FIELD_TEST_TAG).performTextInput("5000")
-        composeRule.onNodeWithTag(INTERVAL_FIELD_TEST_TAG).performImeAction()
+        // "Fertig" steht im zweiten Feld (Monate), das erste springt mit "Weiter" dorthin; ein leeres Monatsfeld ist gueltig.
+        composeRule.onNodeWithTag(INTERVAL_MONTHS_FIELD_TEST_TAG).performImeAction()
         composeRule.waitForIdle()
 
         assertEquals(listOf(LogType.CHAIN_LARGE to 5_000), saved)

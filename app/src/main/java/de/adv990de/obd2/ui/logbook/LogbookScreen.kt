@@ -135,8 +135,10 @@ internal fun LogbookScreen(
             MaintenanceIntervalDialog(
                 type = type,
                 initialKm = maintenance.rows.firstOrNull { it.item.type == type }?.intervalKm,
-                onSave = { km ->
+                initialMonths = maintenance.rows.firstOrNull { it.item.type == type }?.intervalMonths,
+                onSave = { km, months ->
                     vm.setInterval(type, km)
+                    vm.setTimeInterval(type, months)
                     intervalDialogFor = null
                 },
                 onDismiss = { intervalDialogFor = null },

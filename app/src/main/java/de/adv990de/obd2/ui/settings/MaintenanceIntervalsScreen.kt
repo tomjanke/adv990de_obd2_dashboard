@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +43,7 @@ import de.adv990de.obd2.ui.logbook.formatOdometer
 import de.adv990de.obd2.ui.logbook.labelRes
 import de.adv990de.obd2.ui.navigation.rememberClosePage
 import de.adv990de.obd2.ui.theme.PreviewTheme
+import java.util.Locale
 
 /** Test tag der Liste (zum Scrollen in Tests). */
 internal const val MAINTENANCE_LIST_TEST_TAG = "settings_maintenance_list"
@@ -50,13 +52,14 @@ internal const val MAINTENANCE_LIST_TEST_TAG = "settings_maintenance_list"
 internal fun maintenanceIntervalRowTestTag(type: LogType) = "settings_maintenance_row_${type.name}"
 
 /**
- * Die Unterseite "Wartungsintervalle" (Einstellungen, Gruppe "Fahrzeug"): je Wartungsart des Logbuchs eine Zeile mit dem Intervall in km oder "Nicht festgelegt" — **ohne Vorgabe**, der Nutzer
+ * Die Unterseite "Wartungsintervalle" (Einstellungen, Gruppe "Fahrzeug"): je Wartungsart des Logbuchs eine Zeile mit dem Intervall in km und/oder Monaten oder "Nicht festgelegt" — **ohne Vorgabe**, der Nutzer
  * nennt die Werte. Ein Tipp oeffnet denselben Dialog wie die Uebersicht im Logbuch. Der Inhalt ([MaintenanceIntervalsList]) ist zustandslos.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MaintenanceIntervalsScreen(navController: NavController, vm: MaintenanceIntervalsViewModel = hiltViewModel()) {
     val intervals by vm.intervals.collectAsStateWithLifecycle()
+    val timeIntervals by vm.timeIntervals.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             AppTopBar(
@@ -70,13 +73,29 @@ internal fun MaintenanceIntervalsScreen(navController: NavController, vm: Mainte
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
-        MaintenanceIntervalsList(intervals, onChange = vm::setInterval, modifier = Modifier.padding(padding))
+        MaintenanceIntervalsList(
+            intervals,
+            timeIntervals,
+            onChange = { type, km, months ->
+                vm.setInterval(type, km)
+                vm.setTimeInterval(type, months)
+            },
+            modifier = Modifier.padding(padding),
+        )
     }
 }
 
-/** Der Inhalt der Seite: ein Satz, was die Intervalle tun, und die sechs Zeilen. */
+/**
+ * Der Inhalt der Seite: ein Satz, was die Intervalle tun, und die sechs Zeilen. [intervals] sind die Kilometer-, [monthsIntervals] die Zeitintervalle in Monaten je Art (eine Art ohne Wert fehlt);
+ * [onChange] bekommt Kilometer und Monate **zusammen** (0 = geloescht), wie der Dialog sie liefert.
+ */
 @Composable
-internal fun MaintenanceIntervalsList(intervals: Map<LogType, Int>, onChange: (LogType, Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun MaintenanceIntervalsList(
+    intervals: Map<LogType, Int>,
+    monthsIntervals: Map<LogType, Int>,
+    onChange: (LogType, Int, Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val locale = LocalLocale.current.platformLocale
     // Der Dialog gehoert zur Seite: der Name der Art ueberlebt eine Drehung.
     var dialogFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -92,11 +111,10 @@ internal fun MaintenanceIntervalsList(intervals: Map<LogType, Int>, onChange: (L
         }
         items(MAINTENANCE_TYPES, key = { it.name }) { type ->
             val km = intervals[type]
+            val months = monthsIntervals[type]
             ListItem(
                 headlineContent = { Text(stringResource(type.labelRes())) },
-                supportingContent = {
-                    Text(if (km != null) stringResource(R.string.logbook_interval_every, formatOdometer(km, locale)) else stringResource(R.string.settings_maintenance_not_set))
-                },
+                supportingContent = { Text(intervalSummary(km, months, locale)) },
                 modifier = Modifier
                     .heightIn(min = SettingsRowMinHeight)
                     .testTag(maintenanceIntervalRowTestTag(type))
@@ -113,8 +131,9 @@ internal fun MaintenanceIntervalsList(intervals: Map<LogType, Int>, onChange: (L
             MaintenanceIntervalDialog(
                 type = type,
                 initialKm = intervals[type],
-                onSave = { km ->
-                    onChange(type, km)
+                initialMonths = monthsIntervals[type],
+                onSave = { km, months ->
+                    onChange(type, km, months)
                     dialogFor = null
                 },
                 onDismiss = { dialogFor = null },
@@ -123,11 +142,28 @@ internal fun MaintenanceIntervalsList(intervals: Map<LogType, Int>, onChange: (L
     }
 }
 
+/** Die Zusammenfassung einer Zeile: "alle N km", "alle N Monate", beides mit " · " verbunden oder "Nicht festgelegt". */
+@Composable
+private fun intervalSummary(km: Int?, months: Int?, locale: Locale): String {
+    val kmText = km?.let { stringResource(R.string.logbook_interval_every, formatOdometer(it, locale)) }
+    val monthsText = months?.let { pluralStringResource(R.plurals.logbook_interval_every_months, it, it) }
+    return when {
+        kmText != null && monthsText != null -> stringResource(R.string.logbook_row_join, kmText, monthsText)
+        kmText != null -> kmText
+        monthsText != null -> monthsText
+        else -> stringResource(R.string.settings_maintenance_not_set)
+    }
+}
+
 // region — Previews
 
 @Composable
 private fun MaintenanceIntervalsPreviewContent() {
-    MaintenanceIntervalsList(intervals = mapOf(LogType.CHAIN_SMALL to 500, LogType.SERVICE_LARGE to 11_000), onChange = { _, _ -> })
+    MaintenanceIntervalsList(
+        intervals = mapOf(LogType.CHAIN_SMALL to 500, LogType.SERVICE_LARGE to 11_000),
+        monthsIntervals = mapOf(LogType.SERVICE_LARGE to 24, LogType.TIRE_CHANGE to 36),
+        onChange = { _, _, _ -> },
+    )
 }
 
 @Preview(name = "Maintenance intervals (light)", showBackground = true, widthDp = 420, heightDp = 640)
