@@ -692,7 +692,7 @@
     <string name="settings_maintenance_reminders_hint">Without notifications, maintenance reminders cannot be shown.</string>
     <string name="notif_maintenance_channel_name">Maintenance</string>
     <string name="notif_maintenance_title_soon">Maintenance soon: %1$s</string>
-    <string name="notif_maintenance_title_overdue">Maintenance due: %1$s</string>
+    <string name="notif_maintenance_title_overdue">Maintenance overdue: %1$s</string>
     <string name="transfer_error_not_a_backup">This file is not a backup of this app.</string>
     <string name="transfer_error_applog_csv">An app log cannot be imported.</string>
     <string name="transfer_error_unrecognized">The file was not recognised (neither a package nor a CSV export of this app).</string>

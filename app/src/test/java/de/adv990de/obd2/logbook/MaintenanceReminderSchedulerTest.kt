@@ -118,4 +118,33 @@ class MaintenanceReminderSchedulerTest {
         assertEquals(listOf("disable", "enable"), scheduler.calls)
         job.cancel()
     }
+
+    // --- Der Lauf des Workers: ein Fehler wird einmal protokolliert ---
+
+    @Test
+    fun `a failing run writes one warning with only the exception class and does not throw`() = runTest {
+        val logged = mutableListOf<Pair<LogLevel, String>>()
+        runReminderCheck({ throw IllegalStateException("secret detail 12345") }) { level, message -> logged += level to message }
+
+        assertEquals(1, logged.size)
+        assertEquals(LogLevel.WARN, logged.single().first)
+        assertTrue(logged.single().second.contains("IllegalStateException"))
+        assertTrue("no message text of the exception in the log", !logged.single().second.contains("secret"))
+    }
+
+    @Test
+    fun `a run that works writes nothing`() = runTest {
+        val logged = mutableListOf<Pair<LogLevel, String>>()
+        runReminderCheck({ ReminderRunResult() }) { level, message -> logged += level to message }
+        assertTrue(logged.isEmpty())
+    }
+
+    @Test
+    fun `a cancelled run is not swallowed by the check`() = runTest {
+        try {
+            runReminderCheck({ throw kotlinx.coroutines.CancellationException("stop") }) { _, _ -> }
+            org.junit.Assert.fail("cancellation must propagate")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+        }
+    }
 }

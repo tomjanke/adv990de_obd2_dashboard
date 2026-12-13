@@ -42,7 +42,7 @@ internal const val INTERVAL_FIELD_TEST_TAG = "logbook_interval_field"
 internal const val INTERVAL_MONTHS_FIELD_TEST_TAG = "logbook_interval_months_field"
 internal const val INTERVAL_SAVE_TEST_TAG = "logbook_interval_save"
 
-/** Ab dieser Fensterbreite stehen Kilometer- und Monatsfeld nebeneinander (dort ist der Dialog 400 dp breit, je Feld bleiben ~190 dp); schmaler stehen sie untereinander. */
+/** Ab dieser Fensterbreite stehen Kilometer- und Monatsfeld nebeneinander (dort hat der Dialog mindestens 400 dp Inhaltsbreite, je Feld bleiben ~190 dp); schmaler stehen sie untereinander. */
 private val SIDE_BY_SIDE_MIN_WINDOW_WIDTH = 496.dp
 
 /** Hoechstens so viele Ziffern nimmt das Kilometerfeld an ([de.adv990de.obd2.logbook.MaintenanceIntervalLimits.MAX_KM] hat sechs). */

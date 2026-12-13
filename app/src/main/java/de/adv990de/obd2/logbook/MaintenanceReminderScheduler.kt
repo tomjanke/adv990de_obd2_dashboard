@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.LogLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -95,28 +96,41 @@ class WorkManagerReminderScheduler @Inject constructor(
     }
 }
 
-/** Der Zugang des Workers zu seinem Lauf: kein hilt-work, keine eigene `WorkerFactory` — der Worker holt sich den Lauf über diesen Einstiegspunkt. */
+/**
+ * Ein Lauf der täglichen Prüfung für den Worker: ein Fehler (außer der Abbruch-Ausnahme) beendet nichts und wird **einmal** als WARN protokolliert — nur die Art des Fehlers (Klassenname), kein
+ * Text und keine Daten. Die nächste tägliche Prüfung versucht es wieder. Eine eigene Funktion, damit sie ohne WorkManager testbar ist.
+ */
+suspend fun runReminderCheck(run: suspend () -> ReminderRunResult, log: suspend (LogLevel, String) -> Unit) {
+    try {
+        run()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log(LogLevel.WARN, "Maintenance reminder check failed: ${e.javaClass.simpleName}")
+    }
+}
+
+/**
+ * Der Zugang des Workers zu seinem Lauf: kein hilt-work, keine eigene `WorkerFactory` — der Worker holt sich den Lauf über diesen Einstiegspunkt.
+ * **Die Klasse [MaintenanceReminderWorker] (Name und Paket) steht im WorkManager-Datenbestand — nie umbenennen oder verschieben**, sonst findet WorkManager die geplante Arbeit nicht mehr.
+ */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface MaintenanceReminderEntryPoint {
     fun runner(): MaintenanceReminderRunner
+
+    fun appLog(): AppLogRepository
 }
 
 /**
- * Der Worker der Wartungserinnerung — **dünn**: er ruft nur [MaintenanceReminderRunner.run]. Ein Fehler beendet nie die App und führt nicht zu einer Wiederholung mit Rückstau: die nächste
- * tägliche Prüfung kommt ohnehin, deshalb `success` auch nach einer Ausnahme (der Lauf hat dann nichts an den Marken geändert, die erste Änderung kommt erst nach dem Posten).
+ * Der Worker der Wartungserinnerung — **dünn**: er ruft nur [runReminderCheck]. Ein Fehler beendet nie die App und führt nicht zu einer Wiederholung mit Rückstau: die nächste tägliche Prüfung kommt
+ * ohnehin, deshalb `success` auch nach einer Ausnahme (der Lauf hat dann nichts an den Marken geändert, die erste Änderung kommt erst nach dem Posten).
  */
 class MaintenanceReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val runner = EntryPointAccessors.fromApplication(applicationContext, MaintenanceReminderEntryPoint::class.java).runner()
-        try {
-            runner.run()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Best effort: die nächste Prüfung versucht es wieder.
-        }
+        val entryPoint = EntryPointAccessors.fromApplication(applicationContext, MaintenanceReminderEntryPoint::class.java)
+        runReminderCheck({ entryPoint.runner().run() }) { level, message -> entryPoint.appLog().log(level, message) }
         return Result.success()
     }
 }

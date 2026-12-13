@@ -105,7 +105,8 @@ class MaintenanceReminderWorkerDeviceTest {
 
         val infos = infos()
         assertEquals(1, infos.size)
-        assertEquals(WorkInfo.State.ENQUEUED, infos.single().state)
+        // Eine periodische Arbeit ohne Bedingungen startet sofort: ENQUEUED oder schon RUNNING.
+        assertTrue("state ${infos.single().state}", infos.single().state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
         assertEquals(TimeUnit.HOURS.toMillis(MAINTENANCE_REMINDER_PERIOD_HOURS), infos.single().periodicityInfo?.repeatIntervalMillis)
     }
 

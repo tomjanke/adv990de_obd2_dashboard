@@ -715,7 +715,7 @@
     <string name="settings_maintenance_reminders_hint">Sin notificaciones, el recordatorio de mantenimiento no puede mostrarse.</string>
     <string name="notif_maintenance_channel_name">Mantenimiento</string>
     <string name="notif_maintenance_title_soon">Mantenimiento próximo: %1$s</string>
-    <string name="notif_maintenance_title_overdue">Mantenimiento pendiente: %1$s</string>
+    <string name="notif_maintenance_title_overdue">Mantenimiento vencido: %1$s</string>
     <string name="transfer_error_not_a_backup">Este archivo no es una copia de seguridad de esta app.</string>
     <string name="transfer_error_applog_csv">Un registro de la app no se puede importar.</string>
     <string name="transfer_error_unrecognized">No se reconoció el archivo (ni un paquete ni una exportación CSV de esta app).</string>

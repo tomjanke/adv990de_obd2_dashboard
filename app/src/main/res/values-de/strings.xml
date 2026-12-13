@@ -692,7 +692,7 @@
     <string name="settings_maintenance_reminders_hint">Ohne Benachrichtigungen kann die Wartungserinnerung nichts anzeigen.</string>
     <string name="notif_maintenance_channel_name">Wartung</string>
     <string name="notif_maintenance_title_soon">Wartung bald fällig: %1$s</string>
-    <string name="notif_maintenance_title_overdue">Wartung fällig: %1$s</string>
+    <string name="notif_maintenance_title_overdue">Wartung überfällig: %1$s</string>
     <string name="transfer_error_not_a_backup">Diese Datei ist keine Sicherung dieser App.</string>
     <string name="transfer_error_applog_csv">Ein App-Log lässt sich nicht einlesen.</string>
     <string name="transfer_error_unrecognized">Die Datei wurde nicht erkannt (weder ein Paket noch ein CSV-Export dieser App).</string>
