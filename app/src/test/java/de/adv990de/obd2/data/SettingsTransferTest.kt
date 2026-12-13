@@ -87,7 +87,7 @@ class SettingsTransferTest {
     }
 
     @Test
-    fun `all 46 settings survive the trip from one install to another`() = runTest {
+    fun `all 47 settings survive the trip from one install to another`() = runTest {
         val source = freshPrefs()
         SettingsTransfer(source).apply(sampleSettings())
         assertEquals(sampleSettings(), SettingsTransfer(source).snapshot())

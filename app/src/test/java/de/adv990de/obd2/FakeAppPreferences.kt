@@ -3,6 +3,7 @@ package de.adv990de.obd2
 import de.adv990de.obd2.alarm.AlarmSettings
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppPreferences
+import de.adv990de.obd2.logbook.DueState
 import de.adv990de.obd2.logbook.GpsOdometer
 import de.adv990de.obd2.logbook.LogType
 import io.mockk.every
@@ -48,6 +49,8 @@ internal fun fakeAppPreferences(
     alarmSettings: AlarmSettings = AlarmSettings(),
     maintenanceIntervals: Map<LogType, Int> = emptyMap(),
     maintenanceTimeIntervals: Map<LogType, Int> = emptyMap(),
+    maintenanceRemindersEnabled: Boolean = false,
+    maintenanceReminderMarks: Map<LogType, DueState> = emptyMap(),
     gpsOdometer: GpsOdometer? = null,
 ): AppPreferences = mockk {
     every { this@mockk.lastDevice } returns flowOf(lastDevice)
@@ -80,5 +83,7 @@ internal fun fakeAppPreferences(
     every { this@mockk.alarmSettings } returns flowOf(alarmSettings)
     every { this@mockk.maintenanceIntervals } returns flowOf(maintenanceIntervals)
     every { this@mockk.maintenanceTimeIntervals } returns flowOf(maintenanceTimeIntervals)
+    every { this@mockk.maintenanceRemindersEnabled } returns flowOf(maintenanceRemindersEnabled)
+    every { this@mockk.maintenanceReminderMarks } returns flowOf(maintenanceReminderMarks)
     every { this@mockk.gpsOdometer } returns flowOf(gpsOdometer)
 }

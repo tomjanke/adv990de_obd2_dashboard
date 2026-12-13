@@ -95,6 +95,8 @@ object SettingsCatalog {
             SettingKind.IntIn(MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS, zeroMeansUnset = true),
         )
     } + listOf(
+        // die Wartungserinnerung (Systembenachrichtigung), Standard aus; die Marken dazu sind Zustand und stehen in `excluded`
+        flag("maintenance_reminders_enabled", SettingsGroup.MAINTENANCE),
         SettingSpec("wheel_circumference_mm", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.WHEEL_CIRCUMFERENCE_MM)),
         SettingSpec("primary_ratio", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.PRIMARY_RATIO)),
         SettingSpec("secondary_ratio", SettingsGroup.GEAR, SettingKind.FloatIn(GearLimits.SECONDARY_RATIO)),
@@ -111,6 +113,7 @@ object SettingsCatalog {
         "crash_reports_enabled" to "Ob Absturzberichte gesendet werden, entscheidet jede Installation selbst.",
         "weather_location_prompted" to "Das Merkzeichen \"schon gefragt\": die Berechtigung muss am neuen Geraet neu erteilt werden.",
         "fuel_range_learned_km" to "Nur ein Zwischenspeicher fuer das erste Bild; er entsteht aus dem Logbuch neu.",
+        "maintenance_reminder_marks" to "Der Zustand der Wartungserinnerung (zuletzt gemeldete Stufe je Art); er gehoert zu diesem Telefon und entsteht beim naechsten Lauf neu.",
     )
 
     private val byKey: Map<String, SettingSpec> = exported.associateBy { it.key }

@@ -296,4 +296,52 @@ class MaintenancePreferencesTest {
         }
         assertNull(prefs.gpsOdometer.first())
     }
+
+    // --- Erinnerung (Schalter und Marken) ---
+
+    @Test
+    fun `the reminder switch is off by default`() = runTest {
+        assertEquals(false, makePreferences().maintenanceRemindersEnabled.first())
+    }
+
+    @Test
+    fun `the reminder switch is stored under its key in both directions`() = runTest {
+        val (prefs, store) = makePreferencesWithDataStore()
+        val key = androidx.datastore.preferences.core.booleanPreferencesKey("maintenance_reminders_enabled")
+
+        prefs.setMaintenanceRemindersEnabled(true)
+        assertEquals(true, store.data.first()[key])
+        assertEquals(true, prefs.maintenanceRemindersEnabled.first())
+
+        store.edit { it[key] = false }
+        assertEquals(false, prefs.maintenanceRemindersEnabled.first())
+    }
+
+    @Test
+    fun `reminder marks are empty when nothing is stored`() = runTest {
+        assertEquals(emptyMap<LogType, de.adv990de.obd2.logbook.DueState>(), makePreferences().maintenanceReminderMarks.first())
+    }
+
+    @Test
+    fun `reminder marks are stored as text under their key in both directions`() = runTest {
+        val (prefs, store) = makePreferencesWithDataStore()
+        val key = androidx.datastore.preferences.core.stringPreferencesKey("maintenance_reminder_marks")
+        val marks = mapOf(LogType.CHAIN_SMALL to de.adv990de.obd2.logbook.DueState.Soon, LogType.TIRE_CHANGE to de.adv990de.obd2.logbook.DueState.Overdue)
+
+        prefs.setMaintenanceReminderMarks(marks)
+        assertEquals("CHAIN_SMALL:SOON,TIRE_CHANGE:OVERDUE", store.data.first()[key])
+        assertEquals(marks, prefs.maintenanceReminderMarks.first())
+
+        store.edit { it[key] = "GARBAGE,CHAIN_LARGE:OVERDUE" }
+        assertEquals(mapOf(LogType.CHAIN_LARGE to de.adv990de.obd2.logbook.DueState.Overdue), prefs.maintenanceReminderMarks.first())
+    }
+
+    @Test
+    fun `empty marks remove the key`() = runTest {
+        val (prefs, store) = makePreferencesWithDataStore()
+        val key = androidx.datastore.preferences.core.stringPreferencesKey("maintenance_reminder_marks")
+        prefs.setMaintenanceReminderMarks(mapOf(LogType.CHAIN_SMALL to de.adv990de.obd2.logbook.DueState.Soon))
+        prefs.setMaintenanceReminderMarks(emptyMap())
+        assertNull(store.data.first()[key])
+    }
 }

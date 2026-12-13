@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.adv990de.obd2.alarm.AlarmSettings
+import de.adv990de.obd2.logbook.DueState
 import de.adv990de.obd2.logbook.GpsOdometer
 import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.bluetooth.BtType
@@ -427,6 +428,16 @@ class AppPreferences @Inject constructor(
 
     /** [months] = 0 loescht das Zeitintervall der [type]; sonst muss er in `MaintenanceIntervalLimits` liegen. */
     suspend fun setMaintenanceTimeInterval(type: LogType, months: Int) = maintenance.setTimeInterval(type, months)
+
+    /** Der Schalter der Wartungserinnerung (Systembenachrichtigung); Standard **aus**. */
+    val maintenanceRemindersEnabled: Flow<Boolean> = maintenance.remindersEnabled
+
+    suspend fun setMaintenanceRemindersEnabled(enabled: Boolean) = maintenance.setRemindersEnabled(enabled)
+
+    /** Die zuletzt gemeldete Stufe je Wartungsart (Zustand der Erinnerung, nicht exportiert). */
+    val maintenanceReminderMarks: Flow<Map<LogType, DueState>> = maintenance.reminderMarks
+
+    suspend fun setMaintenanceReminderMarks(marks: Map<LogType, DueState>) = maintenance.setReminderMarks(marks)
 
     /** Der GPS-Zaehler fuer den geschaetzten Kilometerstand; `null`, solange keiner gespeichert ist. **Wirft bei einem E/A-Fehler** statt `null` zu melden (s. [MaintenancePreferences.gpsOdometer]). */
     val gpsOdometer: Flow<GpsOdometer?> = maintenance.gpsOdometer

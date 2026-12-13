@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Der Einstellungs-Katalog: welche 46 Einstellungen ein Paket tragen und welche Werte als gueltig gelten (nie raten, nie runden). */
+/** Der Einstellungs-Katalog: welche 47 Einstellungen ein Paket tragen und welche Werte als gueltig gelten (nie raten, nie runden). */
 class SettingsCatalogTest {
 
     private fun spec(key: String) = SettingsCatalog.spec(key) ?: error("not in the catalog: $key")
@@ -36,7 +36,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `the catalog holds the 46 settings in the order of the file`() {
+    fun `the catalog holds the 47 settings in the order of the file`() {
         val expected = listOf(
             "theme", "use_imperial", "hide_nav_on_drive", "dim_in_dark", "roadbook_enabled", "track_maps_enabled", "roadbook_sensitivity", "use_gps_speed", "rpm_dynamic_threshold", "rpm_blink_threshold",
             "slot_pids",
@@ -45,21 +45,22 @@ class SettingsCatalogTest {
             "alarm_voltage_notice_dv", "alarm_voltage_warning_dv", "alarm_coolant_notice_c", "alarm_coolant_warning_c",
             "fuel_range_full_km", "fuel_reserve_km", "fuel_tank_capacity_dl",
         ) + maintenanceKeys + maintenanceMonthKeys + listOf(
+            "maintenance_reminders_enabled",
             "wheel_circumference_mm", "primary_ratio", "secondary_ratio",
             "gear_ratio_1", "gear_ratio_2", "gear_ratio_3", "gear_ratio_4", "gear_ratio_5", "gear_ratio_6",
         )
-        assertEquals(46, expected.size)
+        assertEquals(47, expected.size)
         assertEquals(expected, SettingsCatalog.exported.map { it.key })
         assertEquals(6, maintenanceKeys.size)
         assertEquals(6, maintenanceMonthKeys.size)
-        assertEquals(46, SettingsCatalog.exported.map { it.key }.toSet().size)
+        assertEquals(47, SettingsCatalog.exported.map { it.key }.toSet().size)
     }
 
     @Test
     fun `the groups cover the catalog`() {
         val byGroup = SettingsCatalog.exported.groupBy { it.group }
         assertEquals(SettingsGroup.entries.toSet(), byGroup.keys)
-        assertEquals(12, byGroup.getValue(SettingsGroup.MAINTENANCE).size)
+        assertEquals(13, byGroup.getValue(SettingsGroup.MAINTENANCE).size)
         assertEquals(9, byGroup.getValue(SettingsGroup.GEAR).size)
         assertEquals(7, byGroup.getValue(SettingsGroup.ALARMS).size)
     }
@@ -70,7 +71,7 @@ class SettingsCatalogTest {
         assertEquals(
             setOf(
                 "device_address", "device_name", "device_type", "crash_reports_enabled",
-                "weather_location_prompted", "fuel_range_learned_km",
+                "weather_location_prompted", "fuel_range_learned_km", "maintenance_reminder_marks",
             ),
             SettingsCatalog.excluded.keys,
         )
@@ -101,7 +102,7 @@ class SettingsCatalogTest {
             "wheel_circumference_mm" to AppPreferences.DEFAULT_WHEEL_CIRCUMFERENCE_MM,
             "primary_ratio" to AppPreferences.DEFAULT_PRIMARY_RATIO,
             "secondary_ratio" to AppPreferences.DEFAULT_SECONDARY_RATIO,
-        ) + maintenanceKeys.associateWith { 0 } + maintenanceMonthKeys.associateWith { 0 } +
+        ) + maintenanceKeys.associateWith { 0 } + maintenanceMonthKeys.associateWith { 0 } + mapOf("maintenance_reminders_enabled" to false) +
             AppPreferences.DEFAULT_GEAR_RATIOS.mapIndexed { i, v -> "gear_ratio_${i + 1}" to v }
         assertEquals(SettingsCatalog.exported.map { it.key }.toSet(), defaults.keys)
         for ((key, value) in defaults) assertValid(value, key, value)

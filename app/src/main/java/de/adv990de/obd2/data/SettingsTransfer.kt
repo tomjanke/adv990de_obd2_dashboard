@@ -100,6 +100,7 @@ class SettingsTransfer @Inject constructor(private val prefs: AppPreferences) {
             Binding("fuel_reserve_km", { it.fuelReserveKm.first() }, { p, v -> p.setFuelReserveKm(v as Int) }),
             Binding("fuel_tank_capacity_dl", { it.fuelTankCapacityDl.first() }, { p, v -> p.setFuelTankCapacityDl(v as Int) }),
         ) + MAINTENANCE_TYPES.map(::maintenance) + MAINTENANCE_TYPES.map(::maintenanceMonths) + listOf(
+            Binding("maintenance_reminders_enabled", { it.maintenanceRemindersEnabled.first() }, { p, v -> p.setMaintenanceRemindersEnabled(v as Boolean) }),
             Binding("wheel_circumference_mm", { it.wheelCircumferenceMm.first() }, { p, v -> p.setWheelCircumferenceMm(v as Float) }),
             Binding("primary_ratio", { it.primaryRatio.first() }, { p, v -> p.setPrimaryRatio(v as Float) }),
             Binding("secondary_ratio", { it.secondaryRatio.first() }, { p, v -> p.setSecondaryRatio(v as Float) }),
