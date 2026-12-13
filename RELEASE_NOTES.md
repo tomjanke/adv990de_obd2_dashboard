@@ -1,5 +1,19 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.58.0 (versionCode 198)
+
+**Changed: maintenance can now also be tracked by time (an optional interval in months per kind of maintenance) and an optional, off-by-default reminder notification tells you when a kind becomes "soon" or "overdue". Recording and data are unchanged; the app now includes AndroidX WorkManager, which adds two normal permissions.**
+
+### What changes
+
+- **Maintenance by time.** Each kind of maintenance (chain care small/large, service small/large, tyre change, chain-kit change) can get an optional interval in **months** (1 to 120, no preset values) next to the kilometres. The basis is the **newest entry** of that kind. The logbook overview shows "due on <date>" or "overdue since N days", and the **worse of kilometres and time** decides the colour. The interval dialog has two fields (side by side in landscape, stacked in portrait). The month intervals travel in the backup package (47 exported settings now, package format 1 unchanged). There is no "brake fluid" kind.
+- **Maintenance reminder (optional, off by default).** A switch in Settings → Vehicle & fuel starts a daily background check (AndroidX WorkManager, about every 24 hours, started by Android). It posts **one notification per kind of maintenance** when that kind becomes "soon" or "overdue" (by kilometres or time, the worse stage counts) — only when the stage changes, not as a daily repeat. If notifications are blocked, nothing is posted, the settings row says so, and the reminder is not lost (it is sent once notifications are allowed). The dashboard shows nothing (no band). The notification permission is requested at app start as before.
+- **WorkManager.** The new dependency adds the normal permissions `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` (no dialog) and a few components (a job service only the system can bind, a diagnostics receiver that needs the DUMP permission, an initializer and not-exported parts); see the permissions table in the detailed README. Each daily run starts the app process in the background, so a map download of a track that begins at the same moment can be cut off.
+- **Unchanged:** recording, existing data, database v8 (no migration), package ID and signing key (an update from 1.57.0 is possible), no new network use, the vehicle stays strictly read-only.
+- **Not verified:** covered by automated tests (JVM 4893 tests; the device suite of 1503 tests ran in landscape only, the portrait suite did not run) and seen on a phone with invented data, but **not checked on a ride**. How the notification sounds and feels was not observed. Manufacturer battery saving (Doze) may delay or prevent the daily check; this was not measured. The current odometer is an estimate that only counts while the app is connected with "Speed from GPS" on, so a kilometre reminder can come late. The Spanish texts are an unproofread translation.
+
+---
+
 ## Version 1.57.0 (versionCode 197)
 
 **Changed: the dashboard header is redesigned ("Cockpit Pro"). The RPM band, gear box, track and Bluetooth symbols and one line with the oil strip and the fuel gauge now form the top of the dashboard; the fuel row at the bottom is gone and the tiles are taller. No data, setting or permission changes.**
