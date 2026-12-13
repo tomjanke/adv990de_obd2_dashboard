@@ -174,4 +174,50 @@ class MaintenanceReminderTest {
         assertTrue(sentTypes(rows, marks).isEmpty())
         assertEquals(marks, nextMarks(rows, marks))
     }
+
+    // --- nextMarks mit skip (die Meldung konnte nicht gepostet werden) ---
+
+    @Test
+    fun `a skipped kind keeps its old mark so it is reminded again`() {
+        val rows = listOf(row(chain, km = DueState.Overdue))
+        val marks = mapOf(chain to DueState.Soon)
+        assertEquals(marks, nextMarks(rows, marks, skip = setOf(chain)))
+    }
+
+    @Test
+    fun `a skipped kind without a mark stays without a mark`() {
+        val rows = listOf(row(chain, km = DueState.Soon), row(tire, km = DueState.Soon))
+        assertEquals(mapOf(tire to DueState.Soon), nextMarks(rows, emptyMap(), skip = setOf(chain)))
+    }
+
+    // --- Marken als Text ---
+
+    @Test
+    fun `marks survive the round trip through the text`() {
+        val marks = mapOf(chain to DueState.Soon, tire to DueState.Overdue)
+        assertEquals(marks, decodeReminderMarks(encodeReminderMarks(marks)))
+    }
+
+    @Test
+    fun `marks are written as KIND colon STAGE separated by commas`() {
+        assertEquals("CHAIN_SMALL:SOON,TIRE_CHANGE:OVERDUE", encodeReminderMarks(mapOf(chain to DueState.Soon, tire to DueState.Overdue)))
+    }
+
+    @Test
+    fun `an empty text and empty marks are the same`() {
+        assertEquals("", encodeReminderMarks(emptyMap()))
+        assertTrue(decodeReminderMarks("").isEmpty())
+        assertTrue(decodeReminderMarks(null).isEmpty())
+    }
+
+    @Test
+    fun `malformed unknown or non due entries are ignored and the rest kept`() {
+        val text = "CHAIN_SMALL:SOON,GARBAGE,NOPE:OVERDUE,TIRE_CHANGE:LATER,FUEL:SOON,SERVICE_SMALL:OK, TIRE_CHANGE:OVERDUE ,::,CHAIN_LARGE:"
+        assertEquals(mapOf(chain to DueState.Soon, tire to DueState.Overdue), decodeReminderMarks(text))
+    }
+
+    @Test
+    fun `only maintenance kinds and due stages are written`() {
+        assertEquals("CHAIN_SMALL:SOON", encodeReminderMarks(mapOf(chain to DueState.Soon, LogType.FUEL to DueState.Overdue, tire to DueState.Ok)))
+    }
 }
