@@ -298,24 +298,28 @@ internal fun vehicleRows(
     onFuelRangeChange: (Int) -> Unit,
     onFuelCapacityChange: (Int) -> Unit,
     onFuelReserveChange: (Int) -> Unit,
-): List<SettingsRow> = listOf(
+    remindersEnabled: Boolean,
+    showReminderHint: Boolean,
+    onRemindersChange: (Boolean) -> Unit,
+    onOpenAppSettings: () -> Unit,
+): List<SettingsRow> = buildList {
     // Reichweite bei vollem Tank: Grundlage der virtuellen Tankanzeige (ohne Wert bleibt die Anzeige ausgeblendet); mit Tankinhalt aus dem Logbuch berechnet.
-    SettingsRow("vehicle.fuel_range") {
+    add(SettingsRow("vehicle.fuel_range") {
         FuelRangeSettingRow(rangeFullKm = fuel.rangeFullKm, onRangeChange = onFuelRangeChange, learned = fuel.learned)
         AppHorizontalDivider()
-    },
+    })
     // Tankinhalt: macht aus dem Verbrauch des Logbuchs die Reichweite (nur der Nutzer kennt ihn, die App fragt kein Fahrzeug).
-    SettingsRow("vehicle.fuel_capacity") {
+    add(SettingsRow("vehicle.fuel_capacity") {
         FuelCapacitySettingRow(capacityDl = fuel.tankCapacityDl, onCapacityChange = onFuelCapacityChange)
         AppHorizontalDivider()
-    },
+    })
     // Reserve der Tankanzeige: eine Marke im Balken, unter der die Zahl rot wird (kein Alarm).
-    SettingsRow("vehicle.fuel_reserve") {
+    add(SettingsRow("vehicle.fuel_reserve") {
         FuelReserveSettingRow(reserveKm = fuel.reserveKm, onReserveChange = onFuelReserveChange)
         AppHorizontalDivider()
-    },
+    })
     // Wartungsintervalle des Logbuchs (Phase 3): ohne Vorgabe, der Nutzer nennt die Werte.
-    SettingsRow("vehicle.maintenance_intervals") {
+    add(SettingsRow("vehicle.maintenance_intervals") {
         SettingsLinkRow(
             title = stringResource(R.string.settings_maintenance_title),
             summary = stringResource(R.string.settings_maintenance_summary),
@@ -323,8 +327,32 @@ internal fun vehicleRows(
             modifier = Modifier.testTag(MAINTENANCE_LINK_TEST_TAG),
         )
         AppHorizontalDivider()
-    },
-)
+    })
+
+    // Erinnerung an fällige Wartung (Phase B): eine Systembenachrichtigung, standardmäßig aus; der Nutzer schaltet sie ein. Das Dashboard bekommt kein Band.
+    add(SettingsRow("vehicle.maintenance_reminders") {
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_maintenance_reminders_title),
+            summary = stringResource(R.string.settings_maintenance_reminders_summary),
+            checked = remindersEnabled,
+            onCheckedChange = onRemindersChange,
+            modifier = Modifier.testTag(MAINTENANCE_REMINDER_SWITCH_TEST_TAG),
+        )
+        AppHorizontalDivider()
+    })
+    // Ohne Benachrichtigungen kann die Erinnerung nichts zeigen — der Nutzer erfährt es hier, nicht erst, wenn eine Wartung überfällig ist.
+    if (showReminderHint) {
+        add(SettingsRow("vehicle.maintenance_reminders_hint") {
+            PermissionHintRow(
+                text = stringResource(R.string.settings_maintenance_reminders_hint),
+                buttonLabel = stringResource(R.string.settings_permission_open_settings),
+                onOpenSettings = onOpenAppSettings,
+                modifier = Modifier.testTag(MAINTENANCE_REMINDER_HINT_TEST_TAG),
+            )
+            AppHorizontalDivider()
+        })
+    }
+}
 
 internal fun infoRows(navController: NavController, crashVm: CrashReportingSettingsViewModel): List<SettingsRow> = buildList {
     // Nur in einer Version mit eingebautem DSN: ohne ihn gibt es nichts, was dieser Schalter abschalten koennte (QS B33).

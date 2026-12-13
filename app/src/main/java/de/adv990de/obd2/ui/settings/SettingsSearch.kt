@@ -62,6 +62,7 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
     SettingsIndexEntry(SettingsCategory.Vehicle, "vehicle.fuel_capacity", R.string.settings_fuel_capacity_title, R.string.settings_fuel_capacity_help),
     SettingsIndexEntry(SettingsCategory.Vehicle, "vehicle.fuel_reserve", R.string.settings_fuel_reserve_title, R.string.settings_fuel_reserve_help),
     SettingsIndexEntry(SettingsCategory.Vehicle, "vehicle.maintenance_intervals", R.string.settings_maintenance_title, R.string.settings_maintenance_summary),
+    SettingsIndexEntry(SettingsCategory.Vehicle, "vehicle.maintenance_reminders", R.string.settings_maintenance_reminders_title, R.string.settings_maintenance_reminders_summary),
     // Info & maintenance
     SettingsIndexEntry(SettingsCategory.Info, "info.crash_reports", R.string.settings_crash_reports_title, R.string.settings_crash_reports_summary, requiresCrashReporting = true),
     SettingsIndexEntry(SettingsCategory.Info, "info.data_transfer", R.string.settings_data_transfer, R.string.settings_data_transfer_summary),
