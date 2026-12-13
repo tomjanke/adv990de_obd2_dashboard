@@ -7,6 +7,7 @@ import de.adv990de.obd2.data.LogbookStatsRange
 import de.adv990de.obd2.fakeAppPreferences
 import de.adv990de.obd2.logbook.GpsOdometer
 import de.adv990de.obd2.logbook.MaintenanceDue
+import de.adv990de.obd2.logbook.TimeDue
 import de.adv990de.obd2.logbook.DueState
 import de.adv990de.obd2.data.VehicleLogRepository
 import de.adv990de.obd2.logbook.LogEntry
@@ -64,6 +65,7 @@ class LogbookViewModelTest {
         val repo: VehicleLogRepository,
         val vm: LogbookViewModel,
         val intervals: MutableStateFlow<Map<LogType, Int>>,
+        val timeIntervals: MutableStateFlow<Map<LogType, Int>>,
         val counter: MutableStateFlow<GpsOdometer?>,
         val prefs: AppPreferences,
     )
@@ -71,9 +73,16 @@ class LogbookViewModelTest {
     private fun fixture(vararg initial: LogEntry): Fixture {
         val entries = MutableStateFlow(initial.toList())
         val intervals = MutableStateFlow(emptyMap<LogType, Int>())
+        val timeIntervals = MutableStateFlow(emptyMap<LogType, Int>())
         val counter = MutableStateFlow<GpsOdometer?>(null)
         val prefs = fakeAppPreferences()
         every { prefs.maintenanceIntervals } returns intervals
+        every { prefs.maintenanceTimeIntervals } returns timeIntervals
+        coEvery { prefs.setMaintenanceTimeInterval(any(), any()) } coAnswers {
+            val type = firstArg<LogType>()
+            val months = secondArg<Int>()
+            timeIntervals.value = if (months == 0) timeIntervals.value - type else timeIntervals.value + (type to months)
+        }
         coEvery { prefs.setMaintenanceInterval(any(), any()) } coAnswers {
             val type = firstArg<LogType>()
             val km = secondArg<Int>()
@@ -91,7 +100,7 @@ class LogbookViewModelTest {
         val range = LogbookStatsRange()
         val vm = LogbookViewModel(repo, prefs, odometer, CoroutineScope(testDispatcher + Job()), range)
         vm.today = { LocalDate.of(2026, 11, 30) }
-        return Fixture(entries, repo, vm, intervals, counter, prefs)
+        return Fixture(entries, repo, vm, intervals, timeIntervals, counter, prefs)
     }
 
     /** Die Fluesse sind `WhileSubscribed`: damit der Upstream laeuft, muss jemand sammeln. */
@@ -364,5 +373,85 @@ class LogbookViewModelTest {
 
         assertEquals(40_000, f.vm.maintenance.value.rows.first { it.item.type == LogType.CHAIN_SMALL }.item.last!!.odometerKm)
         assertEquals(40_000, f.vm.maintenance.value.loggedKm)
+    }
+
+    // ── Wartung nach Zeit ─────────────────────────────────────────────────────
+
+    private fun chainOn(id: Long, km: Int, date: LocalDate) = entry(id, LogType.CHAIN_SMALL, km).copy(date = date)
+
+    private fun LogbookViewModel.chainRow() = maintenance.value.rows.first { it.item.type == LogType.CHAIN_SMALL }
+
+    @Test
+    fun `the month interval and today give the time due of a row`() = runTest {
+        val f = fixture(chainOn(1, 40_000, LocalDate.of(2026, 6, 15)))
+        f.vm.today = { LocalDate.of(2026, 12, 13) }
+        f.timeIntervals.value = mapOf(LogType.CHAIN_SMALL to 6)
+        collectMaintenance(f.vm); runCurrent()
+
+        val row = f.vm.chainRow()
+        assertEquals(6, row.intervalMonths)
+        assertEquals(TimeDue.Planned(LocalDate.of(2026, 12, 15), 2, DueState.Soon), row.timeDue)
+        // Eine Art ohne Monate bleibt "nicht festgelegt".
+        assertEquals(TimeDue.NotSet, f.vm.maintenance.value.rows.first { it.item.type == LogType.TIRE_CHANGE }.timeDue)
+    }
+
+    @Test
+    fun `without a month interval the time due is not set`() = runTest {
+        val f = fixture(chainOn(1, 40_000, LocalDate.of(2026, 6, 15)))
+        collectMaintenance(f.vm); runCurrent()
+
+        assertNull(f.vm.chainRow().intervalMonths)
+        assertEquals(TimeDue.NotSet, f.vm.chainRow().timeDue)
+    }
+
+    @Test
+    fun `an entry in the undo window no longer counts for the time due, and undo brings it back`() = runTest {
+        val f = fixture(chainOn(1, 39_000, LocalDate.of(2026, 3, 1)), chainOn(2, 40_000, LocalDate.of(2026, 6, 15)))
+        f.vm.today = { LocalDate.of(2026, 12, 13) }
+        f.timeIntervals.value = mapOf(LogType.CHAIN_SMALL to 6)
+        collectMaintenance(f.vm); runCurrent()
+        assertEquals(LocalDate.of(2026, 6, 15), f.vm.chainRow().item.lastDate)
+        assertEquals(LocalDate.of(2026, 12, 15), (f.vm.chainRow().timeDue as TimeDue.Planned).dueDate)
+
+        f.vm.delete(2); runCurrent()
+
+        val earlier = f.vm.chainRow()
+        assertEquals(LocalDate.of(2026, 3, 1), earlier.item.lastDate)
+        val planned = earlier.timeDue as TimeDue.Planned
+        assertEquals(LocalDate.of(2026, 9, 1), planned.dueDate)
+        assertEquals(DueState.Overdue, planned.state)
+
+        f.vm.undoDelete(); runCurrent()
+
+        assertEquals(LocalDate.of(2026, 6, 15), f.vm.chainRow().item.lastDate)
+        assertEquals(LocalDate.of(2026, 12, 15), (f.vm.chainRow().timeDue as TimeDue.Planned).dueDate)
+    }
+
+    @Test
+    fun `setting a time interval writes it and the row follows, zero clears it`() = runTest {
+        val f = fixture(chainOn(1, 40_000, LocalDate.of(2026, 6, 15)))
+        collectMaintenance(f.vm); runCurrent()
+
+        f.vm.setTimeInterval(LogType.CHAIN_SMALL, 6); runCurrent()
+        assertEquals(6, f.vm.chainRow().intervalMonths)
+
+        f.vm.setTimeInterval(LogType.CHAIN_SMALL, 0); runCurrent()
+        assertNull(f.vm.chainRow().intervalMonths)
+    }
+
+    @Test
+    fun `the month limits are inclusive, anything else or a kind without a maintenance interval is not written`() = runTest {
+        val f = fixture(chainOn(1, 40_000, LocalDate.of(2026, 6, 15)))
+        collectMaintenance(f.vm); runCurrent()
+
+        f.vm.setTimeInterval(LogType.CHAIN_SMALL, 121); runCurrent()
+        f.vm.setTimeInterval(LogType.CHAIN_SMALL, -1); runCurrent()
+        f.vm.setTimeInterval(LogType.FUEL, 6); runCurrent()
+        coVerify(exactly = 0) { f.prefs.setMaintenanceTimeInterval(any(), any()) }
+
+        f.vm.setTimeInterval(LogType.CHAIN_SMALL, 1); runCurrent()
+        f.vm.setTimeInterval(LogType.CHAIN_LARGE, 120); runCurrent()
+        assertEquals(mapOf(LogType.CHAIN_SMALL to 1, LogType.CHAIN_LARGE to 120), f.timeIntervals.value)
+        coVerify(exactly = 2) { f.prefs.setMaintenanceTimeInterval(any(), any()) }
     }
 }

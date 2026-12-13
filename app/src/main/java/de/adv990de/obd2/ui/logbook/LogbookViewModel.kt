@@ -93,14 +93,14 @@ class LogbookViewModel @Inject constructor(
      * seit diesem Stand ([LogbookOdometer], gehoert zu genau diesem Stand). Wie die Auswertung aus allem, was der Nutzer sieht — ohne Eintraege im Rueckgaengig-Fenster.
      */
     val maintenance: StateFlow<MaintenanceState> =
-        combine(insights, appPreferences.maintenanceIntervals, odometer.counter) { insights, intervals, counter ->
+        combine(insights, appPreferences.maintenanceIntervals, appPreferences.maintenanceTimeIntervals, odometer.counter) { insights, intervals, months, counter ->
             val logged = insights.maintenance.firstOrNull()?.currentKm
             val estimated = estimateKm(logged, counter)
-            MaintenanceState(maintenanceRows(insights.maintenance, intervals, estimated), logged, estimated, gpsShareKm(logged, counter))
+            MaintenanceState(maintenanceRows(insights.maintenance, intervals, estimated, months, today()), logged, estimated, gpsShareKm(logged, counter))
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            MaintenanceState(maintenanceRows(logbookInsights(emptyList()).maintenance, emptyMap(), null), null, null, 0),
+            MaintenanceState(maintenanceRows(logbookInsights(emptyList()).maintenance, emptyMap(), null, emptyMap(), null), null, null, 0),
         )
 
     /** Legt das Intervall der [type] in km fest; 0 loescht es. Eine unbrauchbare Eingabe (andere Art, ausserhalb von [MaintenanceIntervalLimits]) wird nicht geschrieben — das Feld prueft sie schon. */
@@ -108,6 +108,16 @@ class LogbookViewModel @Inject constructor(
         if (type !in MAINTENANCE_TYPES) return
         if (km != 0 && km !in MaintenanceIntervalLimits.MIN_KM..MaintenanceIntervalLimits.MAX_KM) return
         viewModelScope.launch { appPreferences.setMaintenanceInterval(type, km) }
+    }
+
+    /**
+     * Legt das Zeitintervall der [type] in Monaten fest; 0 loescht es. Eine unbrauchbare Eingabe (andere Art, ausserhalb von [MaintenanceIntervalLimits.MIN_MONTHS] bis
+     * [MaintenanceIntervalLimits.MAX_MONTHS]) wird nicht geschrieben — das Feld prueft sie schon.
+     */
+    fun setTimeInterval(type: LogType, months: Int) {
+        if (type !in MAINTENANCE_TYPES) return
+        if (months != 0 && months !in MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS) return
+        viewModelScope.launch { appPreferences.setMaintenanceTimeInterval(type, months) }
     }
 
     fun setFilter(filter: LogFilter) {

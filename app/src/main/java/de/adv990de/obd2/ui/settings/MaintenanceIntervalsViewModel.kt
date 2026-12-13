@@ -27,10 +27,24 @@ class MaintenanceIntervalsViewModel @Inject constructor(
         seedBlocking(emptyMap(), source = appPreferences.maintenanceIntervals),
     )
 
+    /** Die festgelegten Zeitintervalle in Monaten; eine Art ohne Wert fehlt. Startwert synchron gelesen, aus demselben Grund wie bei [intervals]. */
+    val timeIntervals: StateFlow<Map<LogType, Int>> = appPreferences.maintenanceTimeIntervals.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        seedBlocking(emptyMap(), source = appPreferences.maintenanceTimeIntervals),
+    )
+
     /** Legt das Intervall der [type] in km fest; 0 loescht es. Eine unbrauchbare Eingabe (andere Art, ausserhalb von [MaintenanceIntervalLimits]) wird nicht geschrieben — das Feld prueft sie schon. */
     fun setInterval(type: LogType, km: Int) {
         if (type !in MAINTENANCE_TYPES) return
         if (km != 0 && km !in MaintenanceIntervalLimits.MIN_KM..MaintenanceIntervalLimits.MAX_KM) return
         viewModelScope.launch { appPreferences.setMaintenanceInterval(type, km) }
+    }
+
+    /** Legt das Zeitintervall der [type] in Monaten fest; 0 loescht es. Eine unbrauchbare Eingabe (andere Art, ausserhalb von [MaintenanceIntervalLimits]) wird nicht geschrieben. */
+    fun setTimeInterval(type: LogType, months: Int) {
+        if (type !in MAINTENANCE_TYPES) return
+        if (months != 0 && months !in MaintenanceIntervalLimits.MIN_MONTHS..MaintenanceIntervalLimits.MAX_MONTHS) return
+        viewModelScope.launch { appPreferences.setMaintenanceTimeInterval(type, months) }
     }
 }
