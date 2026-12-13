@@ -710,6 +710,12 @@
     <string name="settings_maintenance_summary">Cuidado de la cadena, revisión, neumáticos: cuándo toca el mantenimiento</string>
     <string name="settings_maintenance_intro">Tras cuántos kilómetros o meses toca un mantenimiento. Sin intervalo no hay recordatorio. Si defines ambos, cuenta lo que ocurra primero. La bitácora muestra “vence en N km” a partir de la última entrada de ese tipo, contado con el kilometraje estimado (la última lectura de la bitácora más los kilómetros contados por GPS).</string>
     <string name="settings_maintenance_not_set">Sin definir</string>
+    <string name="settings_maintenance_reminders_title">Recordatorio de mantenimiento</string>
+    <string name="settings_maintenance_reminders_summary">Avisar cuando un mantenimiento esté próximo o vencido</string>
+    <string name="settings_maintenance_reminders_hint">Sin notificaciones, el recordatorio de mantenimiento no puede mostrarse.</string>
+    <string name="notif_maintenance_channel_name">Mantenimiento</string>
+    <string name="notif_maintenance_title_soon">Mantenimiento próximo: %1$s</string>
+    <string name="notif_maintenance_title_overdue">Mantenimiento pendiente: %1$s</string>
     <string name="transfer_error_not_a_backup">Este archivo no es una copia de seguridad de esta app.</string>
     <string name="transfer_error_applog_csv">Un registro de la app no se puede importar.</string>
     <string name="transfer_error_unrecognized">No se reconoció el archivo (ni un paquete ni una exportación CSV de esta app).</string>

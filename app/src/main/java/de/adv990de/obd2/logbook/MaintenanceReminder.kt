@@ -6,12 +6,12 @@ private fun DueState.isDue(): Boolean = this != DueState.Ok
 /**
  * Welche Wartungsarten die Erinnerung heute meldet (Reihenfolge der [rows]): die, deren Gesamtstufe ([overallState], die schlechtere von Kilometern und Zeit — eine Art, bei der beide
  * Regeln anschlagen, gibt **eine** Meldung) [DueState.Soon] oder [DueState.Overdue] ist **und** hoeher als die gemerkte Stufe in [marks] (keine Marke = [DueState.Ok]). Eine Art ohne Regel
- * ([overallState] `null`) meldet nie. Rein, JVM-getestet; die Zeitfaelligkeit zaehlt auch ohne Kilometerschaetzung (das Motorrad darf stehen).
+ * ([overallState] `null`) meldet nie. (Dass die Stufe faellig ist, folgt aus dem Vergleich: ueber der gemerkten Stufe, mindestens [DueState.Ok], ist sie [DueState.Soon] oder mehr.) Rein, JVM-getestet; die Zeitfaelligkeit zaehlt auch ohne Kilometerschaetzung (das Motorrad darf stehen).
  */
 fun remindersToSend(rows: List<MaintenanceRow>, marks: Map<LogType, DueState>): List<MaintenanceRow> =
     rows.filter { row ->
         val state = overallState(row)
-        state != null && state.isDue() && state > (marks[row.item.type] ?: DueState.Ok)
+        state != null && state > (marks[row.item.type] ?: DueState.Ok)
     }
 
 /**
