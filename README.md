@@ -83,7 +83,7 @@ Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten 
 - **Mit KI-Hilfe entstanden:** Der Großteil des Codes, der Tests und der Dokumentation wurde mit Claude (Anthropic) in Claude Code geschrieben. Die Anforderungen, die Entscheidungen und die Erprobung am Motorrad stammen von mir. Automatische Tests und die Prüfungen der KI ersetzen keine unabhängige Durchsicht des Codes.
 - **Nicht während der Fahrt bedienen.** Gang, Tankanzeige, Reichweite, die Öltemperatur-Leiste und die Wartungsfälligkeit sind Schätzungen, keine Messwerte.
 - **Keine Gewähr** (Apache License 2.0), Nutzung auf eigene Verantwortung. Keine Verbindung zu ELM Electronics, KTM oder einem anderen Fahrzeughersteller.
-- **Datenschutz:** Fahrten, Tracks (Positionen), Logbuch und Einstellungen bleiben auf dem Gerät, bis Sie sie exportieren. Das Netz nutzt die App nur für die optionale Außentemperatur (gerundeter Standort an Open-Meteo) und für die Karten deiner Tracks (nur wenn du es in den Einstellungen einschaltest, Standard aus: die Nummern der Kacheln, die ein Track berührt, gehen an Protomaps, nur im WLAN); keine Absturzberichte, wenn die App nicht mit einem Sentry-Schlüssel gebaut wurde.
+- **Datenschutz:** Fahrten, Tracks (Positionen), Logbuch und Einstellungen bleiben auf dem Gerät, bis du sie exportierst. Das Netz nutzt die App nur für die optionale Außentemperatur (gerundeter Standort an Open-Meteo) und für die Karten deiner Tracks (nur wenn du es in den Einstellungen einschaltest, Standard aus: die Nummern der Kacheln, die ein Track berührt, gehen an Protomaps, nur im WLAN); keine Absturzberichte, wenn die App nicht mit einem Sentry-Schlüssel gebaut wurde.
 
 **Herunterladen**
 
