@@ -926,6 +926,72 @@ class ObdRepositoryTest {
         assertFalse("ein verlorener Link steht nie als verbunden da", repo.isConnectedFlow.value)
     }
 
+    // ── Verbindungsbericht: ueberspringen, nie trennen (fuenfte Form der Zeitlimit-Richtlinie) ─────────
+
+    private val reportDevice = ScannedDevice(device = null, type = BtType.CLASSIC, name = "TEST_ADAPTER")
+
+    /**
+     * Verbindet ueber [makeConnectedRepo] und stellt DANACH die Antworten fuer die Befehle des Berichts ein (die Discovery beim Verbinden
+     * bekommt dort NO DATA fuer die drei Bereiche; ein spaeteres `coEvery` gewinnt).
+     */
+    private suspend fun connectedForReport(overrides: Map<String, Any> = emptyMap()): ObdRepository {
+        val elm = mockk<ElmController>()
+        val repo = makeConnectedRepo(elm, pidParser = PidParser(), device = reportDevice, dtcParser = DtcParser())
+        val answers = mapOf<String, Any>(
+            "ATI" to "ELM327 v1.5", "ATDPN" to "A6", "ATRV" to "12.4V",
+            "0100" to "41 00 80 00 00 00", "0120" to "NO DATA", "0140" to "NO DATA",
+            "010C" to "41 0C 1A F8", "0105" to "41 05 36", "03" to "43 00", "0902" to "NO DATA",
+        ) + overrides
+        for ((command, answer) in answers) {
+            if (answer is Throwable) coEvery { elm.sendCommand(command) } throws answer
+            else coEvery { elm.sendCommand(command) } returns answer as String
+        }
+        return repo
+    }
+
+    @Test
+    fun `connectionFacts is null without a connection - never a report from old data - and does not touch the factory`() = runTest {
+        val factory = mockk<ConnectionFactory>()
+        val repo = makeRepo(factory)
+
+        assertNull(repo.connectionFacts())
+        verify(exactly = 0) { factory.create(any()) }
+    }
+
+    @Test
+    fun `connectionFacts reports the current connection - adapter name, reset answer and the PIDs found at connect`() = runTest {
+        val repo = connectedForReport()
+
+        val facts = repo.connectionFacts()!!
+
+        assertEquals("TEST_ADAPTER", facts.adapterName)
+        assertEquals("OK", facts.resetAnswer)
+        assertEquals(0L, facts.resetMillis)
+        assertNull("die Discovery beim Verbinden fand nichts (NO DATA)", facts.supportedPids)
+        assertEquals(listOf("0100", "0120", "0140"), facts.rangeLines.map { it.command })
+        assertEquals("41 0C 1A F8", facts.probeLines.first { it.command == "010C" }.raw)
+    }
+
+    @Test
+    fun `connectionFacts keeps the connection through a timeout - unlike the hard reads`() = runTest {
+        val repo = connectedForReport(mapOf("010C" to ObdException.Timeout("010C")))
+
+        val facts = repo.connectionFacts()!!
+
+        assertEquals(de.adv990de.obd2.report.ReportOutcome.TIMEOUT, facts.probeLines.first { it.command == "010C" }.outcome)
+        assertTrue("ein Zeitlimit im Bericht darf die Verbindung nicht kosten", repo.isConnectedFlow.value)
+    }
+
+    @Test
+    fun `connectionFacts disconnects and rethrows when the link is lost`() = runTest {
+        val repo = connectedForReport(mapOf("0140" to ObdException.ConnectionLost()))
+
+        val thrown = runCatching { repo.connectionFacts() }.exceptionOrNull()
+
+        assertTrue("ConnectionLost erwartet, war: $thrown", thrown is ObdException.ConnectionLost)
+        assertFalse("ein verlorener Link steht nie als verbunden da", repo.isConnectedFlow.value)
+    }
+
     // ── Freeze frame ─────────────────────────────────────────────────────────
 
     @Test

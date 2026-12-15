@@ -14,6 +14,7 @@ import de.adv990de.obd2.obd.model.DtcEntry
 import de.adv990de.obd2.obd.model.ObdException
 import de.adv990de.obd2.obd.model.PidDefinition
 import de.adv990de.obd2.obd.model.SensorValue
+import de.adv990de.obd2.report.LinkFacts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -61,6 +62,9 @@ private const val DEFAULT_WATCHDOG_TIMEOUT_MS = AppPreferences.DEFAULT_OBD_WATCH
  *    Fahrt nicht kosten; die verspaetete Antwort verwirft der naechste Befehl als Altbyte, sofern sie bis dahin eingetroffen ist — trifft sie erst
  *    danach ein, kann die Antwort des naechsten PID verschoben sein (ein uebersprungener PID, den der Watchdog zaehlt). Nur ein verlorener Link
  *    trennt wie ueberall.
+ *  - **Verbindungsbericht** ([connectionFacts], der Knopf im Bereich "Info" des Reiters "Fahrzeug"): jedes Zeitlimit ist eine Zeile des Berichts (`timeout`),
+ *    die Befehlsreihe laeuft weiter und die Verbindung bleibt — der Bericht ist eine Zusatzauskunft des Nutzers, die weder die Anzeige noch die Fahrt
+ *    kosten darf. Nur ein verlorener Link trennt wie ueberall, und es gibt dann keinen Teilbericht.
  *  - **FIN** ([readVin]): das Zeitlimit wird gemeldet, die Verbindung bleibt. Die Pipeline fragt sie bei JEDEM Verbinden; ein Motorrad, das auf
  *    Modus 09 schweigt, geriete bei "trennen" in eine Schleife aus Verbinden, Zeitlimit, Trennen. Ein einzelner Befehl kann ausserdem keine Folge
  *    verschieben, und der naechste Befehl verwirft Altbytes ([de.adv990de.obd2.obd.ElmController]).
@@ -74,6 +78,9 @@ class ObdRepository @Inject constructor(
 ) {
 
     private val diagnostics = DiagnosticReads(pidParser, dtcParser, onLinkBroken = ::disconnectIfCurrent)
+
+    /** Die feste, rein lesende Befehlsreihe des Verbindungsberichts ([connectionFacts]). */
+    private val reportReads = ConnectionReportReads(dtcParser, onLinkBroken = ::disconnectIfCurrent)
 
     /** Die Abfrageschleife der Live-Werte ([livePids]); sie erfragt die Verbindung je Zyklus ueber `elm` und meldet ihre Rohantworten und ihre gebrochene Verbindung hierher. */
     private val poller = LivePoller(
@@ -355,6 +362,14 @@ class ObdRepository @Inject constructor(
     suspend fun readFreezeFrame(): Map<String, String> = elm?.let { diagnostics.readFreezeFrame(it) } ?: emptyMap()
 
     suspend fun readVin(): String? = elm?.let { diagnostics.readVin(it) }
+
+    /**
+     * Die Fakten des Verbindungsberichts ([ConnectionReportReads], fuenfte Form der Zeitlimit-Richtlinie: ueberspringen, nie trennen) ueber die AKTUELLE
+     * Verbindung; `null` ohne Verbindung (nie ein Bericht aus alten Daten). Adaptername, Antwort auf den Reset und die gemeldeten PIDs gehoeren zu dieser Verbindung.
+     */
+    suspend fun connectionFacts(): LinkFacts? = elm?.let {
+        reportReads.collect(it, _lastConnectedDevice.value?.name, adapterInit, _supportedPidIds.value)
+    }
 
     companion object {
         /** Jeder wievielte Zyklus die `slowPids` von [livePids] mitfragt: die Spannung kostet 0,15-0,3 s je Befehl und aendert sich langsam. */
