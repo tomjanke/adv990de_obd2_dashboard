@@ -56,12 +56,10 @@ internal fun ConnectionReportSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.connection_report_title), style = MaterialTheme.typography.labelLarge)
-        Text(
-            stringResource(R.string.connection_report_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // Die Ueberschrift nur beim fertigen Bericht: sonst sagt der Knopf dasselbe, und im Querformat (knappe Hoehe) liegt er ohne sie ganz im sichtbaren Bereich.
+        if (state is ReportState.Ready) {
+            Text(stringResource(R.string.connection_report_title), style = MaterialTheme.typography.labelLarge)
+        }
         when (state) {
             is ReportState.Ready -> ReadyBody(state.text, onShare, onCopy, onClear)
             else -> {
@@ -91,6 +89,12 @@ internal fun ConnectionReportSection(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                // Unter dem Knopf, nicht davor: im Querformat ist die Hoehe knapp, der Knopf soll ohne Scrollen sichtbar sein.
+                Text(
+                    stringResource(R.string.connection_report_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
