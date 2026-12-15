@@ -1,5 +1,18 @@
 package de.adv990de.obd2.ui.vehicleinfo
 
+import android.content.ClipData
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import de.adv990de.obd2.ui.components.AppHorizontalDivider
+import de.adv990de.obd2.ui.components.shareText
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +38,9 @@ import de.adv990de.obd2.ui.components.LiveValueText
 import de.adv990de.obd2.ui.theme.asLiveValue
 
 /**
- * Der Bereich "Info" des Reiters "Fahrzeug" (vorher eine Unterseite der Einstellungen): die FIN aus dem Steuergeraet. Kein Zurueckpfeil — der
- * Umschalter des Hosts ([header]) steht ueber dem Inhalt. [navController] bleibt im Aufruf, damit alle Bereiche dieselbe Form haben.
+ * Der Bereich "Info" des Reiters "Fahrzeug" (vorher eine Unterseite der Einstellungen): die FIN aus dem Steuergeraet und darunter der
+ * Verbindungsbericht ([ConnectionReportSection]). Kein Zurueckpfeil — der Umschalter des Hosts ([header]) steht ueber dem Inhalt und scrollt nicht mit.
+ * [navController] bleibt im Aufruf, damit alle Bereiche dieselbe Form haben.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +48,7 @@ fun VehicleInfoScreen(
     @Suppress("UNUSED_PARAMETER") navController: NavController,
     header: @Composable () -> Unit = {},
     vm: VehicleInfoViewModel = hiltViewModel(),
+    reportVm: ConnectionReportViewModel = hiltViewModel(),
 ) {
     val vin by vm.vin.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -43,13 +58,24 @@ fun VehicleInfoScreen(
     // Without a connection load() reads nothing.
     LaunchedEffect(isConnected) { vm.load() }
 
+    val reportState by reportVm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val shareTitle = stringResource(R.string.connection_report_title)
+    val copiedMessage = stringResource(R.string.connection_report_copied)
+    val shareFailedMessage = stringResource(R.string.connection_report_share_failed)
+
     Scaffold(
         topBar = { AppTopBar(title = { Text(stringResource(R.string.vehicle_info_title)) }) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             header()
+            // Der Inhalt scrollt (der Bericht ist lang, im Querformat knapp); der Umschalter darueber bleibt stehen.
             Column(
-                Modifier.padding(16.dp),
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.vehicle_info_label_vin), style = MaterialTheme.typography.labelLarge)
@@ -74,6 +100,24 @@ fun VehicleInfoScreen(
                     )
                     else -> Text(stringResource(R.string.vehicle_info_empty))
                 }
+                AppHorizontalDivider(Modifier.padding(vertical = 8.dp))
+                ConnectionReportSection(
+                    state = reportState,
+                    isConnected = isConnected,
+                    onCreate = reportVm::create,
+                    onClear = reportVm::clear,
+                    onShare = { text ->
+                        if (!shareText(context, text, shareTitle)) {
+                            scope.launch { snackbarHostState.showSnackbar(shareFailedMessage) }
+                        }
+                    },
+                    onCopy = { text ->
+                        scope.launch {
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(shareTitle, text)))
+                            snackbarHostState.showSnackbar(copiedMessage)
+                        }
+                    },
+                )
             }
         }
     }

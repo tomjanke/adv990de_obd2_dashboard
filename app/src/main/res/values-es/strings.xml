@@ -172,6 +172,18 @@
     <string name="vehicle_info_label_vin">VIN</string>
     <string name="vehicle_info_loading">Leyendo…</string>
     <string name="vehicle_info_empty">No hay VIN disponible.</string>
+    <string name="connection_report_title">Informe de conexión</string>
+    <string name="connection_report_intro">Lee lo que responden tu adaptador y tu vehículo. Solo lectura: no se escribe nada en el vehículo.</string>
+    <string name="connection_report_create">Crear informe de conexión</string>
+    <string name="connection_report_running">Leyendo adaptador y vehículo…</string>
+    <string name="connection_report_not_connected">Conéctate primero a un adaptador para crear un informe.</string>
+    <string name="connection_report_share">Compartir</string>
+    <string name="connection_report_copy">Copiar</string>
+    <string name="connection_report_copied">Copiado al portapapeles.</string>
+    <string name="connection_report_share_failed">No hay ninguna aplicación para compartir el texto.</string>
+    <string name="connection_report_clear">Descartar informe</string>
+    <string name="connection_report_hint">Lee el texto antes de compartirlo. Contiene el nombre del adaptador, el modelo de tu teléfono y las respuestas en bruto del adaptador y del vehículo; no incluye el VIN, los códigos de avería ni la ubicación. Solo sale del dispositivo si lo compartes o lo copias.</string>
+    <string name="connection_report_error_prefix">Informe fallido: %1$s</string>
 
     <!-- OBD error messages -->
     <string name="obd_err_connection_lost">Se ha perdido la conexión con el adaptador.</string>

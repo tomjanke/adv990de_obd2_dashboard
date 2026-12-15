@@ -171,6 +171,18 @@
     <string name="vehicle_info_label_vin">FIN (VIN)</string>
     <string name="vehicle_info_loading">Wird gelesen…</string>
     <string name="vehicle_info_empty">Kein VIN verfügbar.</string>
+    <string name="connection_report_title">Verbindungsbericht</string>
+    <string name="connection_report_intro">Liest, was dein Adapter und dein Fahrzeug antworten. Nur lesend: ins Fahrzeug wird nichts geschrieben.</string>
+    <string name="connection_report_create">Verbindungsbericht erstellen</string>
+    <string name="connection_report_running">Adapter und Fahrzeug werden gelesen…</string>
+    <string name="connection_report_not_connected">Zuerst mit einem Adapter verbinden, dann lässt sich ein Bericht erstellen.</string>
+    <string name="connection_report_share">Teilen</string>
+    <string name="connection_report_copy">Kopieren</string>
+    <string name="connection_report_copied">In die Zwischenablage kopiert.</string>
+    <string name="connection_report_share_failed">Keine App zum Teilen des Textes gefunden.</string>
+    <string name="connection_report_clear">Bericht verwerfen</string>
+    <string name="connection_report_hint">Lies den Text, bevor du ihn weitergibst. Er enthält den Adapternamen, dein Telefonmodell und die rohen Antworten von Adapter und Fahrzeug — keine FIN, keine Fehlercodes, keinen Standort. Er verlässt das Gerät nur, wenn du ihn teilst oder kopierst.</string>
+    <string name="connection_report_error_prefix">Bericht fehlgeschlagen: %1$s</string>
 
     <!-- OBD error messages -->
     <string name="obd_err_connection_lost">Verbindung zum Adapter unterbrochen.</string>

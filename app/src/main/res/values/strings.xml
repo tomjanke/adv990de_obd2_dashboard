@@ -171,6 +171,18 @@
     <string name="vehicle_info_label_vin">VIN</string>
     <string name="vehicle_info_loading">Reading…</string>
     <string name="vehicle_info_empty">No VIN available.</string>
+    <string name="connection_report_title">Connection report</string>
+    <string name="connection_report_intro">Reads what your adapter and your vehicle answer. Read-only: nothing is written to the vehicle.</string>
+    <string name="connection_report_create">Create connection report</string>
+    <string name="connection_report_running">Reading adapter and vehicle…</string>
+    <string name="connection_report_not_connected">Connect to an adapter first to create a report.</string>
+    <string name="connection_report_share">Share</string>
+    <string name="connection_report_copy">Copy</string>
+    <string name="connection_report_copied">Copied to the clipboard.</string>
+    <string name="connection_report_share_failed">No app available to share the text.</string>
+    <string name="connection_report_clear">Discard report</string>
+    <string name="connection_report_hint">Read the text before you pass it on. It contains the adapter name, your phone model and the raw answers of adapter and vehicle — no VIN, no fault codes, no location. It leaves the device only if you share or copy it.</string>
+    <string name="connection_report_error_prefix">Report failed: %1$s</string>
 
     <!-- OBD error messages -->
     <string name="obd_err_connection_lost">Connection to adapter lost.</string>
