@@ -77,6 +77,7 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 
 **Fahrzeug** (nur lesend: die App löscht oder schreibt nie etwas ins Fahrzeug)
 - **Fehlercodes** (DTCs) mit Beschreibung in drei Sprachen, eine lokale Historie früher gesehener Codes, **Freeze-Frame**-Daten und **Fahrzeuginfo** (FIN u. a.), alles im Reiter „Fahrzeug“. Die Seite sagt „Keine Fehlercodes“ nur, wenn das Steuergerät positiv geantwortet hat; fehlt die Antwort oder meldet der Adapter einen Busfehler, steht das so da, mit „Erneut versuchen“. Das Löschen der Historie löscht nur die eigene Kopie der App; der Fehlerspeicher des Fahrzeugs wird nie angefasst.
+- **Verbindungsbericht:** ein Tipp in Fahrzeug → Info listet als Text auf, was dein Adapter und dein Fahrzeug antworten; du liest ihn und kopierst oder teilst ihn dann. Er sendet nur lesende Befehle, lässt den Wert der FIN und die Fehlercodes weg und fällt kein Urteil; siehe [`docs/compatibility.md`](compatibility.md).
 - **Vorschau-Modus:** ohne Adapter oder Verbindung zeigt das Dashboard eine deutlich gekennzeichnete Vorschau (mit Grund und Verbindungsversuch) statt erfundener Werte.
 - **Logbuch** und **Wartung** — siehe unten.
 
@@ -109,6 +110,7 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 - Android-Gerät mit **Bluetooth Classic**, ab Android 8.0 (das Manifest verlangt die Bluetooth-Hardware: `uses-feature android.hardware.bluetooth`, `required="true"`; Standort-Hardware ist optional, `required="false"`)
 - **ELM327-kompatibler OBD2-Adapter mit klassischem Bluetooth (SPP)** — im Betrieb mit einem MWT_OBD2 an der KTM 990 Adventure; **BLE-only-Adapter** (z. B. Vgate iCar Pro BLE, OBDLink CX im BLE-Modus) funktionieren nicht
 - Fahrzeug mit OBD2-Buchse (ab Bj. ~2001 in EU, ~1996 in US verpflichtend)
+- Andere Fahrzeuge und Adapter sind **nicht getestet**. Der Verbindungsbericht hilft dir einzugrenzen, was deine antworten; Berichte anderer werden in [`docs/compatibility.md`](compatibility.md) gesammelt.
 
 ---
 
@@ -198,7 +200,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 ## Tests
 
 ```bash
-# JVM Unit Tests (4893 Tests, < 30 Sekunden)
+# JVM Unit Tests (4934 Tests, < 30 Sekunden)
 ./gradlew :app:testDebugUnitTest
 
 # Instrumented Tests (benötigen Gerät/Emulator)
@@ -207,7 +209,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 | Test-Layer | Frameworks | Anzahl |
 |---|---|---|
-| JVM Unit Tests | JUnit 4 + MockK + kotlinx-coroutines-test | 4893 |
+| JVM Unit Tests | JUnit 4 + MockK + kotlinx-coroutines-test | 4934 |
 | Compose UI Tests | androidx.compose.ui.test + Espresso 3.7.0 + Hilt (`HiltTestRunner`) | 1503 *(gemessen auf diesem Branch bei HEAD 79502262, nur im Querformat, Hochformat nicht gelaufen, 1 übersprungen)* |
 | Room Integration Tests | Room in-memory + `androidx.test.ext.junit` + `MigrationTestHelper` | 84 (AppLogDao, SensorReadingDao, SessionDao, DtcHistoryDao, VehicleLogDao, AppDatabase-Migration 1→2→3→4→5→6, Datenbank-Bootstrap mit Foreign Keys, SessionRepository, Fahrten-Import) |
 | End-to-End über den ECU-Simulator | echtes `ObdRepository` + `SimulatorObdConnection` | 7 (Session, Discovery, Messwert-Strom, Dashboard) |
@@ -411,7 +413,7 @@ Siehe [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) — chronologische Änderungen s
 |---|---|
 | `README.md`, `docs/README.en.md`, `docs/README.de.md` | Die Kurzfassung (Englisch und Deutsch) und die ausführlichen Fassungen auf Englisch und Deutsch; die beiden ausführlichen haben dieselbe Gliederung (`ReadmeParityTest`), die Version steht nur dort |
 | `app/src/main/` | Produktiv-Code |
-| `app/src/test/` | JVM-Unit-Tests (4893) |
+| `app/src/test/` | JVM-Unit-Tests (4934) |
 | `app/src/androidTest/` | Instrumented Tests (1503, gemessen bei HEAD 79502262 nur im Querformat; Hilt + Compose + Room) |
 | `app/schemas/` | **Im Repo** — Room-Schema-Exports für Migrationstests |
 | `docs/qa/` | Die gemessene Testabdeckung (`coverage.md`) und die Batterie-Basis für F12 (`2026-10-19-battery-baseline.md`; das wiederkehrende, getestete Skript liegt unter `scripts/battery_baseline.py`) — die aufgezeichneten Fahrten (CSV) liegen nicht im Repo |

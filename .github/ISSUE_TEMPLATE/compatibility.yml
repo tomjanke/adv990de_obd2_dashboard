@@ -1,0 +1,53 @@
+name: "Compatibility report / Kompatibilitätsbericht"
+description: "Report what your adapter and vehicle answer (Vehicle → Info → Connection report) / Melde, was dein Adapter und dein Fahrzeug antworten (Fahrzeug → Info → Verbindungsbericht)"
+title: "[Compatibility] "
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please read first / Bitte zuerst lesen**
+
+        - The report is an **observation**, not a verdict: the page [`docs/compatibility.md`](https://github.com/tomjanke/adv990de_obd2_dashboard/blob/main/docs/compatibility.md) explains how to create it and what it contains.
+          Der Bericht ist eine **Beobachtung**, kein Urteil: Die Seite [`docs/compatibility.md`](https://github.com/tomjanke/adv990de_obd2_dashboard/blob/main/docs/compatibility.md) erklärt, wie du ihn erstellst und was er enthält.
+        - **Issues are public.** Read the text before you paste it. It contains the adapter name, your phone model and raw answers — no VIN, no fault codes, no location. Remove anything else you do not want to publish.
+          **Issues sind öffentlich.** Lies den Text, bevor du ihn einfügst. Er enthält den Adapternamen, dein Telefonmodell und rohe Antworten — keine FIN, keine Fehlercodes, keinen Standort. Entferne alles Weitere, was du nicht veröffentlichen möchtest.
+        - This is a one-person project: I answer when I can. / Das ist ein Ein-Personen-Projekt: Ich antworte, sobald ich kann.
+  - type: textarea
+    id: report
+    attributes:
+      label: "Connection report / Verbindungsbericht"
+      description: "Paste the text from Vehicle → Info → Create connection report. / Füge den Text aus Fahrzeug → Info → Verbindungsbericht erstellen ein."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: vehicle
+    attributes:
+      label: "Vehicle (make, model, year) / Fahrzeug (Marke, Modell, Baujahr)"
+      placeholder: "KTM 990 Adventure, 2009"
+    validations:
+      required: true
+  - type: input
+    id: adapter
+    attributes:
+      label: "Adapter (name, where you bought it) / Adapter (Name, Händler)"
+      description: "The adapter name is already in the report; the seller helps to recognise the same model. / Der Adaptername steht schon im Bericht; der Händler hilft, dasselbe Modell wiederzuerkennen."
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: "What works and what does not (optional) / Was funktioniert und was nicht (freiwillig)"
+      description: "For example: values appear on the dashboard, gear is shown, fault codes read. / Zum Beispiel: Werte erscheinen im Dashboard, Gang wird angezeigt, Fehlercodes lassen sich lesen."
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: "Before you send / Vor dem Absenden"
+      options:
+        - label: "I read the text above and agree that it is published. / Ich habe den Text oben gelesen und bin damit einverstanden, dass er veröffentlicht wird."
+          required: true
+        - label: "This is not a security problem. / Das ist kein Sicherheitsproblem."
+          required: true

@@ -77,6 +77,7 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 
 **Vehicle** (read-only: the app never clears or writes anything)
 - **Fault codes** (DTCs) with descriptions in three languages, a local history of codes seen earlier, **freeze frame** data and **vehicle info** (VIN and more), all in the "Vehicle" tab. The page says "No fault codes" only after the control unit has answered positively; no answer or a bus error is reported as such, with "Try again". Deleting the history only deletes the app's own copy; the vehicle's fault memory is never touched.
+- **Connection report:** one tap in Vehicle → Info lists what your adapter and your vehicle answer, as text you read and then copy or share. It sends only read-only commands, leaves out the VIN value and fault codes, and passes no verdict; see [`docs/compatibility.md`](compatibility.md).
 - **Preview mode:** without an adapter or a connection the dashboard shows a clearly marked preview (with the reason and the reconnect attempt) instead of invented values.
 - **Logbook** and **maintenance** — see below.
 
@@ -109,6 +110,7 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 - Android device with **Bluetooth Classic**, from Android 8.0 (the manifest requires the Bluetooth hardware: `uses-feature android.hardware.bluetooth`, `required="true"`; location hardware is optional, `required="false"`)
 - **ELM327-compatible OBD2 adapter with classic Bluetooth (SPP)** — used in practice with an MWT_OBD2 on the KTM 990 Adventure; **BLE-only adapters** (e.g. Vgate iCar Pro BLE, OBDLink CX in BLE mode) do not work
 - Vehicle with an OBD2 socket (mandatory from about model year 2001 in the EU, about 1996 in the US)
+- Other vehicles and adapters are **not tested**. The connection report helps you narrow down what yours answer; reports of others are collected in [`docs/compatibility.md`](compatibility.md).
 
 ---
 
@@ -198,7 +200,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 ## Tests
 
 ```bash
-# JVM unit tests (4893 tests, < 30 seconds)
+# JVM unit tests (4934 tests, < 30 seconds)
 ./gradlew :app:testDebugUnitTest
 
 # Instrumented tests (need a device/emulator)
@@ -207,7 +209,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 | Test layer | Frameworks | Count |
 |---|---|---|
-| JVM unit tests | JUnit 4 + MockK + kotlinx-coroutines-test | 4893 |
+| JVM unit tests | JUnit 4 + MockK + kotlinx-coroutines-test | 4934 |
 | Compose UI tests | androidx.compose.ui.test + Espresso 3.7.0 + Hilt (`HiltTestRunner`) | 1503 *(measured on this branch at HEAD 79502262, in landscape only, portrait not run, 1 skipped)* |
 | Room integration tests | Room in-memory + `androidx.test.ext.junit` + `MigrationTestHelper` | 84 (AppLogDao, SensorReadingDao, SessionDao, DtcHistoryDao, VehicleLogDao, AppDatabase migration 1→2→3→4→5→6, database bootstrap with foreign keys, SessionRepository, drive import) |
 | End-to-end through the ECU simulator | real `ObdRepository` + `SimulatorObdConnection` | 7 (session, discovery, reading stream, dashboard) |
@@ -411,7 +413,7 @@ See [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) — chronological changes since ve
 |---|---|
 | `README.md`, `docs/README.en.md`, `docs/README.de.md` | The short version (English and German) and the detailed versions in English and German; the two detailed ones have the same structure (`ReadmeParityTest`), the version is only stated there |
 | `app/src/main/` | Production code |
-| `app/src/test/` | JVM unit tests (4893) |
+| `app/src/test/` | JVM unit tests (4934) |
 | `app/src/androidTest/` | Instrumented tests (1503, measured at HEAD 79502262 in landscape only; Hilt + Compose + Room) |
 | `app/schemas/` | **In the repo** — Room schema exports for migration tests |
 | `docs/qa/` | The measured test coverage (`coverage.md`) and the battery baseline for F12 (`2026-10-19-battery-baseline.md`; the recurring, tested script is under `scripts/battery_baseline.py`) — the recorded drives (CSV) are not in the repo |

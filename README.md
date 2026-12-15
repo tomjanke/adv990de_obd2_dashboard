@@ -28,7 +28,7 @@ Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU
 **Good to know**
 
 - **Read-only:** the app never writes to the vehicle (OBD2 modes 01, 02, 03, 07, 09) — no clearing of fault codes, no coding.
-- **A one-person project,** developed and tried on **one** KTM 990 Adventure with **one** adapter (MWT_OBD2); other vehicles and adapters are untested. Adapters that only speak BLE do not work.
+- **A one-person project,** developed and tried on **one** KTM 990 Adventure with **one** adapter (MWT_OBD2); other vehicles and adapters are untested (the **connection report** in Vehicle → Info shows what yours answer: [compatibility](docs/compatibility.md)). Adapters that only speak BLE do not work.
 - **Written with AI assistance:** most of the code, the tests and the documentation were written with Claude (Anthropic) in Claude Code. The requirements, the decisions and the testing on the motorcycle are mine. Automated tests and the AI's own checks are no substitute for an independent review of the code.
 - **Do not operate it while riding or driving.** Gear, fuel gauge, range, the oil-temperature strip and the maintenance due-dates are estimates, not measurements.
 - **No warranty** (Apache License 2.0), use at your own risk. Not affiliated with ELM Electronics, KTM or any other vehicle manufacturer.
@@ -79,7 +79,7 @@ Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten 
 **Gut zu wissen**
 
 - **Rein lesend:** Die App schreibt nie ins Fahrzeug (OBD2-Modi 01, 02, 03, 07, 09) — kein Löschen von Fehlern, keine Codierung.
-- **Ein Ein-Personen-Projekt,** entwickelt und erprobt an **einer** KTM 990 Adventure mit **einem** Adapter (MWT_OBD2); andere Fahrzeuge und Adapter sind nicht getestet. Adapter, die nur BLE sprechen, funktionieren nicht.
+- **Ein Ein-Personen-Projekt,** entwickelt und erprobt an **einer** KTM 990 Adventure mit **einem** Adapter (MWT_OBD2); andere Fahrzeuge und Adapter sind nicht getestet (der **Verbindungsbericht** unter Fahrzeug → Info zeigt, was deine antworten: [Kompatibilität](docs/compatibility.md)). Adapter, die nur BLE sprechen, funktionieren nicht.
 - **Mit KI-Hilfe entstanden:** Der Großteil des Codes, der Tests und der Dokumentation wurde mit Claude (Anthropic) in Claude Code geschrieben. Die Anforderungen, die Entscheidungen und die Erprobung am Motorrad stammen von mir. Automatische Tests und die Prüfungen der KI ersetzen keine unabhängige Durchsicht des Codes.
 - **Nicht während der Fahrt bedienen.** Gang, Tankanzeige, Reichweite, die Öltemperatur-Leiste und die Wartungsfälligkeit sind Schätzungen, keine Messwerte.
 - **Keine Gewähr** (Apache License 2.0), Nutzung auf eigene Verantwortung. Keine Verbindung zu ELM Electronics, KTM oder einem anderen Fahrzeughersteller.
@@ -132,7 +132,7 @@ App de depuración en un Pixel 8 Pro, en horizontal. **Los valores vienen del si
 **Conviene saber**
 
 - **Solo lectura:** la app nunca escribe en el vehículo (modos OBD2 01, 02, 03, 07, 09): no borra averías ni codifica nada.
-- **Un proyecto de una sola persona,** desarrollado y probado con **una** KTM 990 Adventure y **un** adaptador (MWT_OBD2); otros vehículos y adaptadores no están probados. Los adaptadores que solo hablan BLE no funcionan.
+- **Un proyecto de una sola persona,** desarrollado y probado con **una** KTM 990 Adventure y **un** adaptador (MWT_OBD2); otros vehículos y adaptadores no están probados (el **informe de conexión** en Vehículo → Info muestra lo que responden los tuyos: [compatibilidad](docs/compatibility.md)). Los adaptadores que solo hablan BLE no funcionan.
 - **Creado con ayuda de IA:** la mayor parte del código, de las pruebas y de la documentación se escribió con Claude (Anthropic) en Claude Code. Los requisitos, las decisiones y las pruebas en la moto son míos. Las pruebas automáticas y las comprobaciones de la IA no sustituyen una revisión independiente del código.
 - **No usarla mientras se conduce.** La marcha, el combustible, la autonomía, la barra de temperatura del aceite y los vencimientos de mantenimiento son estimaciones, no mediciones.
 - **Sin garantía** (Apache License 2.0), uso bajo tu propia responsabilidad. Sin relación con ELM Electronics, KTM ni ningún otro fabricante de vehículos.
