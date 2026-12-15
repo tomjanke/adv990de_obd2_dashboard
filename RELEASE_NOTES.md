@@ -1,5 +1,20 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.59.0 (versionCode 199)
+
+**Changed: a new "Connection report" in Vehicle → Info shows, as text you read and then copy or share, what your adapter and your vehicle answer to a fixed set of read-only commands. Nothing is written to the vehicle, nothing is sent anywhere by the app, no new permission, no data or setting changes.**
+
+### What changes
+
+- **Connection report.** In **Vehicle → Info**, below the VIN, the button "Create connection report" sends ten fixed read-only commands (`ATI`, `ATDPN`, `ATRV`, `0100`, `0120`, `0140`, `010C`, `0105`, `03`, `0902`) and shows the result as plain text: app version, Android level, phone make and model, adapter name, the answer at connect time, the supported-PID ranges, two sample values, the number of stored fault codes and whether the VIN could be read. Every line says `ok`, `no data`, `empty`, `timeout` or `unreadable`; the report passes no verdict ("compatible" does not exist).
+- **What it leaves out.** The VIN value, the fault codes themselves (only their number), the MAC address, your position, and all trip and logbook data. You read the text before you share it; it leaves the phone only through "Share" (a text, no file) or "Copy". The button is off without a connection.
+- **Read-only and gentle.** No mode 04, no `ATZ`, no setting commands. A timeout becomes a line of the report and does **not** disconnect, so the live display keeps running; only a lost link ends the report (there is no partial report). A report is discarded when the connection changes.
+- **Compatibility page and issue form.** New `docs/compatibility.md` (English and German) explains how to create a report and lists what is known so far (one entry: a KTM 990 Adventure with an MWT_OBD2, from the project owner's own measurement of 2026-10-26), and a new issue form "Compatibility report" lets you send a report. Issues are public: read the text first.
+- **Unchanged:** recording, existing data, settings, the backup package (format 1), database v8 (no migration), package ID and signing key (an update from 1.58.0 is possible), no new permission, no new network use, the vehicle stays strictly read-only.
+- **Not verified:** covered by automated tests (JVM 4934 tests; the device suite of 1513 tests ran in landscape on a Pixel 8 Pro, the portrait suite did not run) and seen on a phone against the built-in simulator "OBD Sim", but **never checked at a vehicle or with another adapter**. The "stored codes" number does not handle the count byte of CAN answers and can be wrong on CAN vehicles. Portrait, the light default scheme, the share sheet and copying were not looked at on the phone. The Spanish texts are the project owner's own translation, not proofread.
+
+---
+
 ## Version 1.58.0 (versionCode 198)
 
 **Changed: maintenance can now also be tracked by time (an optional interval in months per kind of maintenance) and an optional, off-by-default reminder notification tells you when a kind becomes "soon" or "overdue". Recording and data are unchanged; the app now includes AndroidX WorkManager, which adds two normal permissions.**

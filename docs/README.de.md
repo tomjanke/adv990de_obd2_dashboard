@@ -4,7 +4,7 @@ Ausführliche Fassung auf Deutsch · [English version](README.en.md) · [Kurzfas
 
 **OBD Dashboard** ist eine Android-App, die **Fahrt- und OBD-Daten** live als Dashboard zeigt. Ich habe sie in erster Linie für meine **KTM 990 Adventure** geschrieben (daher der Repository-Name `adv990de_obd2_dashboard`). Die OBD-Daten kommen über einen OBD2-Adapter (ELM327 über klassisches Bluetooth), die Fahrtdaten (Geschwindigkeit, Höhe, Steigung, Peilung) vom GPS und Drucksensor des Handys. Sie liest Live-Sensordaten, zeigt Fehlercodes (DTCs), speichert Fahrt-Sessions lokal und visualisiert konfigurierbare Dashboards in Jetpack Compose.
 
-> Aktuelle Version: **1.58.0** (versionCode 198) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37.1**
+> Aktuelle Version: **1.59.0** (versionCode 199) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37.1**
 
 ---
 
@@ -77,7 +77,7 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 
 **Fahrzeug** (nur lesend: die App löscht oder schreibt nie etwas ins Fahrzeug)
 - **Fehlercodes** (DTCs) mit Beschreibung in drei Sprachen, eine lokale Historie früher gesehener Codes, **Freeze-Frame**-Daten und **Fahrzeuginfo** (FIN u. a.), alles im Reiter „Fahrzeug“. Die Seite sagt „Keine Fehlercodes“ nur, wenn das Steuergerät positiv geantwortet hat; fehlt die Antwort oder meldet der Adapter einen Busfehler, steht das so da, mit „Erneut versuchen“. Das Löschen der Historie löscht nur die eigene Kopie der App; der Fehlerspeicher des Fahrzeugs wird nie angefasst.
-- **Verbindungsbericht:** ein Tipp in Fahrzeug → Info listet als Text auf, was dein Adapter und dein Fahrzeug antworten; du liest ihn und kopierst oder teilst ihn dann. Er sendet nur lesende Befehle, lässt den Wert der FIN und die Fehlercodes weg und fällt kein Urteil; siehe [`docs/compatibility.md`](compatibility.md).
+- **Verbindungsbericht** *(seit 1.59.0)*: ein Tipp in Fahrzeug → Info listet als Text auf, was dein Adapter und dein Fahrzeug antworten; du liest ihn und kopierst oder teilst ihn dann. Er sendet nur lesende Befehle, lässt den Wert der FIN und die Fehlercodes weg und fällt kein Urteil; siehe [`docs/compatibility.md`](compatibility.md).
 - **Vorschau-Modus:** ohne Adapter oder Verbindung zeigt das Dashboard eine deutlich gekennzeichnete Vorschau (mit Grund und Verbindungsversuch) statt erfundener Werte.
 - **Logbuch** und **Wartung** — siehe unten.
 

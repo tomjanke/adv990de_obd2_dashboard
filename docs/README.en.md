@@ -4,7 +4,7 @@ Detailed version in English · [Deutsche Fassung](README.de.md) · [Short versio
 
 **OBD Dashboard** is an Android app that shows **ride and OBD data** live as a dashboard. I wrote it first of all for my **KTM 990 Adventure** (hence the repository name `adv990de_obd2_dashboard`). The OBD data come through an OBD2 adapter (ELM327 over classic Bluetooth), the ride data (speed, altitude, gradient, heading) from the phone's GPS and pressure sensor. It reads live sensor data, shows fault codes (DTCs), stores drive sessions locally and visualises configurable dashboards in Jetpack Compose.
 
-> Current version: **1.58.0** (versionCode 198) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37.1**
+> Current version: **1.59.0** (versionCode 199) · minSdk **26** (Android 8.0) · targetSdk **37** (Android 17) · compileSdk **37.1**
 
 ---
 
@@ -77,7 +77,7 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 
 **Vehicle** (read-only: the app never clears or writes anything)
 - **Fault codes** (DTCs) with descriptions in three languages, a local history of codes seen earlier, **freeze frame** data and **vehicle info** (VIN and more), all in the "Vehicle" tab. The page says "No fault codes" only after the control unit has answered positively; no answer or a bus error is reported as such, with "Try again". Deleting the history only deletes the app's own copy; the vehicle's fault memory is never touched.
-- **Connection report:** one tap in Vehicle → Info lists what your adapter and your vehicle answer, as text you read and then copy or share. It sends only read-only commands, leaves out the VIN value and fault codes, and passes no verdict; see [`docs/compatibility.md`](compatibility.md).
+- **Connection report** *(since 1.59.0)*: one tap in Vehicle → Info lists what your adapter and your vehicle answer, as text you read and then copy or share. It sends only read-only commands, leaves out the VIN value and fault codes, and passes no verdict; see [`docs/compatibility.md`](compatibility.md).
 - **Preview mode:** without an adapter or a connection the dashboard shows a clearly marked preview (with the reason and the reconnect attempt) instead of invented values.
 - **Logbook** and **maintenance** — see below.
 
