@@ -71,7 +71,7 @@ class SettingsCatalogTest {
         assertEquals(
             setOf(
                 "device_address", "device_name", "device_type", "crash_reports_enabled",
-                "weather_location_prompted", "fuel_range_learned_km", "maintenance_reminder_marks",
+                "weather_location_prompted", "fuel_range_learned_km", "maintenance_reminder_marks", "crash_log_last_seen_ms",
             ),
             SettingsCatalog.excluded.keys,
         )

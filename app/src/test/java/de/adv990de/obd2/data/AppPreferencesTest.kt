@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import de.adv990de.obd2.bluetooth.BtType
@@ -366,6 +367,22 @@ class AppPreferencesTest {
         val prefs = makePreferences()
         prefs.setUseGpsSpeed(true)
         assertEquals(true, prefs.useGpsSpeed.first())
+    }
+
+    // ── crashLogLastSeenMs (lokale Absturzberichte) ───────────────────────────
+
+    @Test
+    fun `crashLogLastSeenMs defaults to 0 - every report is new`() = runTest {
+        assertEquals(0L, makePreferences().crashLogLastSeenMs.first())
+    }
+
+    @Test
+    fun `the key crash_log_last_seen_ms is persisted state - written and read under exactly that name`() = runTest {
+        val (prefs, store) = makePreferencesWithDataStore()
+        prefs.setCrashLogLastSeenMs(1_797_675_330_000L)
+        assertEquals(1_797_675_330_000L, store.data.first()[longPreferencesKey("crash_log_last_seen_ms")])
+        store.edit { it[longPreferencesKey("crash_log_last_seen_ms")] = 42L }
+        assertEquals(42L, prefs.crashLogLastSeenMs.first())
     }
 
     // ── weatherLocationPrompted ───────────────────────────────────────────────

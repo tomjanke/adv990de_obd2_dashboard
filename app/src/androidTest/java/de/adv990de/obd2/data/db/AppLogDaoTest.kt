@@ -123,4 +123,13 @@ class AppLogDaoTest {
         val after = dao.getAllNewestFirst().first()
         assertEquals(1, after.size)
     }
+
+    @Test
+    fun tailBeforeReturnsTheLastRowsUpToTheTimeOldestFirst() = runBlocking {
+        for (i in 1..10) dao.insert(AppLogEntity(timestamp = i * 1000L, level = "INFO", message = "m$i"))
+        val tail = dao.tailBefore(beforeMs = 8000L, limit = 3)
+        assertEquals(listOf("m6", "m7", "m8"), tail.map { it.message })
+        assertEquals(emptyList<String>(), dao.tailBefore(beforeMs = 500L, limit = 3).map { it.message })
+        assertEquals(10, dao.tailBefore(beforeMs = 99_999L, limit = 30).size)
+    }
 }

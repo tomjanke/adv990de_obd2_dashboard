@@ -28,6 +28,7 @@ internal fun fakeAppPreferences(
     trackMapsEnabled: Boolean = false,
     roadbookSensitivity: Int = 2,
     crashReportsEnabled: Boolean = true,
+    crashLogLastSeenMs: Long = 0L,
     useGpsSpeed: Boolean = false,
     weatherLocationPrompted: Boolean = false,
     useImperial: Boolean = false,
@@ -62,6 +63,7 @@ internal fun fakeAppPreferences(
     every { this@mockk.roadbookEnabled } returns flowOf(roadbookEnabled)
     every { this@mockk.roadbookSensitivity } returns flowOf(roadbookSensitivity)
     every { this@mockk.crashReportsEnabled } returns flowOf(crashReportsEnabled)
+    every { this@mockk.crashLogLastSeenMs } returns flowOf(crashLogLastSeenMs)
     every { this@mockk.useGpsSpeed } returns flowOf(useGpsSpeed)
     every { this@mockk.weatherLocationPrompted } returns flowOf(weatherLocationPrompted)
     every { this@mockk.useImperial } returns flowOf(useImperial)

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.adv990de.obd2.alarm.AlarmSettings
 import de.adv990de.obd2.logbook.DueState
@@ -63,6 +64,7 @@ class AppPreferences @Inject constructor(
         private val KEY_TRACK_MAPS_ENABLED = booleanPreferencesKey("track_maps_enabled")
         private val KEY_ROADBOOK_SENSITIVITY = intPreferencesKey("roadbook_sensitivity")
         private val KEY_CRASH_REPORTS_ENABLED = booleanPreferencesKey("crash_reports_enabled")
+        private val KEY_CRASH_LOG_LAST_SEEN_MS = longPreferencesKey("crash_log_last_seen_ms")
         private val KEY_USE_GPS_SPEED = booleanPreferencesKey("use_gps_speed")
         // Nicht mehr gelesen (seit 2026-11-10: kein Hintergrund-Standort mehr), aber bei Nutzern noch im DataStore: `background_location_prompted`.
         // Diesen Namen nicht mit anderer Bedeutung wiederverwenden.
@@ -223,6 +225,16 @@ class AppPreferences @Inject constructor(
 
     suspend fun setCrashReportsEnabled(enabled: Boolean) {
         dataStore.edit { it[KEY_CRASH_REPORTS_ENABLED] = enabled }
+    }
+
+    /**
+     * Der Zeitpunkt (Millisekunden) des neuesten Absturzberichts, den der Nutzer schon angesehen hat: ein Bericht, dessen Absturz spaeter war, gilt als neu
+     * (Hinweis beim Start, Marke "neu"). Persistierter Zustand — nie umbenennen; geht nicht ins Sicherungspaket (`SettingsCatalog.excluded`).
+     */
+    val crashLogLastSeenMs: Flow<Long> = data.map { prefs -> prefs[KEY_CRASH_LOG_LAST_SEEN_MS] ?: 0L }
+
+    suspend fun setCrashLogLastSeenMs(ms: Long) {
+        dataStore.edit { it[KEY_CRASH_LOG_LAST_SEEN_MS] = ms }
     }
 
     /** Geschwindigkeit aus dem GPS, wenn das Fahrzeug PID 010D nicht liefert. Standard aus:

@@ -17,6 +17,10 @@ interface AppLogDao {
     @Query("SELECT * FROM app_log ORDER BY timestamp DESC LIMIT 1000")
     fun getAllNewestFirst(): Flow<List<AppLogEntity>>
 
+    /** Die letzten [limit] Zeilen bis einschliesslich [beforeMs], die aelteste zuerst (der Auszug eines Absturzberichts). */
+    @Query("SELECT * FROM (SELECT * FROM app_log WHERE timestamp <= :beforeMs ORDER BY id DESC LIMIT :limit) ORDER BY id ASC")
+    suspend fun tailBefore(beforeMs: Long, limit: Int): List<AppLogEntity>
+
     @Query("DELETE FROM app_log WHERE timestamp < :cutoffMs")
     suspend fun deleteOlderThan(cutoffMs: Long)
 
