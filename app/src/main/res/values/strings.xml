@@ -1085,7 +1085,7 @@
     <string name="crash_logs_issue_copied">Copied. Paste it into the form that opens.</string>
     <string name="crash_logs_issue_failed">No browser available to open the form.</string>
     <string name="crash_logs_missing">This report no longer exists.</string>
-    <string name="crash_logs_hint">Read the text before you pass it on. It contains the app version, your Android version and phone model, the technical stack trace and the last app log lines (which can include your adapter\'s name) — no trips, tracks, positions, logbook entries or measured values. Nothing is sent unless you share or copy it. An issue on GitHub is public.</string>
+    <string name="crash_logs_hint">Read the text before you pass it on. It contains the app version, your Android version and phone model, the technical stack trace (an error message can carry foreign text such as file paths or device names) and the app log lines of the last ten minutes before the crash. Those technical lines can include your adapter\'s name, alarm values, fault codes and the names of files you imported. No trips, tracks, positions or logbook entries are added. Nothing is sent unless you share or copy it. An issue on GitHub is public.</string>
     <string name="crash_logs_notice">The app closed unexpectedly.</string>
     <string name="crash_logs_notice_action">View report</string>
 </resources>

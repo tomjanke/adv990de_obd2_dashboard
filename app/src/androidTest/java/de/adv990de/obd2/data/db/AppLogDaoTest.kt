@@ -127,9 +127,11 @@ class AppLogDaoTest {
     @Test
     fun tailBeforeReturnsTheLastRowsUpToTheTimeOldestFirst() = runBlocking {
         for (i in 1..10) dao.insert(AppLogEntity(timestamp = i * 1000L, level = "INFO", message = "m$i"))
-        val tail = dao.tailBefore(beforeMs = 8000L, limit = 3)
+        val tail = dao.tailBefore(beforeMs = 8000L, afterMs = 0L, limit = 3)
         assertEquals(listOf("m6", "m7", "m8"), tail.map { it.message })
-        assertEquals(emptyList<String>(), dao.tailBefore(beforeMs = 500L, limit = 3).map { it.message })
-        assertEquals(10, dao.tailBefore(beforeMs = 99_999L, limit = 30).size)
+        assertEquals(emptyList<String>(), dao.tailBefore(beforeMs = 500L, afterMs = 0L, limit = 3).map { it.message })
+        assertEquals(10, dao.tailBefore(beforeMs = 99_999L, afterMs = 0L, limit = 30).size)
+        // the lower bound: nothing older than afterMs, however few rows there are
+        assertEquals(listOf("m5", "m6", "m7", "m8"), dao.tailBefore(beforeMs = 8000L, afterMs = 5000L, limit = 30).map { it.message })
     }
 }

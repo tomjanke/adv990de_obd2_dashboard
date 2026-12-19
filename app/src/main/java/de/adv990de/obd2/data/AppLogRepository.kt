@@ -39,8 +39,8 @@ class AppLogRepository @Inject constructor(private val dao: AppLogDao) {
 
     suspend fun deleteUpTo(maxId: Long) = dao.deleteUpTo(maxId)
 
-    /** Die letzten [limit] Zeilen bis einschliesslich [beforeMs], die aelteste zuerst — der Auszug unter einem Absturzbericht. */
-    suspend fun tailBefore(beforeMs: Long, limit: Int = 30): List<AppLogEntity> = dao.tailBefore(beforeMs, limit)
+    /** Die letzten [limit] Zeilen im Fenster [afterMs] bis einschliesslich [beforeMs], die aelteste zuerst — der Auszug unter einem Absturzbericht. */
+    suspend fun tailBefore(beforeMs: Long, afterMs: Long, limit: Int = 30): List<AppLogEntity> = dao.tailBefore(beforeMs, afterMs, limit)
 
     companion object {
         /** Zeilen, die das Log hoechstens behaelt; entspricht dem `LIMIT` der Anzeige. */

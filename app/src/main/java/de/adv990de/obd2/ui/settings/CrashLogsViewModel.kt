@@ -34,6 +34,12 @@ data class CrashLogRow(val name: String, val atMillis: Long, val headline: Strin
 /** Wie viele Zeilen des App-Logs unter einem Bericht stehen. */
 internal const val CRASH_LOG_TAIL_LINES = 30
 
+/**
+ * Wie weit vor dem Absturz der Auszug des App-Logs hoechstens zurueckreicht (zehn Minuten): ohne Grenze zeigte er nach einem Absturz beim Start Zeilen von vor Tagen
+ * (mit Alarmwerten, Fehlercodes, Dateinamen), ohne Datum und als stuenden sie "vor dem Absturz".
+ */
+internal const val CRASH_LOG_TAIL_WINDOW_MS = 10 * 60_000L
+
 @HiltViewModel
 class CrashLogsViewModel @Inject constructor(
     private val store: CrashLogStore,
@@ -45,6 +51,9 @@ class CrashLogsViewModel @Inject constructor(
 
     /** Auf diesem Dispatcher liegt jeder Zugriff auf die Dateien; Naht fuer Tests (dort der Test-Dispatcher, damit die virtuelle Zeit nicht der echten davonlaeuft). */
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+    /** Die Uhr fuer [markAllSeen]; Naht fuer Tests. */
+    internal var clock: () -> Long = System::currentTimeMillis
 
     /** Loeschen nach dem Loesch-Vertrag: sofort weg, zehn Sekunden Rueckgaengig, dann wirklich; die Dateien liegen nur lokal. */
     private val deletion = UndoableDeletion<String>(scope = appScope) { names ->
@@ -81,7 +90,7 @@ class CrashLogsViewModel @Inject constructor(
         val stored = withContext(ioDispatcher) { store.read(name) } ?: return null
         val atMillis = de.adv990de.obd2.crash.crashLogTimeMillis(name) ?: return stored
         val tail = try {
-            appLog.tailBefore(atMillis, CRASH_LOG_TAIL_LINES).map { CrashLogLine(it.timestamp, it.level, it.message) }
+            appLog.tailBefore(atMillis, atMillis - CRASH_LOG_TAIL_WINDOW_MS, CRASH_LOG_TAIL_LINES).map { CrashLogLine(it.timestamp, it.level, it.message) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -97,7 +106,9 @@ class CrashLogsViewModel @Inject constructor(
     fun markAllSeen() {
         appScope.launch {
             val newest = withContext(ioDispatcher) { runCatching { store.list().maxOfOrNull { it.atMillis } }.getOrNull() } ?: return@launch
-            if (newest > prefs.crashLogLastSeenMs.first()) prefs.setCrashLogLastSeenMs(newest)
+            // Nie in die Zukunft: ein Bericht, der mit falscher Uhr (vorgestellt) geschrieben wurde, liesse sonst jeden spaeteren echten Absturz als "gesehen" gelten.
+            val mark = minOf(newest, clock())
+            if (mark > prefs.crashLogLastSeenMs.first()) prefs.setCrashLogLastSeenMs(mark)
         }
     }
 

@@ -64,7 +64,7 @@ class CrashLogsViewModelTest {
     }
 
     private fun vm(): CrashLogsViewModel {
-        coEvery { appLog.tailBefore(any(), any()) } returns emptyList()
+        coEvery { appLog.tailBefore(any(), any(), any()) } returns emptyList()
         return CrashLogsViewModel(store, appLog, prefs, CrashNotice(), CoroutineScope(testDispatcher + Job())).also { it.ioDispatcher = testDispatcher }
     }
 
@@ -96,6 +96,26 @@ class CrashLogsViewModelTest {
     }
 
     @Test
+    fun markAllSeenNeverMovesTheMarkerIntoTheFuture() = runTest {
+        // A crash written while the phone clock was far ahead must not make every later real crash look "seen".
+        report(base + 10 * 86_400_000L, "from a wrong clock")
+        val vm = vm()
+        vm.clock = { base + 5000 }
+        vm.markAllSeen()
+        testScheduler.advanceUntilIdle()
+        assertEquals(base + 5000, seen.value)
+    }
+
+    @Test
+    fun theLogExcerptIsLimitedToTheMinutesBeforeTheCrash() = runTest {
+        val name = report(base, "boom")
+        val vm = vm()
+        vm.report(name)
+        coVerify { appLog.tailBefore(base, base - CRASH_LOG_TAIL_WINDOW_MS, CRASH_LOG_TAIL_LINES) }
+        assertEquals("ten minutes", 10 * 60_000L, CRASH_LOG_TAIL_WINDOW_MS)
+    }
+
+    @Test
     fun rowsAreNewestFirstWithTheFirstExceptionLineAsHeadline() = runTest {
         report(base, "first")
         report(base + 9000, "last")
@@ -114,19 +134,19 @@ class CrashLogsViewModelTest {
     fun reportAppendsTheLogLinesUpToTheCrashTime() = runTest {
         val name = report(base, "boom")
         val vm = vm()
-        coEvery { appLog.tailBefore(base, 30) } returns listOf(AppLogEntity(1, base - 1000, "WARN", "link lost"))
+        coEvery { appLog.tailBefore(base, base - CRASH_LOG_TAIL_WINDOW_MS, 30) } returns listOf(AppLogEntity(1, base - 1000, "WARN", "link lost"))
         val text = vm.report(name)!!
         assertTrue(text, text.contains("java.lang.IllegalStateException: boom"))
         assertTrue(text, text.contains("--- app log (last 1 lines before the crash) ---"))
         assertTrue(text, text.contains("10:15:29 WARN link lost"))
-        coVerify { appLog.tailBefore(base, 30) }
+        coVerify { appLog.tailBefore(base, base - CRASH_LOG_TAIL_WINDOW_MS, 30) }
     }
 
     @Test
     fun aFailingAppLogStillGivesTheReport() = runTest {
         val name = report(base, "boom")
         val vm = vm()
-        coEvery { appLog.tailBefore(any(), any()) } throws IllegalStateException("database is locked")
+        coEvery { appLog.tailBefore(any(), any(), any()) } throws IllegalStateException("database is locked")
         val text = vm.report(name)!!
         assertTrue(text, text.contains("java.lang.IllegalStateException: boom"))
         assertTrue(text, text.contains("(no lines before the crash)"))
@@ -170,7 +190,7 @@ class CrashLogsViewModelTest {
     fun aFailingStoreShowsAnEmptyListNotACrash() = runTest {
         val broken = mockk<CrashLogStore>()
         every { broken.list() } throws IllegalStateException("disk gone")
-        coEvery { appLog.tailBefore(any(), any()) } returns emptyList()
+        coEvery { appLog.tailBefore(any(), any(), any()) } returns emptyList()
         val vm = CrashLogsViewModel(broken, appLog, prefs, CrashNotice(), CoroutineScope(testDispatcher + Job()))
         vm.ioDispatcher = testDispatcher
         assertEquals(emptyList<CrashLogRow>(), vm.loadedRows())
@@ -179,7 +199,7 @@ class CrashLogsViewModelTest {
     @Test
     fun theNoticeIsOfferedOnlyOncePerProcess() = runTest {
         val notice = CrashNotice()
-        coEvery { appLog.tailBefore(any(), any()) } returns emptyList()
+        coEvery { appLog.tailBefore(any(), any(), any()) } returns emptyList()
         val first = CrashLogsViewModel(store, appLog, prefs, notice, CoroutineScope(testDispatcher + Job()))
         val second = CrashLogsViewModel(store, appLog, prefs, notice, CoroutineScope(testDispatcher + Job()))
         assertTrue(first.consumeNotice())

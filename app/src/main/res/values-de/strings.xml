@@ -1085,7 +1085,7 @@
     <string name="crash_logs_issue_copied">Kopiert. Füge den Text in das Formular ein, das sich öffnet.</string>
     <string name="crash_logs_issue_failed">Kein Browser zum Öffnen des Formulars vorhanden.</string>
     <string name="crash_logs_missing">Diesen Bericht gibt es nicht mehr.</string>
-    <string name="crash_logs_hint">Lies den Text, bevor du ihn weitergibst. Er enthält die App-Version, deine Android-Version und dein Telefonmodell, die technische Stapelspur und die letzten Zeilen des App-Logs (darin kann der Name deines Adapters stehen) — keine Fahrten, Tracks, Positionen, Logbucheinträge oder Messwerte. Es wird nichts gesendet, solange du ihn nicht teilst oder kopierst. Ein Issue auf GitHub ist öffentlich.</string>
+    <string name="crash_logs_hint">Lies den Text, bevor du ihn weitergibst. Er enthält die App-Version, deine Android-Version und dein Telefonmodell, die technische Stapelspur (eine Fehlermeldung kann fremden Text wie Dateipfade oder Gerätenamen enthalten) und die Zeilen des App-Logs aus den letzten zehn Minuten vor dem Absturz. In diesen technischen Zeilen können der Name deines Adapters, Alarmwerte, Fehlercodes und die Namen von Dateien stehen, die du importiert hast. Fahrten, Tracks, Positionen oder Logbucheinträge werden nicht angehängt. Es wird nichts gesendet, solange du ihn nicht teilst oder kopierst. Ein Issue auf GitHub ist öffentlich.</string>
     <string name="crash_logs_notice">Die App wurde unerwartet beendet.</string>
     <string name="crash_logs_notice_action">Bericht ansehen</string>
 </resources>
