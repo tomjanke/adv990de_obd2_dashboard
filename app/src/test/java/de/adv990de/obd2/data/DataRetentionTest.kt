@@ -1,6 +1,9 @@
 package de.adv990de.obd2.data
 
+import de.adv990de.obd2.crash.CrashLogStore
 import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.verify
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.Runs
@@ -14,6 +17,7 @@ class DataRetentionTest {
 
     private val sessions = mockk<SessionRepository>()
     private val logs = mockk<AppLogRepository>(relaxed = true)
+    private val crashLogs = mockk<CrashLogStore>(relaxed = true)
 
     private fun stubAllOk() {
         coEvery { sessions.deleteOldSessions(any()) } just Runs
@@ -26,7 +30,7 @@ class DataRetentionTest {
     fun `run purges old trips, old log lines and the log beyond its row cap`() = runTest {
         stubAllOk()
 
-        DataRetention(sessions, logs).run()
+        DataRetention(sessions, logs, crashLogs).run()
 
         coVerify(exactly = 1) { sessions.deleteOldSessions(any()) }
         coVerify(exactly = 1) { logs.pruneOlderThan(any()) }
@@ -39,7 +43,7 @@ class DataRetentionTest {
         stubAllOk()
         coEvery { sessions.purgeStaleExports() } throws java.io.IOException("read-only")
 
-        DataRetention(sessions, logs).run()
+        DataRetention(sessions, logs, crashLogs).run()
 
         coVerify(exactly = 1) { sessions.deleteOldSessions(any()) }
         coVerify(exactly = 1) { logs.trimToNewest(any()) }
@@ -51,7 +55,7 @@ class DataRetentionTest {
         stubAllOk()
         coEvery { sessions.deleteOldSessions(any()) } throws IllegalStateException("database is locked")
 
-        DataRetention(sessions, logs).run()
+        DataRetention(sessions, logs, crashLogs).run()
 
         coVerify(exactly = 1) { logs.pruneOlderThan(any()) }
         coVerify(exactly = 1) { logs.trimToNewest(any()) }
@@ -62,7 +66,7 @@ class DataRetentionTest {
         stubAllOk()
         coEvery { logs.pruneOlderThan(any()) } throws IllegalStateException("database is locked")
 
-        DataRetention(sessions, logs).run()
+        DataRetention(sessions, logs, crashLogs).run()
 
         coVerify(exactly = 1) { sessions.deleteOldSessions(any()) }
         coVerify(exactly = 1) { logs.trimToNewest(any()) }
@@ -73,7 +77,7 @@ class DataRetentionTest {
         stubAllOk()
         coEvery { sessions.deleteOldSessions(any()) } throws IllegalStateException("database is locked")
 
-        DataRetention(sessions, logs).run()
+        DataRetention(sessions, logs, crashLogs).run()
 
         coVerify { logs.log(LogLevel.WARN, match { it.contains("database is locked") }) }
     }
@@ -84,9 +88,29 @@ class DataRetentionTest {
         coEvery { sessions.deleteOldSessions(any()) } throws CancellationException("cancelled")
 
         var cancelled = false
-        try { DataRetention(sessions, logs).run() } catch (_: CancellationException) { cancelled = true }
+        try { DataRetention(sessions, logs, crashLogs).run() } catch (_: CancellationException) { cancelled = true }
 
         assertTrue(cancelled)
         coVerify(exactly = 0) { logs.pruneOlderThan(any()) }
+    }
+
+    @Test
+    fun `run purges old crash reports too`() = runTest {
+        stubAllOk()
+
+        DataRetention(sessions, logs, crashLogs).run()
+
+        verify(exactly = 1) { crashLogs.purge(any()) }
+    }
+
+    @Test
+    fun `a failing crash report purge does not stop the other steps and is logged`() = runTest {
+        stubAllOk()
+        every { crashLogs.purge(any()) } throws SecurityException("denied")
+
+        DataRetention(sessions, logs, crashLogs).run()
+
+        coVerify(exactly = 1) { sessions.purgeStaleExports() }
+        coVerify { logs.log(LogLevel.WARN, match { it.contains("old crash reports") && it.contains("denied") }) }
     }
 }

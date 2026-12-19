@@ -3,6 +3,7 @@ package de.adv990de.obd2
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 import de.adv990de.obd2.alarm.createAlarmNotificationChannel
+import de.adv990de.obd2.crash.installCrashLogHandler
 import de.adv990de.obd2.crash.CrashReportingController
 import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
@@ -39,6 +40,8 @@ class Obd2Application : Application() {
     @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
 
     override fun onCreate() {
+        // Vor super.onCreate(): dort baut Hilt den Abhaengigkeitsgraphen auf, ein Absturz dabei soll auch einen Bericht hinterlassen. Der Handler braucht kein Hilt, nur `filesDir`.
+        installCrashLogHandler(this)
         super.onCreate()
         createObdNotificationChannel(this)
         createAlarmNotificationChannel(this)
