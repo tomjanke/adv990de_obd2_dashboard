@@ -18,7 +18,7 @@ Ausführliche Fassung auf Deutsch · [English version](README.en.md) · [Kurzfas
 - **Nicht während der Fahrt bedienen.** Einstellungen, Logbuch und Verlauf sind für den Stillstand gedacht; das Dashboard ist zum Ablesen gebaut, nicht zum Bedienen.
 - **Die Anzeigen sind keine Messgeräte:** Gang, Tankanzeige und Reichweite, die „Öltemperatur“-Leiste und die Wartungsfälligkeit sind Schätzungen, aus anderen Werten errechnet (Drehzahl, GPS-Strecke, Kühlmittel, Logbuch). Es gelten der Tacho, die Reservelampe und die Wartungsvorgaben des Herstellers.
 - **Keine Gewähr:** Lizenz Apache 2.0 (s. „Lizenz“), Nutzung auf eigene Verantwortung. Die App steht in keiner Verbindung zu ELM Electronics, KTM oder einem anderen Fahrzeughersteller; „ELM327“ nennt hier nur die Art des Adapters.
-- **Datenschutz:** Fahrten, Tracks (Positionen), Logbuch und Einstellungen bleiben auf dem Gerät, bis du sie selbst exportierst oder teilst. Das Netz nutzt die App nur für die optionale Außentemperatur (gerundeter Standort an Open-Meteo) und für die **Karten der Tracks** (die Nummern der Kacheln, die ein Track berührt, an Protomaps; erst nachdem du es einschaltest, Standard aus); beides s. „Berechtigungen“; ohne Sentry-Schlüssel beim Bauen sendet sie keine Absturzberichte.
+- **Datenschutz:** Fahrten, Tracks (Positionen), Logbuch und Einstellungen bleiben auf dem Gerät, bis du sie selbst exportierst oder teilst. Das Netz nutzt die App nur für die optionale Außentemperatur (gerundeter Standort an Open-Meteo) und für die **Karten der Tracks** (die Nummern der Kacheln, die ein Track berührt, an Protomaps; erst nachdem du es einschaltest, Standard aus); beides s. „Berechtigungen“; die App sendet keine automatischen Absturzberichte (ein Absturz wird als Textbericht auf dem Gerät gespeichert, den du selbst lesen und teilen kannst; Sentry gibt es nur in einem Build mit Schlüssel).
 
 ## Herunterladen
 
@@ -102,7 +102,7 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 - **Einstellungen** in sechs Kategorien (zwei Spalten auf breitem Bildschirm, Liste und Detail auf schmalem) mit Suche; das Hauptmenü hat fünf Punkte: Live, Fahrten, Fahrzeug, Mehr, Beenden.
 - **Sprachen:** Englisch, Deutsch und Spanisch, nach der Systemsprache.
 - Der **Vordergrunddienst** hält die Verbindung im Hintergrund; der **ECU-Simulator** „OBD Sim“ im Debug-Build erlaubt, alles ohne Fahrzeug auszuprobieren.
-- Die **App-Logs** (30 Tage, höchstens 1000 Einträge) lassen sich ansehen und exportieren. **Absturzberichte** gibt es nur in einem Build mit Sentry-Schlüssel und lassen sich dann abschalten.
+- Die **App-Logs** (30 Tage, höchstens 1000 Einträge) lassen sich ansehen und exportieren. **Absturzberichte** werden nach einem Absturz als Text auf dem Gerät gespeichert (die letzten 5, 30 Tage) und lassen sich ansehen, kopieren, teilen oder löschen; es wird nichts gesendet, solange du sie nicht teilst. Sentry gibt es nur in einem Build mit Schlüssel und lässt sich dann abschalten.
 
 ---
 ## Hardware-Voraussetzungen
@@ -245,7 +245,7 @@ app/src/main/java/de/adv990de/obd2/
 ├── transfer/        # Sichern und Wiederherstellen: Paketformat, Teile
 ├── location/ weather/
 ├── di/              # Hilt-Module
-└── crash/           # Crash-Reporter (Sentry-Hülle)
+└── crash/           # lokale Absturzberichte und Crash-Reporter (Sentry-Hülle)
 ```
 
 ---
@@ -342,7 +342,7 @@ Mit Jetpack DataStore gespeichert, in sechs Kategorien mit Suche:
 - **Alarme:** Spannungs-, Kühlmittel- und Fehlercode-Alarm mit je zwei wählbaren Schwellen
 - **Aufzeichnung:** „Nur Fahrten mit DTCs speichern“
 - **Fahrzeug & Tank:** Reichweite, Tankinhalt und Reserve für die Tankanzeige, Wartungsintervalle und die optionale Erinnerung
-- **Info & Wartung:** Daten sichern und wiederherstellen, Absturzberichte (nur in einem Build mit Sentry-Schlüssel), App-Logs, App-Info und Open-Source-Lizenzen
+- **Info & Wartung:** Daten sichern und wiederherstellen, Absturzberichte (die lokalen; der Schalter für Sentry nur in einem Build mit Schlüssel), App-Logs, App-Info und Open-Source-Lizenzen
 
 **Die beiden Verbindungszeiten:** der Watchdog (10, 20, 30, 60 oder 120 s, Standard 20 s) erzwingt ein Neuverbinden, wenn der Adapter so lange keinen brauchbaren Messwert geliefert hat; ein einfaches NO DATA (z. B. Zündung aus) löst ihn nie aus. Dieselbe Zeit gilt für eingefrorene Werte. Nach einer verlorenen Verbindung versucht die App bis zu fünfmal, wobei jede Wartezeit die Basisverzögerung verdoppelt (die Einstellungen zeigen die Wartezeiten). „In Bewegung“ heißt: ab 5 km/h, bis die Geschwindigkeit unter 3 km/h fällt, damit GPS-Rauschen im Stand das Hauptmenü nicht umschaltet.
 

@@ -1,0 +1,40 @@
+name: "Crash report / Absturzbericht"
+description: "Report a crash with the text from Settings → Info & maintenance → Crash reports / Melde einen Absturz mit dem Text aus Einstellungen → Info & Wartung → Absturzberichte"
+title: "[Crash] "
+labels: ["crash"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please read first / Bitte zuerst lesen**
+
+        - **Issues are public.** Read the text before you paste it. It contains the app version, your Android version and phone model, the technical stack trace and the last app log lines (they can include your adapter's name) — no trips, tracks, positions, logbook entries or measured values. Remove anything else you do not want to publish.
+          **Issues sind öffentlich.** Lies den Text, bevor du ihn einfügst. Er enthält die App-Version, deine Android-Version und dein Telefonmodell, die technische Stapelspur und die letzten Zeilen des App-Logs (darin kann der Name deines Adapters stehen) — keine Fahrten, Tracks, Positionen, Logbucheinträge oder Messwerte. Entferne alles Weitere, was du nicht veröffentlichen möchtest.
+        - The text is on your clipboard when you come here from the app (button "Report in the issue form"); paste it into the field below.
+          Der Text liegt in der Zwischenablage, wenn du aus der App kommst (Knopf „Im Issue-Formular melden“); füge ihn in das Feld unten ein.
+        - A security problem does not belong here: please use the [private report](https://github.com/tomjanke/adv990de_obd2_dashboard/security/advisories/new). / Ein Sicherheitsproblem gehört nicht hierher: Bitte nutze die [private Meldung](https://github.com/tomjanke/adv990de_obd2_dashboard/security/advisories/new).
+        - This is a one-person project: I answer when I can. / Das ist ein Ein-Personen-Projekt: Ich antworte, sobald ich kann.
+  - type: textarea
+    id: report
+    attributes:
+      label: "Crash report / Absturzbericht"
+      description: "Paste the text of the report. / Füge den Text des Berichts ein."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "What were you doing? (optional) / Was hast du gerade getan? (freiwillig)"
+      description: "For example: connecting the adapter, opening the logbook, rotating the phone. / Zum Beispiel: Adapter verbinden, Logbuch öffnen, Telefon drehen."
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: "Before you send / Vor dem Absenden"
+      options:
+        - label: "I read the text above and agree that it is published. / Ich habe den Text oben gelesen und bin damit einverstanden, dass er veröffentlicht wird."
+          required: true
+        - label: "This is not a security problem. / Das ist kein Sicherheitsproblem."
+          required: true

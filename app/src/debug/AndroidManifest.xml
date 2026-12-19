@@ -15,5 +15,10 @@
             android:name=".HiltTestActivity"
             android:exported="false"
             tools:ignore="MissingClass" />
+        <!-- Nur Debug: loest einen Absturz aus, um die lokalen Absturzberichte am Geraet zu pruefen (adb shell am broadcast -n ...). Exportiert, damit adb ihn erreicht. -->
+        <receiver
+            android:name=".debug.DebugCrashReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver" />
     </application>
 </manifest>

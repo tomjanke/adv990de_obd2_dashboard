@@ -18,7 +18,7 @@ Detailed version in English · [Deutsche Fassung](README.de.md) · [Short versio
 - **Do not operate it while riding or driving.** Settings, logbook and history are meant for standstill; the dashboard is built to be read, not to be operated.
 - **The displays are not measuring instruments:** gear, fuel gauge and range, the "oil temperature" strip and the maintenance due-dates are estimates derived from other values (RPM, GPS distance, coolant, logbook). The speedometer, the reserve light and the manufacturer's service schedule take precedence.
 - **No warranty:** licensed under the Apache License 2.0 (see "License"), use at your own risk. The app is not affiliated with ELM Electronics, KTM or any other vehicle manufacturer; "ELM327" only names the adapter type here.
-- **Privacy:** drives, tracks (positions), logbook and settings stay on the device until you export or share them yourself. The network is used only for the optional outside temperature (rounded location sent to Open-Meteo) and for the **maps of the tracks** (the numbers of the tiles a track touches, sent to Protomaps; only after you switch it on, off by default); both are described under "Permissions"; without a Sentry key at build time the app sends no crash reports.
+- **Privacy:** drives, tracks (positions), logbook and settings stay on the device until you export or share them yourself. The network is used only for the optional outside temperature (rounded location sent to Open-Meteo) and for the **maps of the tracks** (the numbers of the tiles a track touches, sent to Protomaps; only after you switch it on, off by default); both are described under "Permissions"; the app sends no automatic crash reports (a crash is stored on the device as a text report that you can read and share yourself; Sentry exists only in a build with a key).
 
 ## Download
 
@@ -102,7 +102,7 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 - **Settings** in six categories (two columns on a wide screen, list and detail on a narrow one) with a search; the main menu has five items: Live, Drives, Vehicle, More, Exit.
 - **Languages:** English, German and Spanish, following the system language.
 - **Foreground service** keeps the connection while the app is in the background; the **ECU simulator** "OBD Sim" in the debug build lets you try everything without a vehicle.
-- **App logs** (kept 30 days, at most 1000 entries) can be viewed and exported. **Crash reports** exist only in a build with a Sentry key and can then be switched off.
+- **App logs** (kept 30 days, at most 1000 entries) can be viewed and exported. **Crash reports** are stored on the device as text after a crash (the last 5, 30 days) and can be viewed, copied, shared or deleted; nothing is sent unless you share it. Sentry exists only in a build with a key and can then be switched off.
 
 ---
 ## Hardware requirements
@@ -245,7 +245,7 @@ app/src/main/java/de/adv990de/obd2/
 ├── transfer/        # back up and restore: package format, parts
 ├── location/ weather/
 ├── di/              # Hilt modules
-└── crash/           # crash reporter (Sentry wrapper)
+└── crash/           # local crash reports and the crash reporter (Sentry wrapper)
 ```
 
 ---
@@ -342,7 +342,7 @@ Persisted with Jetpack DataStore, in six categories with a search:
 - **Alarms:** voltage, coolant and fault-code alarm with two selectable thresholds each
 - **Recording:** "Only save sessions with DTCs"
 - **Vehicle & Fuel:** range, tank capacity and reserve for the fuel gauge, maintenance intervals and the optional reminder
-- **Info & maintenance:** back up and restore, crash reports (only in a build with a Sentry key), app logs, app info and open-source licences
+- **Info & maintenance:** back up and restore, crash reports (the local ones; the switch for Sentry only in a build with a key), app logs, app info and open-source licences
 
 **The two connection times:** the watchdog (10, 20, 30, 60 or 120 s, default 20 s) forces a reconnect when the adapter has delivered no usable reading for that long; plain NO DATA (for example ignition off) never triggers it. The same time applies to frozen values. After a lost link the app tries up to five times, each wait doubling the base delay (the settings show the resulting waits). "Moving" means from 5 km/h until the speed falls below 3 km/h, so GPS noise at standstill does not switch the main menu.
 
