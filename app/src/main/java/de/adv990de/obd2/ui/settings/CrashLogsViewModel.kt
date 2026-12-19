@@ -40,7 +40,7 @@ class CrashLogsViewModel @Inject constructor(
     private val appLog: AppLogRepository,
     private val prefs: AppPreferences,
     private val notice: CrashNotice,
-    @ApplicationScope appScope: CoroutineScope,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
     /** Auf diesem Dispatcher liegt jeder Zugriff auf die Dateien; Naht fuer Tests (dort der Test-Dispatcher, damit die virtuelle Zeit nicht der echten davonlaeuft). */
@@ -90,9 +90,12 @@ class CrashLogsViewModel @Inject constructor(
         return withAppLogTail(stored, tail)
     }
 
-    /** Alle vorhandenen Berichte gelten als gesehen (die Seite wurde geoeffnet). */
+    /**
+     * Alle vorhandenen Berichte gelten als gesehen. Auf dem App-Scope, nicht im `viewModelScope`: die Seite ruft das beim Verlassen, und der Schreibvorgang soll
+     * nicht mit dem ViewModel abbrechen.
+     */
     fun markAllSeen() {
-        viewModelScope.launch {
+        appScope.launch {
             val newest = withContext(ioDispatcher) { runCatching { store.list().maxOfOrNull { it.atMillis } }.getOrNull() } ?: return@launch
             if (newest > prefs.crashLogLastSeenMs.first()) prefs.setCrashLogLastSeenMs(newest)
         }

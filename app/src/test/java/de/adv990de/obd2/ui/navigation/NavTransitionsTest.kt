@@ -14,7 +14,7 @@ import java.io.File
 class NavTransitionsTest {
 
     private val allScreens: List<Screen> = listOf(
-        Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo, Screen.AppLogs,
+        Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo, Screen.AppLogs, Screen.CrashReports,
         Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats, Screen.TrackDetail,
         Screen.TrackFollow, Screen.DataTransfer,
     )

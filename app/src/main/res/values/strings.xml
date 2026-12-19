@@ -1064,4 +1064,28 @@
     <string name="settings_summary_range">Range %1$d km</string>
     <string name="settings_summary_range_not_set">Range not set</string>
     <string name="settings_summary_version">Version %1$s</string>
+
+    <!-- Local crash reports (nothing is sent automatically) -->
+    <string name="settings_crash_logs">Crash reports</string>
+    <string name="settings_crash_logs_summary">Look at reports of crashes and share them if you want</string>
+    <string name="crash_logs_title">Crash reports</string>
+    <string name="crash_logs_empty">No crash reports.</string>
+    <string name="crash_logs_new">New</string>
+    <string name="crash_logs_open">Open report</string>
+    <string name="crash_logs_delete_one">Delete report</string>
+    <string name="crash_logs_delete_all">Delete all reports</string>
+    <string name="crash_logs_clear_title">Delete all crash reports?</string>
+    <string name="crash_logs_clear_message">All saved crash reports will be deleted. You can undo this right afterwards.</string>
+    <string name="crash_logs_deleted">Crash reports deleted</string>
+    <string name="crash_logs_share">Share</string>
+    <string name="crash_logs_copy">Copy</string>
+    <string name="crash_logs_copied">Copied to the clipboard.</string>
+    <string name="crash_logs_share_failed">No app available to share the text.</string>
+    <string name="crash_logs_issue">Report in the issue form</string>
+    <string name="crash_logs_issue_copied">Copied. Paste it into the form that opens.</string>
+    <string name="crash_logs_issue_failed">No browser available to open the form.</string>
+    <string name="crash_logs_missing">This report no longer exists.</string>
+    <string name="crash_logs_hint">Read the text before you pass it on. It contains the app version, your Android version and phone model, the technical stack trace and the last app log lines (which can include your adapter\'s name) — no trips, tracks, positions, logbook entries or measured values. Nothing is sent unless you share or copy it. An issue on GitHub is public.</string>
+    <string name="crash_logs_notice">The app closed unexpectedly.</string>
+    <string name="crash_logs_notice_action">View report</string>
 </resources>

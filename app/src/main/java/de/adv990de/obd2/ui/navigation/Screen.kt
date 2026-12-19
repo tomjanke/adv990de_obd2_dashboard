@@ -14,6 +14,7 @@ sealed class Screen(val route: String) {
     object Settings : Screen("settings")
     object AppInfo : Screen("app_info")
     object AppLogs : Screen("app_logs")
+    object CrashReports : Screen("crash_reports")
     object GearSettings : Screen("gear_settings")
     object Licenses : Screen("licenses")
 

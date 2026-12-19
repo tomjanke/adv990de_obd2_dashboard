@@ -385,6 +385,14 @@ internal fun infoRows(navController: NavController, crashVm: CrashReportingSetti
         )
         AppHorizontalDivider()
     })
+    add(SettingsRow("info.crash_logs") {
+        SettingsLinkRow(
+            title = stringResource(R.string.settings_crash_logs),
+            summary = stringResource(R.string.settings_crash_logs_summary),
+            onClick = { navController.openSubPage(Screen.CrashReports.route) },
+        )
+        AppHorizontalDivider()
+    })
     add(SettingsRow("info.app_info") {
         SettingsLinkRow(
             title = stringResource(R.string.settings_app_info),

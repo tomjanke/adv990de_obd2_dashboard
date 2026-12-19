@@ -1116,4 +1116,28 @@
     <string name="settings_summary_range">Autonomía %1$d km</string>
     <string name="settings_summary_range_not_set">Autonomía sin definir</string>
     <string name="settings_summary_version">Versión %1$s</string>
+
+    <!-- Informes de fallos locales (no se envía nada automáticamente) -->
+    <string name="settings_crash_logs">Informes de fallos</string>
+    <string name="settings_crash_logs_summary">Ver informes de fallos y compartirlos si quieres</string>
+    <string name="crash_logs_title">Informes de fallos</string>
+    <string name="crash_logs_empty">No hay informes de fallos.</string>
+    <string name="crash_logs_new">Nuevo</string>
+    <string name="crash_logs_open">Abrir informe</string>
+    <string name="crash_logs_delete_one">Eliminar informe</string>
+    <string name="crash_logs_delete_all">Eliminar todos los informes</string>
+    <string name="crash_logs_clear_title">¿Eliminar todos los informes de fallos?</string>
+    <string name="crash_logs_clear_message">Se eliminarán todos los informes de fallos guardados. Puedes deshacerlo justo después.</string>
+    <string name="crash_logs_deleted">Informes de fallos eliminados</string>
+    <string name="crash_logs_share">Compartir</string>
+    <string name="crash_logs_copy">Copiar</string>
+    <string name="crash_logs_copied">Copiado al portapapeles.</string>
+    <string name="crash_logs_share_failed">No hay ninguna app para compartir el texto.</string>
+    <string name="crash_logs_issue">Informar en el formulario de issues</string>
+    <string name="crash_logs_issue_copied">Copiado. Pégalo en el formulario que se abre.</string>
+    <string name="crash_logs_issue_failed">No hay ningún navegador para abrir el formulario.</string>
+    <string name="crash_logs_missing">Este informe ya no existe.</string>
+    <string name="crash_logs_hint">Lee el texto antes de pasarlo a otra persona. Contiene la versión de la app, tu versión de Android y el modelo del teléfono, la traza técnica y las últimas líneas del registro de la app (que pueden incluir el nombre de tu adaptador) — sin viajes, rutas, posiciones, entradas de la bitácora ni valores medidos. No se envía nada si no lo compartes o lo copias. Un issue en GitHub es público.</string>
+    <string name="crash_logs_notice">La app se cerró inesperadamente.</string>
+    <string name="crash_logs_notice_action">Ver informe</string>
 </resources>

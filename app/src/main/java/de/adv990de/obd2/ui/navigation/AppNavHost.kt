@@ -3,18 +3,31 @@ package de.adv990de.obd2.ui.navigation
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import de.adv990de.obd2.R
 import de.adv990de.obd2.ui.components.BottomNav
 import de.adv990de.obd2.ui.dashboard.DashboardScreen
 import de.adv990de.obd2.ui.freezeframe.FreezeFrameScreen
 import de.adv990de.obd2.ui.trips.TripsAndFaultsScreen
 import de.adv990de.obd2.ui.settings.AppLogsScreen
+import de.adv990de.obd2.ui.settings.CrashLogsScreen
+import de.adv990de.obd2.ui.settings.CrashLogsViewModel
 import de.adv990de.obd2.ui.settings.GearSettingsScreen
 import de.adv990de.obd2.ui.settings.MaintenanceIntervalsScreen
 import de.adv990de.obd2.ui.transfer.DataTransferScreen
@@ -40,8 +53,22 @@ fun AppNavHost(navController: NavHostController) {
     // system insets to innerPadding; each screen's own Scaffold handles those via
     // its default contentWindowInsets. Only the BottomNav height (which includes the
     // system bottom inset via NavigationBarDefaults.windowInsets) is applied here.
+    // Der Hinweis nach einem Absturz: einmal je Prozess, eine Snackbar ohne Unterbrechung (kein Dialog am Lenker); die Aktion oeffnet die Seite der Berichte.
+    val crashVm: CrashLogsViewModel = hiltViewModel()
+    val unseenCrashReports by crashVm.unseenCount.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val noticeMessage = stringResource(R.string.crash_logs_notice)
+    val noticeAction = stringResource(R.string.crash_logs_notice_action)
+    LaunchedEffect(unseenCrashReports) {
+        if (unseenCrashReports > 0 && crashVm.consumeNotice()) {
+            val result = snackbarHostState.showSnackbar(noticeMessage, noticeAction, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) navController.openSubPage(Screen.CrashReports.route)
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = { BottomNav(navController) }
     ) { innerPadding ->
         NavHost(
@@ -60,6 +87,7 @@ fun AppNavHost(navController: NavHostController) {
             composable(Screen.TripsAndFaults.route) { TripsAndFaultsScreen(navController) }
             composable(Screen.Settings.route) { SettingsScreen(navController) }
             composable(Screen.AppLogs.route) { AppLogsScreen(navController) }
+            composable(Screen.CrashReports.route) { CrashLogsScreen(navController) }
             composable(Screen.GearSettings.route) { GearSettingsScreen(navController) }
             composable(Screen.AppInfo.route) { AppInfoScreen(navController) }
             composable(Screen.Licenses.route) { LicensesScreen(navController) }

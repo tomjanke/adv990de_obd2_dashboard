@@ -67,6 +67,7 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
     SettingsIndexEntry(SettingsCategory.Info, "info.crash_reports", R.string.settings_crash_reports_title, R.string.settings_crash_reports_summary, requiresCrashReporting = true),
     SettingsIndexEntry(SettingsCategory.Info, "info.data_transfer", R.string.settings_data_transfer, R.string.settings_data_transfer_summary),
     SettingsIndexEntry(SettingsCategory.Info, "info.app_logs", R.string.settings_app_logs, R.string.settings_app_logs_summary),
+    SettingsIndexEntry(SettingsCategory.Info, "info.crash_logs", R.string.settings_crash_logs, R.string.settings_crash_logs_summary),
     SettingsIndexEntry(SettingsCategory.Info, "info.app_info", R.string.settings_app_info, R.string.settings_app_info_summary),
 )
 

@@ -1064,4 +1064,28 @@
     <string name="settings_summary_range">Reichweite %1$d km</string>
     <string name="settings_summary_range_not_set">Reichweite nicht festgelegt</string>
     <string name="settings_summary_version">Version %1$s</string>
+
+    <!-- Lokale Absturzberichte (nichts wird automatisch gesendet) -->
+    <string name="settings_crash_logs">Absturzberichte</string>
+    <string name="settings_crash_logs_summary">Berichte über Abstürze ansehen und bei Bedarf teilen</string>
+    <string name="crash_logs_title">Absturzberichte</string>
+    <string name="crash_logs_empty">Keine Absturzberichte.</string>
+    <string name="crash_logs_new">Neu</string>
+    <string name="crash_logs_open">Bericht öffnen</string>
+    <string name="crash_logs_delete_one">Bericht löschen</string>
+    <string name="crash_logs_delete_all">Alle Berichte löschen</string>
+    <string name="crash_logs_clear_title">Alle Absturzberichte löschen?</string>
+    <string name="crash_logs_clear_message">Alle gespeicherten Absturzberichte werden gelöscht. Du kannst das gleich danach rückgängig machen.</string>
+    <string name="crash_logs_deleted">Absturzberichte gelöscht</string>
+    <string name="crash_logs_share">Teilen</string>
+    <string name="crash_logs_copy">Kopieren</string>
+    <string name="crash_logs_copied">In die Zwischenablage kopiert.</string>
+    <string name="crash_logs_share_failed">Keine App zum Teilen des Textes vorhanden.</string>
+    <string name="crash_logs_issue">Im Issue-Formular melden</string>
+    <string name="crash_logs_issue_copied">Kopiert. Füge den Text in das Formular ein, das sich öffnet.</string>
+    <string name="crash_logs_issue_failed">Kein Browser zum Öffnen des Formulars vorhanden.</string>
+    <string name="crash_logs_missing">Diesen Bericht gibt es nicht mehr.</string>
+    <string name="crash_logs_hint">Lies den Text, bevor du ihn weitergibst. Er enthält die App-Version, deine Android-Version und dein Telefonmodell, die technische Stapelspur und die letzten Zeilen des App-Logs (darin kann der Name deines Adapters stehen) — keine Fahrten, Tracks, Positionen, Logbucheinträge oder Messwerte. Es wird nichts gesendet, solange du ihn nicht teilst oder kopierst. Ein Issue auf GitHub ist öffentlich.</string>
+    <string name="crash_logs_notice">Die App wurde unerwartet beendet.</string>
+    <string name="crash_logs_notice_action">Bericht ansehen</string>
 </resources>

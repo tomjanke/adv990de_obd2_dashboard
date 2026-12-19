@@ -4,6 +4,9 @@ import android.Manifest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,7 +36,12 @@ import de.adv990de.obd2.ui.logbook.LOG_STATS_TYPE_ARG
 import de.adv990de.obd2.ui.logbook.LOGBOOK_STATS_LIST_TEST_TAG
 import de.adv990de.obd2.ui.licenses.LICENSES_LIST_TEST_TAG
 import de.adv990de.obd2.ui.settings.MAINTENANCE_LIST_TEST_TAG
+import de.adv990de.obd2.ui.settings.CRASH_LOGS_EMPTY_TEST_TAG
 import de.adv990de.obd2.ui.settings.SETTINGS_HOST_TEST_TAG
+import de.adv990de.obd2.crash.CrashLogHeader
+import de.adv990de.obd2.crash.CrashLogStore
+import de.adv990de.obd2.crash.formatCrashLog
+import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.ui.transfer.TRANSFER_MODE_ARG
 import de.adv990de.obd2.ui.transfer.TRANSFER_PART_ARG
 import de.adv990de.obd2.ui.transfer.TRANSFER_PICK_ARG
@@ -80,9 +88,23 @@ class AppNavHostDeviceTest {
 
     @Inject lateinit var logbook: VehicleLogRepository
 
+    @Inject lateinit var crashStore: CrashLogStore
+
+    @Inject lateinit var appPreferences: AppPreferences
+
     private lateinit var navController: NavHostController
 
-    @Before fun setup() { hiltRule.inject() }
+    @Before fun setup() {
+        hiltRule.inject()
+        crashStore.deleteAll()
+    }
+
+    @org.junit.After fun cleanCrashReports() = crashStore.deleteAll()
+
+    private fun seedCrashReport(atMillis: Long = System.currentTimeMillis()) {
+        val header = CrashLogHeader("1.60.0", 37, "Test Phone", atMillis, 5, "main")
+        crashStore.write(formatCrashLog(header, IllegalStateException("boom")), atMillis)
+    }
 
     private fun showHost() {
         composeRule.setContent {
@@ -104,6 +126,7 @@ class AppNavHostDeviceTest {
         Screen.Settings -> Screen.Settings.route
         Screen.AppInfo -> Screen.AppInfo.route
         Screen.AppLogs -> Screen.AppLogs.route
+        Screen.CrashReports -> Screen.CrashReports.route
         Screen.GearSettings -> Screen.GearSettings.route
         Screen.Licenses -> Screen.Licenses.route
         Screen.MaintenanceIntervals -> Screen.MaintenanceIntervals.route
@@ -125,6 +148,11 @@ class AppNavHostDeviceTest {
             Screen.Settings -> composeRule.onNodeWithTag(SETTINGS_HOST_TEST_TAG).assertIsDisplayed() // either layout: the category list or the two panes
             Screen.AppInfo -> composeRule.onNodeWithText(string(R.string.app_info_title)).assertIsDisplayed()
             Screen.AppLogs -> composeRule.onNodeWithText(string(R.string.app_logs_title)).assertIsDisplayed()
+            // Der Speicher ist leer (der Test raeumt ihn): der Leerzustand erscheint, sobald die Liste gelesen ist (auf einem anderen Thread).
+            Screen.CrashReports -> {
+                composeRule.waitUntilExactlyOneExists(hasTestTag(CRASH_LOGS_EMPTY_TEST_TAG), 5_000)
+                composeRule.onNodeWithTag(CRASH_LOGS_EMPTY_TEST_TAG).assertIsDisplayed()
+            }
             Screen.GearSettings -> composeRule.onNodeWithText(string(R.string.gear_settings_title)).assertIsDisplayed()
             Screen.Licenses -> composeRule.onNodeWithTag(LICENSES_LIST_TEST_TAG).assertIsDisplayed()
             Screen.MaintenanceIntervals -> composeRule.onNodeWithTag(MAINTENANCE_LIST_TEST_TAG).assertIsDisplayed()
@@ -138,7 +166,7 @@ class AppNavHostDeviceTest {
 
     private val allScreens = listOf(
         Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo,
-        Screen.AppLogs, Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats,
+        Screen.AppLogs, Screen.CrashReports, Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats,
         Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
     )
 
@@ -289,5 +317,29 @@ class AppNavHostDeviceTest {
         assertEquals("export", arguments?.getString(TRANSFER_MODE_ARG))
         assertEquals("", arguments?.getString(TRANSFER_PART_ARG))
         assertShows(Screen.DataTransfer)
+    }
+
+    @Test
+    fun aNewCrashReportShowsTheNoticeAndItsActionOpensThePage() {
+        seedCrashReport()
+        showHost()
+
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.crash_logs_notice)), 5_000)
+        composeRule.onNodeWithText(string(R.string.crash_logs_notice_action)).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(Screen.CrashReports.route, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun anAlreadySeenCrashReportShowsNoNotice() {
+        val at = System.currentTimeMillis()
+        seedCrashReport(at)
+        kotlinx.coroutines.runBlocking { appPreferences.setCrashLogLastSeenMs(at) }
+        showHost()
+
+        Thread.sleep(1_500) // the list is read on another thread; give a wrong notice the time to appear
+        composeRule.waitForIdle()
+        assertEquals(0, composeRule.onAllNodes(hasText(string(R.string.crash_logs_notice))).fetchSemanticsNodes().size)
     }
 }
