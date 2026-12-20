@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -133,8 +135,29 @@ class ObdRepository @Inject constructor(
     private val _isMoving = MutableStateFlow(false)
     val isMovingFlow: StateFlow<Boolean> = _isMoving.asStateFlow()
 
+    /**
+     * Ob die jetzt stehende Verbindung die Demo ist: verbunden **und** die letzte Verbindung war [BtType.DEMO]. Die EINE Quelle der Wahrheit —
+     * wer aufzeichnet, einen Dienst startet oder meldet, fragt hier. Ein gemerktes Demo-Geraet ohne Verbindung ist keine Demo.
+     */
+    val isDemo: Boolean get() = _isConnected.value && _lastConnectedDevice.value?.type == BtType.DEMO
+
+    /** [isDemo] als Fluss (ohne Wiederholungen). Siehe die Reihenfolge der Zuweisungen in [connectLocked]. */
+    val isDemoFlow: Flow<Boolean> = combine(_isConnected, _lastConnectedDevice) { connected, device ->
+        connected && device?.type == BtType.DEMO
+    }.distinctUntilChanged()
+
+    private val _reconnecting = MutableStateFlow(false)
+
+    /** Ob gerade eine Wiederverbindung laeuft; setzt der Koordinator ([setReconnecting]). */
+    val reconnecting: StateFlow<Boolean> = _reconnecting.asStateFlow()
+
+    fun setReconnecting(active: Boolean) {
+        _reconnecting.value = active
+    }
+
     fun setMoving(moving: Boolean) {
-        if (_lastConnectedDevice.value?.type == BtType.SIMULATOR) return
+        val type = _lastConnectedDevice.value?.type
+        if (type == BtType.SIMULATOR || type == BtType.DEMO) return
         _isMoving.value = moving
     }
 
@@ -164,6 +187,8 @@ class ObdRepository @Inject constructor(
         // "Trennen"/"Beenden" hinter ihm warten (B6).
         connecting?.close()
         disconnect()
+        // Die Demo endet mit dem Wunsch des Nutzers fuer immer: kein Reconnect darf sie wieder aufbauen. Ein echter Adapter bleibt gemerkt.
+        if (_lastConnectedDevice.value?.type == BtType.DEMO) _lastConnectedDevice.value = null
     }
 
     suspend fun disconnect() = connectMutex.withLock { resetLocked() }
@@ -245,6 +270,7 @@ class ObdRepository @Inject constructor(
         if (_isConnected.value) return@withLock
         val dev = _lastConnectedDevice.value
             ?: throw IllegalStateException("No previous device to reconnect to")
+        if (dev.type == BtType.DEMO) return@withLock   // die Demo verbindet sich nie von selbst wieder
         connectLocked(dev)
     }
 
@@ -288,8 +314,10 @@ class ObdRepository @Inject constructor(
             connection = conn
             elm = controller
             adapterInit = init
-            _isConnected.value = true
+            // REIHENFOLGE ist Vertrag: das Geraet VOR "verbunden". Wer auf das erste `true` von isConnectedFlow reagiert, fragt isDemo
+            // und muss die Demo schon erkennen; umgekehrt gaelte die Demo kurz als echte Verbindung (Fahrt, Dienst, Benachrichtigung).
             _lastConnectedDevice.value = device
+            _isConnected.value = true
         } catch (e: Exception) {
             conn.close()   // prevent leak if connect() or initialize() throws
             throw e

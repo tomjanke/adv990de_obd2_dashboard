@@ -119,7 +119,7 @@ class AppPreferences @Inject constructor(
     }
 
     suspend fun persistDevice(device: ScannedDevice) {
-        if (device.device == null) return   // simulator – nothing to persist
+        if (device.device == null) return   // simulator and demo – nothing to persist
         dataStore.edit { prefs ->
             prefs[KEY_DEVICE_ADDRESS] = device.address
             prefs[KEY_DEVICE_NAME]    = device.name
@@ -133,7 +133,7 @@ class AppPreferences @Inject constructor(
         val type    = prefs[KEY_DEVICE_TYPE]
             ?.let { try { BtType.valueOf(it) } catch (_: IllegalArgumentException) { null } }
             ?: return@map null
-        if (type == BtType.SIMULATOR) return@map null   // never persisted; guard against stale data
+        if (type == BtType.SIMULATOR || type == BtType.DEMO) return@map null   // never persisted; guard against stale data
         val btDevice = try {
             bluetoothAdapter.getRemoteDevice(address)
         } catch (_: Exception) { return@map null }

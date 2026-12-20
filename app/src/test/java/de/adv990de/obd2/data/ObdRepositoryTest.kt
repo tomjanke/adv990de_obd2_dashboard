@@ -240,7 +240,7 @@ class ObdRepositoryTest {
 
     @Test
     fun `reconnect after a lost link closes the dead connection before opening a new one`() = runTest {
-        val device = mockk<ScannedDevice>()
+        val device = classicDevice()
         // Separate mocks so verifyOrder unambiguously checks conn1.close() before the
         // second factory.create() call — using a single mock would make the ordering
         // assertion pass even if close() ran after the second create().
@@ -499,6 +499,9 @@ class ObdRepositoryTest {
         return Triple(factory, conn1, conn2)
     }
 
+    // disconnectByUser() und reconnect() fragen den Typ des letzten Geraets (Demo-Entscheidung); eine strenge Attrappe muss ihn nennen.
+    private fun classicDevice(): ScannedDevice = mockk { every { type } returns BtType.CLASSIC }
+
     private fun stubElm(conn: ObdConnection): ElmController = mockk<ElmController>().also { elm ->
         coEvery { conn.connect() } returns elm
         coEvery { elm.initialize() } returns InitResult("OK", 0)
@@ -578,7 +581,7 @@ class ObdRepositoryTest {
 
     @Test
     fun `disconnectByUser disconnects and counts`() = runTest {
-        val device = mockk<ScannedDevice>()
+        val device = classicDevice()
         val (factory, conn1, _) = twoConnections()
         coEvery { factory.create(device) } returns conn1
         stubElm(conn1)
@@ -611,7 +614,7 @@ class ObdRepositoryTest {
     fun `the count is raised before the disconnect waits for the lock`() = runTest {
         // A reconnect attempt holds the lock (connect in progress). The user's disconnect must be VISIBLE at once,
         // not only after the attempt is over — that is what lets the loop notice it.
-        val device = mockk<ScannedDevice>()
+        val device = classicDevice()
         val (factory, conn1, _) = twoConnections()
         coEvery { factory.create(device) } returns conn1
         val release = CompletableDeferred<Unit>()

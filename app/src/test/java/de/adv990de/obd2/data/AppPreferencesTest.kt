@@ -190,6 +190,27 @@ class AppPreferencesTest {
         assertNull(prefs.lastDevice.first())
     }
 
+    @Test
+    fun `persistDevice with a DEMO device does not persist anything`() = runTest {
+        val (prefs, dataStore) = makePreferencesWithDataStore()
+        prefs.persistDevice(ScannedDevice.demo("Demo"))
+
+        assertNull(prefs.lastDevice.first())
+        assertNull(dataStore.data.first()[stringPreferencesKey("device_type")])
+    }
+
+    @Test
+    fun `a device type DEMO stored by hand is read as unknown - the demo never reconnects by itself`() = runTest {
+        val (prefs, dataStore) = makePreferencesWithDataStore()
+        dataStore.edit { p ->
+            p[stringPreferencesKey("device_address")] = "AA:BB:CC:DD:EE:FF"
+            p[stringPreferencesKey("device_name")]    = "Demo"
+            p[stringPreferencesKey("device_type")]    = "DEMO"
+        }
+
+        assertNull(prefs.lastDevice.first())
+    }
+
     // ── logOnlyDtcSessions ────────────────────────────────────────────────────
 
     @Test

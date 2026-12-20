@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothDevice
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ScannedDeviceTest {
@@ -23,5 +24,15 @@ class ScannedDeviceTest {
         val scannedDevice = ScannedDevice(device = null, type = BtType.SIMULATOR, name = "OBD Sim")
 
         assertEquals("SIMULATOR", scannedDevice.address)
+    }
+
+    @Test
+    fun `demo device has the address DEMO, the type DEMO and no BluetoothDevice`() {
+        val demo = ScannedDevice.demo("Demo")
+
+        assertEquals("DEMO", demo.address)
+        assertEquals(BtType.DEMO, demo.type)
+        assertNull(demo.device)
+        assertEquals("Demo", demo.name)
     }
 }

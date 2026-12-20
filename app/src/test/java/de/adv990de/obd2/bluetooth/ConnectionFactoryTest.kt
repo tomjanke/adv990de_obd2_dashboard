@@ -27,6 +27,12 @@ class ConnectionFactoryTest {
     }
 
     @Test
+    fun `create returns SimulatorObdConnection for DEMO type`() {
+        val connection = factory.create(ScannedDevice.demo("Demo"))
+        assertTrue("Expected SimulatorObdConnection", connection is SimulatorObdConnection)
+    }
+
+    @Test
     fun `create throws for CLASSIC device with null BluetoothDevice`() {
         val device = ScannedDevice(device = null, type = BtType.CLASSIC, name = "Bad")
         val ex = runCatching { factory.create(device) }.exceptionOrNull()
@@ -46,9 +52,9 @@ class ConnectionFactoryTest {
     }
 
     @Test
-    fun `there are exactly two connection types - BLE is gone`() {
+    fun `there are exactly three connection types - BLE is gone`() {
         // Die Geraeteliste hat nie BLE-Adapter angeboten; der tote Pfad wurde in 1.24.9 entfernt. Ein neuer Typ
         // muss hier bewusst eingetragen werden.
-        assertEquals(listOf("CLASSIC", "SIMULATOR"), BtType.values().map { it.name })
+        assertEquals(listOf("CLASSIC", "SIMULATOR", "DEMO"), BtType.values().map { it.name })
     }
 }
