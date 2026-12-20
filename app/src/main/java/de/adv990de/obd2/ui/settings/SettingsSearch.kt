@@ -32,6 +32,7 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
     // Connection
     SettingsIndexEntry(SettingsCategory.Connection, "connection.demo", R.string.demo_device_name, R.string.demo_row_summary),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.paired_devices_title", R.string.settings_paired_devices),
+    SettingsIndexEntry(SettingsCategory.Connection, "connection.pairing_help", R.string.pairing_title, R.string.pairing_row_summary),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.show_all_devices", R.string.settings_show_all_bt_devices, R.string.settings_show_all_bt_devices_desc),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.watchdog_timeout", R.string.settings_obd_watchdog_timeout, R.string.settings_obd_watchdog_timeout_desc),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.reconnect_base_delay", R.string.settings_reconnect_base_delay, R.string.settings_reconnect_base_delay_desc),

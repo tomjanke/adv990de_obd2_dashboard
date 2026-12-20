@@ -37,6 +37,7 @@ import de.adv990de.obd2.ui.transfer.TRANSFER_PICK_ARG
 import de.adv990de.obd2.ui.settings.SettingsScreen
 import de.adv990de.obd2.ui.appinfo.AppInfoScreen
 import de.adv990de.obd2.ui.licenses.LicensesScreen
+import de.adv990de.obd2.ui.pairing.PairingHelpScreen
 import de.adv990de.obd2.ui.logbook.LOG_ENTRY_ID_ARG
 import de.adv990de.obd2.ui.logbook.LOG_STATS_TYPE_ARG
 import de.adv990de.obd2.ui.logbook.LogEntryScreen
@@ -92,6 +93,7 @@ fun AppNavHost(navController: NavHostController) {
             composable(Screen.AppInfo.route) { AppInfoScreen(navController) }
             composable(Screen.Licenses.route) { LicensesScreen(navController) }
             composable(Screen.MaintenanceIntervals.route) { MaintenanceIntervalsScreen(navController) }
+            composable(Screen.PairingHelp.route) { PairingHelpScreen(navController) }
             // Die Eintragsseite des Logbuchs; die Id ist optional (0 = neuer Eintrag).
             composable(
                 Screen.LogEntry.route,

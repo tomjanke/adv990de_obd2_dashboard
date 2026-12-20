@@ -91,6 +91,7 @@ class ParentTabTest {
             Screen.CrashReports.route,
             Screen.GearSettings.route,
             Screen.Licenses.route,
+            Screen.PairingHelp.route,
         )) {
             assertEquals("route $route", Screen.Settings, parentTab(route))
         }
@@ -117,7 +118,7 @@ class ParentTabTest {
         Screen.Vehicle, Screen.FreezeFrame, Screen.LogEntry, Screen.LogbookStats -> Screen.Vehicle
         Screen.TripsAndFaults, Screen.TrackDetail, Screen.TrackFollow -> Screen.TripsAndFaults
         Screen.Settings, Screen.AppInfo, Screen.AppLogs, Screen.CrashReports,
-        Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.DataTransfer -> Screen.Settings
+        Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.PairingHelp, Screen.DataTransfer -> Screen.Settings
     }
 
     @Test
@@ -125,7 +126,7 @@ class ParentTabTest {
         val all = listOf(
             Screen.Dashboard, Screen.Vehicle, Screen.TripsAndFaults, Screen.FreezeFrame,
             Screen.Settings, Screen.AppInfo, Screen.AppLogs, Screen.CrashReports, Screen.GearSettings,
-            Screen.Licenses, Screen.LogEntry, Screen.LogbookStats, Screen.MaintenanceIntervals, Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
+            Screen.Licenses, Screen.LogEntry, Screen.LogbookStats, Screen.MaintenanceIntervals, Screen.PairingHelp, Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
         )
         for (screen in all) assertEquals("route ${screen.route}", expectedParent(screen), parentTab(screen.route))
     }

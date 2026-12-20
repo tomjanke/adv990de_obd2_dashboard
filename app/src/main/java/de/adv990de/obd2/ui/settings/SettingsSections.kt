@@ -3,10 +3,12 @@ package de.adv990de.obd2.ui.settings
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -44,6 +46,7 @@ internal fun connectionRows(
     onGrantBluetooth: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onConnect: (ScannedDevice) -> Unit,
+    onOpenPairingHelp: () -> Unit,
 ): List<SettingsRow> = buildList {
     // Die Demo steht ueber der Liste der gekoppelten Geraete und gehoert nicht in den Scanner: sie braucht keine Bluetooth-Berechtigung. Der Fehler "Berechtigung fehlt" erscheint daneben.
     add(SettingsRow("connection.demo") {
@@ -102,8 +105,20 @@ internal fun connectionRows(
                 stringResource(R.string.settings_no_paired_devices),
                 modifier = Modifier.padding(vertical = 8.dp)
             )
+            // Wer noch nichts gekoppelt hat, braucht den Weg dorthin: die Koppelhilfe (56 dp, handschuhtauglich).
+            TextButton(onClick = onOpenPairingHelp, modifier = Modifier.heightIn(min = 56.dp).testTag(PAIRING_HELP_NO_DEVICES_LINK_TEST_TAG)) {
+                Text(stringResource(R.string.pairing_open_from_list))
+            }
         })
     }
+    add(SettingsRow("connection.pairing_help") {
+        SettingsLinkRow(
+            title = stringResource(R.string.pairing_title),
+            summary = stringResource(R.string.pairing_row_summary),
+            onClick = onOpenPairingHelp,
+        )
+        AppHorizontalDivider()
+    })
     add(SettingsRow("connection.devices_divider") { AppHorizontalDivider() })
     add(SettingsRow("connection.watchdog_timeout") {
         ChoiceSetting(

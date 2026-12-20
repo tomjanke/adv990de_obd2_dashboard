@@ -27,6 +27,7 @@ class BottomNavActionTest {
             Screen.AppLogs.route,
             Screen.GearSettings.route,
             Screen.Licenses.route,
+            Screen.PairingHelp.route,
         )) {
             assertEquals("from $route", BottomNavAction.PopToTabRoot, bottomNavAction(route, Screen.Settings))
         }

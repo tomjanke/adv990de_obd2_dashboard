@@ -31,6 +31,7 @@ import de.adv990de.obd2.logbook.LogEntry
 import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.ui.dashboard.OIL_BAR_STRIP_TEST_TAG
 import de.adv990de.obd2.ui.logbook.LOGBOOK_SAVE_TEST_TAG
+import de.adv990de.obd2.ui.pairing.PAIRING_HELP_TEST_TAG
 import de.adv990de.obd2.ui.logbook.LOG_ENTRY_ID_ARG
 import de.adv990de.obd2.ui.logbook.LOG_STATS_TYPE_ARG
 import de.adv990de.obd2.ui.logbook.LOGBOOK_STATS_LIST_TEST_TAG
@@ -130,6 +131,7 @@ class AppNavHostDeviceTest {
         Screen.GearSettings -> Screen.GearSettings.route
         Screen.Licenses -> Screen.Licenses.route
         Screen.MaintenanceIntervals -> Screen.MaintenanceIntervals.route
+        Screen.PairingHelp -> Screen.PairingHelp.route
         Screen.LogEntry -> Screen.LogEntry.routeFor(0)
         Screen.LogbookStats -> Screen.LogbookStats.routeFor(LogType.FUEL)
         Screen.DataTransfer -> Screen.DataTransfer.routeFor()
@@ -156,6 +158,7 @@ class AppNavHostDeviceTest {
             Screen.GearSettings -> composeRule.onNodeWithText(string(R.string.gear_settings_title)).assertIsDisplayed()
             Screen.Licenses -> composeRule.onNodeWithTag(LICENSES_LIST_TEST_TAG).assertIsDisplayed()
             Screen.MaintenanceIntervals -> composeRule.onNodeWithTag(MAINTENANCE_LIST_TEST_TAG).assertIsDisplayed()
+            Screen.PairingHelp -> composeRule.onNodeWithTag(PAIRING_HELP_TEST_TAG).assertIsDisplayed()
             // Der Knopf steht am Ende des scrollbaren Formulars: im Querformat (448 dp hoch) liegt er unter dem Rand — erst hinscrollen, dann pruefen.
             Screen.LogEntry -> composeRule.onNodeWithTag(LOGBOOK_SAVE_TEST_TAG).performScrollTo().assertIsDisplayed()
             Screen.LogbookStats -> composeRule.onNodeWithTag(LOGBOOK_STATS_LIST_TEST_TAG).assertIsDisplayed()
@@ -167,7 +170,7 @@ class AppNavHostDeviceTest {
     private val allScreens = listOf(
         Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo,
         Screen.AppLogs, Screen.CrashReports, Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats,
-        Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
+        Screen.PairingHelp, Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
     )
 
     private fun navigateTo(route: String) {

@@ -17,7 +17,7 @@ class ConnectionRowsPermissionTest {
 
     private fun ids(granted: Boolean, state: SettingsUiState = SettingsUiState()) = connectionRows(
         state, vm = mockk(), showAllBtDevices = false, watchdogTimeoutSeconds = 20, reconnectBaseDelaySeconds = 3,
-        bluetoothPermission = BluetoothPermissionState { granted }, onGrantBluetooth = {}, onOpenAppSettings = {}, onConnect = {},
+        bluetoothPermission = BluetoothPermissionState { granted }, onGrantBluetooth = {}, onOpenAppSettings = {}, onConnect = {}, onOpenPairingHelp = {},
     ).map { it.id }
 
     @Test
@@ -35,6 +35,12 @@ class ConnectionRowsPermissionTest {
 
         assertFalse("connection.bluetooth_permission_hint" in ids)
         assertTrue("connection.no_devices" in ids)
+    }
+
+    @Test
+    fun `the pairing help is reachable from the category with and without the permission`() {
+        assertTrue("connection.pairing_help" in ids(granted = false))
+        assertTrue("connection.pairing_help" in ids(granted = true))
     }
 
     @Test

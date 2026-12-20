@@ -10,6 +10,9 @@ import androidx.compose.runtime.setValue
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.location.LocationPermissions
 
+/** Test-only selector: der Weg zur Koppelhilfe in der Zeile "Keine gekoppelten Geraete". */
+internal const val PAIRING_HELP_NO_DEVICES_LINK_TEST_TAG = "settings_pairing_help_no_devices_link"
+
 /** Test-only selector for the GPS-speed [Switch] — its [ListItem] siblings have no other stable
  *  anchor to distinguish it from the other switches on this screen. Purely a semantics marker,
  *  no effect on production behavior. */

@@ -1100,4 +1100,26 @@
     <string name="crash_logs_hint">Lies den Text, bevor du ihn weitergibst. Er enthält die App-Version, deine Android-Version und dein Telefonmodell, die technische Stapelspur (eine Fehlermeldung kann fremden Text wie Dateipfade oder Gerätenamen enthalten) und die Zeilen des App-Logs aus den letzten zehn Minuten vor dem Absturz. In diesen technischen Zeilen können der Name deines Adapters, Alarmwerte, Fehlercodes und die Namen von Dateien stehen, die du importiert hast. Fahrten, Tracks, Positionen oder Logbucheinträge werden nicht angehängt. Es wird nichts gesendet, solange du ihn nicht teilst oder kopierst. Ein Issue auf GitHub ist öffentlich.</string>
     <string name="crash_logs_notice">Die App wurde unerwartet beendet.</string>
     <string name="crash_logs_notice_action">Bericht ansehen</string>
+    <string name="pairing_title">Koppelhilfe</string>
+    <string name="pairing_row_summary">Fünf Schritte, um deinen OBD2-Adapter zu verbinden</string>
+    <string name="pairing_open_from_list">Koppelhilfe öffnen</string>
+    <string name="pairing_intro">Einen OBD2-Adapter koppelst du einmal in Android; danach wählst du ihn in dieser App aus. Das sind die Schritte.</string>
+    <string name="pairing_step_number_desc">Schritt %1$d</string>
+    <string name="pairing_step_1_title">Adapter einstecken</string>
+    <string name="pairing_step_1_body">Stecke den Adapter in die Diagnosebuchse des Motorrads und schalte die Zündung ein. Die meisten Adapter zeigen mit einer Leuchte, dass sie Strom haben.</string>
+    <string name="pairing_step_2_title">In Android koppeln</string>
+    <string name="pairing_step_2_body">Öffne die Bluetooth-Einstellungen von Android, suche den Adapter (oft „OBDII“, „OBD2“ oder „ELM327“ genannt) und koppele ihn. Die PIN ist meist 1234 oder 0000; oft steht sie auf dem Adapter oder in seiner Anleitung.</string>
+    <string name="pairing_open_bluetooth_settings">Bluetooth-Einstellungen öffnen</string>
+    <string name="pairing_open_failed">Die Bluetooth-Einstellungen ließen sich nicht öffnen. Öffne sie von Hand in den Android-Einstellungen.</string>
+    <string name="pairing_step_3_title">Bluetooth erlauben</string>
+    <string name="pairing_step_3_body">Komm hierher zurück und erlaube der App, Bluetooth-Geräte in der Nähe zu nutzen. Ohne diese Berechtigung sieht die App deinen Adapter nicht.</string>
+    <string name="pairing_step_4_title">Adapter auswählen</string>
+    <string name="pairing_step_4_body">Öffne Einstellungen → Verbindung und tippe in der Liste der gekoppelten Geräte auf deinen Adapter.</string>
+    <string name="pairing_step_5_title">Was dich erwartet</string>
+    <string name="pairing_step_5_body">Nach dem Verbinden zeigt das Dashboard Live-Werte wie Drehzahl und Kühlmitteltemperatur. Welche Werte du bekommst, hängt vom Motorrad ab. Die App liest nur; sie schreibt nie ins Fahrzeug.</string>
+    <string name="pairing_limits_title">Grenzen</string>
+    <string name="pairing_limit_classic">Die App unterstützt nur klassisches Bluetooth: kein Bluetooth LE, keine WLAN-Adapter.</string>
+    <string name="pairing_limit_standard">Nicht jedes Motorrad hat Standard-OBD2. Manche liefern nur einen Teil der Werte, manche keine.</string>
+    <string name="pairing_limit_tested">Die App ist an einer KTM 990 Adventure mit einem Adapter (MWT_OBD2) erprobt. Andere Motorräder und Adapter funktionieren vielleicht, sind aber ungetestet.</string>
+    <string name="pairing_limit_report">Klappt es nicht, hilft der Verbindungsbericht: du findest ihn unter Fahrzeug → Info, sobald du verbunden bist. Er zeigt, was dein Adapter und dein Motorrad antworten.</string>
 </resources>

@@ -51,6 +51,7 @@ class CodeHygieneSourceTest {
         "ui/licenses/LicensesScreen.kt" to "liest die Lizenztexte aus den Assets der App, die eine Vorschau nicht kennt",
         "ui/navigation/AppNavHost.kt" to "der Navigationsgraph: jedes Ziel braucht hiltViewModel()",
         "ui/navigation/PageNavigation.kt" to "kein sichtbares Composable: merkt sich nur das Schliessen der eigenen Seite (remember)",
+        "ui/pairing/PairingHelpScreen.kt" to "haengt den zustandslosen PairingHelpContent (Vorschauen in PairingHelpContent.kt) an Berechtigungszustand, System-Dialog und Navigation",
         "ui/permission/LocationPermissionState.kt" to "kein sichtbares Composable: der Zustand der Standortberechtigung (remember)",
         "ui/permission/NotificationsState.kt" to "kein sichtbares Composable: der Zustand der Benachrichtigungen (remember)",
         "ui/settings/SettingsRows.kt" to "kein sichtbares Composable: das Zeilenmodell (Id und Inhalt), das Einsetzen der Zeilen in die LazyColumn samt Markierung (ein privater Rahmen um die Zeile, der Zeilen-Id des Suchsprungs) und die Index-Rechnung des Suchsprungs; die Zeilen haben Vorschauen in SettingsComponents.kt und AlarmSettingsSection.kt",

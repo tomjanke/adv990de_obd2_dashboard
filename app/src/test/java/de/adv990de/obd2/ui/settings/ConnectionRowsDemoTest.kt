@@ -15,7 +15,7 @@ class ConnectionRowsDemoTest {
 
     private fun rows(state: SettingsUiState, bluetoothGranted: Boolean = true) = connectionRows(
         state, vm = mockk(), showAllBtDevices = false, watchdogTimeoutSeconds = 20, reconnectBaseDelaySeconds = 3,
-        bluetoothPermission = BluetoothPermissionState { bluetoothGranted }, onGrantBluetooth = {}, onOpenAppSettings = {}, onConnect = {},
+        bluetoothPermission = BluetoothPermissionState { bluetoothGranted }, onGrantBluetooth = {}, onOpenAppSettings = {}, onConnect = {}, onOpenPairingHelp = {},
     )
 
     @Test

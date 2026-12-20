@@ -18,6 +18,9 @@ sealed class Screen(val route: String) {
     object GearSettings : Screen("gear_settings")
     object Licenses : Screen("licenses")
 
+    /** Die Koppelhilfe: fuenf Schritte, einen OBD2-Adapter zu koppeln und in der App zu waehlen (Einstellungen → Verbindung, Geraeteliste ohne gekoppelte Geraete). */
+    object PairingHelp : Screen("pairing_help")
+
     /** Die Unterseite der Einstellungen (Gruppe "Fahrzeug") fuer die Wartungsintervalle des Logbuchs (Phase 3). */
     object MaintenanceIntervals : Screen("maintenance_intervals")
 

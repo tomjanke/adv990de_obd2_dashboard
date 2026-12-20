@@ -19,6 +19,8 @@ import androidx.navigation.NavController
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.location.LocationPermissions
 import android.os.Build
+import de.adv990de.obd2.ui.navigation.Screen
+import de.adv990de.obd2.ui.navigation.openSubPage
 import de.adv990de.obd2.ui.permission.BluetoothPermissionState
 import de.adv990de.obd2.ui.permission.NotificationPromptMemory
 import de.adv990de.obd2.ui.permission.PermissionRequester
@@ -168,6 +170,7 @@ internal fun SettingsScreen(
         onGrantBluetooth = { requester.requestBluetooth(bluetoothPermission) },
         onOpenAppSettings = openAppSettings,
         onConnect = connectDevice,
+        onOpenPairingHelp = { navController.openSubPage(Screen.PairingHelp.route) },
     )
     val displayList = displayRows(
         state = DisplaySettingsState(
