@@ -55,17 +55,21 @@ internal fun valuesBanner(
 }
 
 /**
- * Die Vorschau-Belegung mit der GPS-Geschwindigkeit an der Stelle der Geschwindigkeits-Kachel — **nur in [DashboardPhase.Stale]** (Entscheidung D3): die Sitzung steht, der Adapter
- * schweigt oder liefert Eingefrorenes, das GPS lebt unabhaengig davon. Ohne Verbindung und bei "warte auf Werte" bleibt die Vorschau mit "--": eine Vorschau mit Zahlen war einmal der
- * Anlass einer Fehlersuche. Ohne brauchbaren GPS-Wert (null, keine Zahl, negativ) oder ohne Geschwindigkeits-Kachel bleibt die Liste, wie sie ist (dieselbe Instanz).
- * Die Quelle steht am Wert ([ValueSource.GPS], Beschriftung "Geschwindigkeit (GPS)"): die Kachel sagt, woher die Zahl kommt.
+ * Die Vorschau-Belegung mit der GPS-Geschwindigkeit an der Stelle der Geschwindigkeits-Kachel — in zwei Phasen, in denen es keine Fahrzeugwerte gibt, das GPS aber lebt:
+ * - [DashboardPhase.Stale] (Entscheidung D3): die Sitzung steht, der Adapter schweigt oder liefert Eingefrorenes;
+ * - [DashboardPhase.Offline] (Dashboard ohne Adapter, 2026-12-20): kein Adapter verbunden, das Telefon zeigt trotzdem die eigene Geschwindigkeit (nur bei eingeschaltetem GPS-Schalter,
+ *   `DashboardViewModel.offlineGpsSpeedKmh`).
+ * Bei "warte auf Werte" ([DashboardPhase.Waiting]: der Link steht, ein Fahrzeugwert kommt gleich) und in [DashboardPhase.Live] bleibt die Liste, wie sie ist (dieselbe Instanz): eine
+ * Vorschau mit Zahlen war einmal der Anlass einer Fehlersuche, und eine GPS-Zahl, die gleich vom Fahrzeugwert abgeloest wird, spraenge. Ohne brauchbaren GPS-Wert (null, keine Zahl,
+ * negativ) oder ohne Geschwindigkeits-Kachel bleibt die Liste ebenfalls, wie sie ist. Die Quelle steht am Wert ([ValueSource.GPS], Beschriftung "Geschw. (GPS)"): die Kachel sagt,
+ * woher die Zahl kommt.
  */
-internal fun List<SensorValue>.withStaleGpsSpeed(phase: DashboardPhase, gpsSpeedKmh: Float?): List<SensorValue> {
-    if (phase != DashboardPhase.Stale) return this
+internal fun List<SensorValue>.withGpsSpeed(phase: DashboardPhase, gpsSpeedKmh: Float?): List<SensorValue> {
+    if (phase != DashboardPhase.Stale && phase != DashboardPhase.Offline) return this
     if (gpsSpeedKmh == null || !gpsSpeedKmh.isFinite() || gpsSpeedKmh < 0f) return this
     if (none { it.pid.id == PidRegistry.SPEED.id }) return this
     return map { if (it.pid.id == PidRegistry.SPEED.id) SensorValue(GPS_SPEED, gpsSpeedKmh, source = ValueSource.GPS) else it }
 }
 
-/** Ist das die GPS-Geschwindigkeit, die [withStaleGpsSpeed] eingesetzt hat? Nur sie wird in der Vorschau-Belegung als Zahl gezeichnet; jede andere Kachel bleibt "--". */
+/** Ist das die GPS-Geschwindigkeit, die [withGpsSpeed] eingesetzt hat (in "veraltet" oder ohne Adapter)? Nur sie wird in der Vorschau-Belegung als Zahl gezeichnet; jede andere Kachel bleibt "--". */
 internal fun SensorValue.isStaleGpsReading(): Boolean = source == ValueSource.GPS

@@ -9,6 +9,7 @@
     <string name="dashboard_slot_waiting_gps">Esperando la señal GPS</string>
     <string name="dashboard_slot_gps_permission">Falta el permiso de ubicación</string>
     <string name="dashboard_slot_terrain_gps_off">Activa la velocidad por GPS en los ajustes</string>
+    <string name="dashboard_tile_needs_adapter">Conecta un adaptador</string>
     <string name="dashboard_preview_banner">Vista previa · sin conexión</string>
     <string name="dashboard_preview_banner_attempt">Vista previa · intento de conexión %1$d/%2$d</string>
     <string name="dashboard_preview_banner_connecting">Vista previa · conectando…</string>

@@ -19,6 +19,7 @@ import de.adv990de.obd2.obd.DerivedPids
 import de.adv990de.obd2.obd.PidRegistry
 import de.adv990de.obd2.obd.model.PidDefinition
 import de.adv990de.obd2.obd.model.SensorValue
+import de.adv990de.obd2.location.GpsSpeedSource
 import de.adv990de.obd2.terrain.TerrainDisplay
 import de.adv990de.obd2.terrain.TerrainInputs
 import de.adv990de.obd2.terrain.TerrainTracker
@@ -58,6 +59,8 @@ class DashboardViewModel @Inject constructor(
     private val terrainInputs: TerrainInputs = TerrainInputs.None,
     // Treibt die Alarme (Spannung, Kuehlmittel, Fehlercodes) und meldet sie an Benachrichtigung und App-Log; der Standardwert gilt nur fuer Tests, Hilt baut ihn ueber seinen @Inject-Konstruktor (s. AlarmModule).
     private val alarmController: AlarmController = AlarmController(AlarmNotifier.None, AlarmLog.None),
+    // Die GPS-Geschwindigkeit fuer die Anzeige ohne Adapter (s. [offlineGpsSpeedKmh]); dieselbe Quelle wie die der Sitzung, ein eigener Sammler. Der Standardwert gilt nur fuer Tests und meldet nie etwas.
+    private val gpsSpeedSource: GpsSpeedSource = GpsSpeedSource(SilentLocationSpeedProvider),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -218,6 +221,20 @@ class DashboardViewModel @Inject constructor(
         inputs = terrainInputs,
         tracker = terrainTracker,
         now = { nowMillis() },
+    )
+
+    // ── GPS ohne Adapter ─────────────────────────────────────────────────────
+
+    /**
+     * Die GPS-Geschwindigkeit fuer die Geschwindigkeits-Kachel, solange **kein** Adapter verbunden ist — Rechnung und Bedingungen in [offlineGpsSpeedFlow]. Sie steht bewusst nicht
+     * im [DashboardUiState] (dessen Zuruecksetzen bei Verbindungsereignissen loeschte sie, wie bei [terrain]) und geht nirgends hin ausser in die Anzeige: nicht an den Tankzaehler
+     * ([fuelTracker]), nicht an die Kilometerschaetzung des Logbuchs, nicht in die Aufzeichnung.
+     */
+    val offlineGpsSpeedKmh: StateFlow<Float?> = offlineGpsSpeedFlow(
+        scope = viewModelScope,
+        useGpsSpeed = appPreferences.useGpsSpeed,
+        isConnected = obdRepository.isConnectedFlow,
+        speedKmh = gpsSpeedSource.speedKmh,
     )
 
     // ── Messwert-Ereignisse ──────────────────────────────────────────────────

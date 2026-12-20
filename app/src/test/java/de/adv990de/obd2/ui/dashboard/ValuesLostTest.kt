@@ -85,7 +85,7 @@ class ValuesLostTest {
 
     @Test
     fun `in the stale phase the speed placeholder becomes the GPS speed`() {
-        val shown = placeholders.withStaleGpsSpeed(DashboardPhase.Stale, 87.5f)
+        val shown = placeholders.withGpsSpeed(DashboardPhase.Stale, 87.5f)
 
         val speed = shown.single { it.pid.id == PidRegistry.SPEED.id }
         assertEquals(87.5f, speed.value, 0f)
@@ -95,12 +95,13 @@ class ValuesLostTest {
     }
 
     @Test
-    fun `without a usable GPS value or outside the stale phase the placeholders stay as they are`() {
+    fun `without a usable GPS value or outside the phases without values the placeholders stay as they are`() {
         for (kmh in listOf(null, Float.NaN, Float.POSITIVE_INFINITY, -1f)) {
-            assertSame("GPS $kmh", placeholders, placeholders.withStaleGpsSpeed(DashboardPhase.Stale, kmh))
+            assertSame("GPS $kmh", placeholders, placeholders.withGpsSpeed(DashboardPhase.Stale, kmh))
         }
-        for (phase in listOf(DashboardPhase.Offline, DashboardPhase.Waiting, DashboardPhase.Live)) {
-            assertSame("Phase $phase: eine Vorschau mit Zahlen war schon einmal der Anlass einer Fehlersuche", placeholders, placeholders.withStaleGpsSpeed(phase, 50f))
+        // Offline gilt seit dem Dashboard ohne Adapter (OfflineGpsTest); Waiting und Live bleiben, wie sie waren.
+        for (phase in listOf(DashboardPhase.Waiting, DashboardPhase.Live)) {
+            assertSame("Phase $phase: eine Vorschau mit Zahlen war schon einmal der Anlass einer Fehlersuche", placeholders, placeholders.withGpsSpeed(phase, 50f))
         }
     }
 
@@ -108,7 +109,7 @@ class ValuesLostTest {
     fun `an assignment without a speed tile is left alone`() {
         val noSpeed = placeholders.filter { it.pid.id != PidRegistry.SPEED.id }
 
-        assertSame(noSpeed, noSpeed.withStaleGpsSpeed(DashboardPhase.Stale, 50f))
+        assertSame(noSpeed, noSpeed.withGpsSpeed(DashboardPhase.Stale, 50f))
     }
 
     @Test

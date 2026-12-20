@@ -15,7 +15,7 @@ import de.adv990de.obd2.obd.PidRegistry
  *
  * @param pidId der dem Slot zugewiesene PID, leer wenn nicht belegt
  * @param supportedPidIds vom Steuergeraet gemeldete PID-Menge; null solange die Discovery laeuft
- * @param isConnected ohne Verbindung laesst sich ueber Unterstuetzung nichts sagen
+ * @param isConnected ohne Verbindung laesst sich ueber Unterstuetzung nichts sagen — die Kachel sagt stattdessen, was fehlt: ein Adapter
  * @param gpsSpeedEnabled ist der GPS-Schalter an, ist die Geschwindigkeit nicht "nicht
  *        unterstuetzt", sondern wartet auf einen Fix — eine Aussage ueber das Fahrzeug waere hier
  *        schlicht falsch
@@ -37,7 +37,20 @@ fun slotPlaceholderRes(
     pidId == DerivedPids.TERRAIN_ID -> R.string.dashboard_slot_waiting_gps
     gpsSpeedEnabled && pidId == PidRegistry.SPEED.id && gpsPermissionMissing -> R.string.dashboard_slot_gps_permission
     gpsSpeedEnabled && pidId == PidRegistry.SPEED.id -> R.string.dashboard_slot_waiting_gps
-    isConnected && supportedPidIds != null && pidId !in supportedPidIds ->
+    // Ohne Adapter fehlt jeder OBD-Kachel dasselbe: der Adapter (die Geschwindigkeit mit GPS-Schalter ist oben schon abgehandelt, die Gelaende-Kachel braucht keinen).
+    !isConnected -> R.string.dashboard_tile_needs_adapter
+    supportedPidIds != null && pidId !in supportedPidIds ->
         R.string.dashboard_slot_unsupported
     else -> R.string.dashboard_slot_empty
+}
+
+/**
+ * Welcher Hinweis in eine Kachel gedruckt wird, die nur "--" zeigt (Vorschau-Belegung ohne Fahrzeugwert): nur die **Gruende** — der Adapter fehlt, das GPS wartet auf einen Fix,
+ * die Standortberechtigung fehlt. Die allgemeinen Hinweise ("Lang druecken, um einen Sensor zu belegen", "Vom Fahrzeug nicht unterstuetzt") bleiben dem leeren Slot vorbehalten
+ * (`EmptySlot`): in einer belegten Kachel waeren sie Rauschen oder, bei einem Fahrzeug im Vorschau-Zustand, eine Aussage ohne Grundlage. `null` = kein Hinweis.
+ */
+@StringRes
+internal fun tileHintRes(@StringRes placeholderRes: Int): Int? = when (placeholderRes) {
+    R.string.dashboard_tile_needs_adapter, R.string.dashboard_slot_waiting_gps, R.string.dashboard_slot_gps_permission -> placeholderRes
+    else -> null
 }

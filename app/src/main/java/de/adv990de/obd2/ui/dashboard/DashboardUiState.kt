@@ -50,7 +50,7 @@ data class DashboardUiState(
     val valuesLost: ValuesLostCause? = null,
     /**
      * Die GPS-Geschwindigkeit, solange die Fahrzeugwerte fehlen (nur dann, [isStale]): sie haengt nicht am Adapter, die Geschwindigkeits-Kachel zeigt sie in diesem Zustand
-     * ([withStaleGpsSpeed]). `null` ohne Fix, mit abgeschaltetem GPS und ausserhalb von "veraltet" (dort steht die Geschwindigkeit in [speedKmh]).
+     * ([withGpsSpeed]). `null` ohne Fix, mit abgeschaltetem GPS und ausserhalb von "veraltet" (dort steht die Geschwindigkeit in [speedKmh]).
      */
     val gpsSpeedKmh: Float? = null,
     /** Warum gerade neu verbunden wird ([isReconnecting]); `null` ausserhalb eines Neuverbindens und bei einem Auto-Connect beim Start. Bestimmt mit [valuesLost] das laute Band. */

@@ -47,9 +47,9 @@ class SlotPlaceholderTest {
     // --- Test 4 ---
 
     @Test
-    fun `without a connection no statement about support is possible`() {
+    fun `without a connection no statement about support is possible - the tile says to connect an adapter`() {
         assertEquals(
-            R.string.dashboard_slot_empty,
+            R.string.dashboard_tile_needs_adapter,
             slotPlaceholderRes(PidRegistry.SPEED.id, supported, isConnected = false)
         )
     }

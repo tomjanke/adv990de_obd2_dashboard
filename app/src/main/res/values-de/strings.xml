@@ -9,6 +9,7 @@
     <string name="dashboard_slot_waiting_gps">Warte auf GPS-Signal</string>
     <string name="dashboard_slot_gps_permission">Standortberechtigung fehlt</string>
     <string name="dashboard_slot_terrain_gps_off">GPS-Geschwindigkeit in den Einstellungen einschalten</string>
+    <string name="dashboard_tile_needs_adapter">Mit Adapter verbinden</string>
     <string name="dashboard_preview_banner">Vorschau · nicht verbunden</string>
     <string name="dashboard_preview_banner_attempt">Vorschau · Verbindungsversuch %1$d/%2$d</string>
     <string name="dashboard_preview_banner_connecting">Vorschau · verbinde …</string>

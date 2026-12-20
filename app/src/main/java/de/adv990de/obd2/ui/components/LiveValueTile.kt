@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -135,6 +137,11 @@ fun LiveValueTile(
     onLongPressLabel: String? = null,
     /** Optionaler senkrechter Anzeigebalken links vom Inhalt (Spannungs-Kachel, s. [TileFrame]); ohne ihn ist die Kachel unveraendert. */
     gauge: (@Composable () -> Unit)? = null,
+    /**
+     * Ein kurzer Grund, warum die Kachel "--" zeigt ("Mit Adapter verbinden", "Warte auf GPS-Signal"), ueber dem Wert; nur in der Vorschau-Kachel ohne Sparkline (dort ist das Band
+     * ueber dem Wert leer), hoechstens zwei Zeilen. `null` = kein Hinweis, die Kachel ist wie vorher.
+     */
+    hint: String? = null,
 ) {
     // Im Vorschau-Zustand traegt die Kachel keine Statusfarbe: Eine gruene oder rote Akzentleiste
     // ueber einem Wert, den kein Fahrzeug geliefert hat, waere eine Aussage ohne Grundlage.
@@ -163,6 +170,17 @@ fun LiveValueTile(
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.End,
         ) {
+            if (hint != null && isPreview && sparkline.isEmpty()) {
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().testTag(LIVE_TILE_HINT_TEST_TAG),
+                )
+            }
             if (sparkline.isNotEmpty()) {
                 Sparkline(
                     points = sparkline,
@@ -197,6 +215,9 @@ fun LiveValueTile(
         }
     }
 }
+
+/** Test-only selector of the reason line in a dash tile (see [LiveValueTile] `hint`). */
+internal const val LIVE_TILE_HINT_TEST_TAG = "live_tile_hint"
 
 /**
  * Der Rahmen jeder Dashboard-Kachel: Flaeche ohne Rundung und Schatten, links die 4 dp breite Status-Leiste in [accentColor], innen 12 dp Rand und oben links das
@@ -336,6 +357,28 @@ private fun PreviewTileCritical() {
                 value = "9 100",
                 unit = "rpm",
                 status = TileStatus.Critical,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Preview(name = "LiveValueTile · dash with reason (no adapter)", widthDp = 200, heightDp = 140, showBackground = false)
+@Composable
+private fun PreviewTileDashWithHint() {
+    MaterialTheme(colorScheme = blueColorScheme, typography = AppTypography) {
+        Box(
+            Modifier
+                .size(200.dp, 140.dp)
+                .background(MaterialTheme.colorScheme.background)
+                .padding(12.dp)
+        ) {
+            LiveValueTile(
+                label = "RPM",
+                value = "--",
+                unit = "rpm",
+                isPreview = true,
+                hint = "Connect an adapter",
                 modifier = Modifier.fillMaxSize(),
             )
         }

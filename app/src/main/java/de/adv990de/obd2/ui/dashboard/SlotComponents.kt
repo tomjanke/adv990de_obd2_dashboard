@@ -74,6 +74,8 @@ internal fun SensorCardSlot(
             onLongPress = onLongPress,
             isLive = isLive,
             voltageTrend = voltageTrend,
+            // Eine Kachel mit "--" sagt, warum (Adapter fehlt, GPS wartet): nur die Gruende, s. tileHintRes. Eine Zahl braucht keinen.
+            hintRes = if (isLive) null else tileHintRes(placeholderRes),
         )
     } else {
         EmptySlot(placeholderRes = placeholderRes, modifier = modifier, onLongPress = onLongPress)
@@ -198,6 +200,8 @@ internal fun SensorCard(
      * Balken links ([VoltageGauge]) und, bei laufendem Motor, das Zustandswort in der Beschreibung fuer Screenreader; null (noch keine Probe seit dem Wechsel Motor an/aus, nach dem ersten Verbinden zu wenige Proben) zeigt nur Spur und Nulllinie.
      */
     voltageTrend: VoltageTrend? = null,
+    /** Der Grund, warum die Kachel "--" zeigt ([tileHintRes]); wird nur gedruckt, wenn [isLive] false ist. */
+    @StringRes hintRes: Int? = null,
 ) {
     val (convertedValue, displayUnit) = if (value.value.isNaN() || value.value.isInfinite()) {
         value.value to value.pid.unit
@@ -210,6 +214,7 @@ internal fun SensorCard(
         else -> formatSensorNumber(convertedValue, value.pid.unit)
     }
     val pidLabel = stringResource(value.pid.labelRes)
+    val hint = if (isLive) null else hintRes?.let { stringResource(it) }
     val isVoltage = value.pid.id == PidRegistry.CONTROL_MODULE_VOLTAGE.id
     // Ohne Verbindung gibt es keinen Zustand: der Balken zeigt dann nur Spur und Nulllinie, die Beschreibung kein Wort. Vor dem Start (Motor aus) zeigt der Balken die Spannung, aber die
     // Beschreibung nennt kein Wort: "laedt" und "laedt kaum" waeren bei stehendem Motor falsch.
@@ -226,9 +231,10 @@ internal fun SensorCard(
         onLongPress = onLongPress,
         // Das Neubelegen per Long-Press ist die einzige Geste dafuer — TalkBack soll sie beim Namen nennen (UID-13).
         onLongPressLabel = stringResource(R.string.dashboard_slot_change_action),
-        modifier = modifier.semantics { contentDescription = sensorCardDescription(pidLabel, displayValue, displayUnit, stateWord) },
+        modifier = modifier.semantics { contentDescription = sensorCardDescription(pidLabel, displayValue, displayUnit, stateWord ?: hint) },
         // Der Balken gehoert zur Spannung, nicht zu jeder Kachel.
         gauge = if (isVoltage) ({ VoltageGauge(trend = shownTrend, isLive = isLive) }) else null,
+        hint = hint,
     )
 }
 

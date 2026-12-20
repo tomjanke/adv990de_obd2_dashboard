@@ -73,6 +73,8 @@ fun DashboardScreen(
     val slotPids by vm.slotPids.collectAsStateWithLifecycle()
     // Die Gelaende-Kachel haengt nicht an der Verbindung zum Fahrzeug (ihre Werte kommen vom Telefon) und rechnet nur, solange dieser Sammler laeuft.
     val terrain by vm.terrain.collectAsStateWithLifecycle()
+    // Ohne Adapter zeigt die Geschwindigkeits-Kachel die GPS-Geschwindigkeit des Telefons (nur bei GPS-Schalter an; der Fluss laeuft nur, solange das Dashboard sichtbar ist).
+    val offlineGpsSpeedKmh by vm.offlineGpsSpeedKmh.collectAsStateWithLifecycle()
     val availablePids by vm.availablePids.collectAsStateWithLifecycle()
     // Die Alarme (Spannung, Kuehlmittel, neue Fehlercodes) leben so lange wie die Sitzung, nicht wie dieses Bild; das Band zeigt den wichtigsten, "+N" die weiteren.
     val alarms by vm.alarms.collectAsStateWithLifecycle()
@@ -127,11 +129,12 @@ fun DashboardScreen(
     }
     // Echte Messwerte nur in der Phase "Live" — auch wenn keiner zu einem Slot gehoert (dann zeigt jede Kachel ihren
     // Hinweis, z. B. "Vom Fahrzeug nicht unterstuetzt"). In allen anderen Phasen die Vorschau-Belegung ("--") — mit EINER Ausnahme: in "veraltet" zeigt die
-    // Geschwindigkeits-Kachel die GPS-Geschwindigkeit, denn die haengt nicht am Adapter (Entscheidung D3, s. withStaleGpsSpeed).
+    // Geschwindigkeits-Kachel die GPS-Geschwindigkeit, denn die haengt nicht am Adapter (Entscheidung D3, s. withGpsSpeed) — ebenso ohne Adapter ("nicht verbunden").
     val displayReadings = if (isLive) {
         state.readings
     } else {
-        remember(placeholderReadings, phase, state.gpsSpeedKmh) { placeholderReadings.withStaleGpsSpeed(phase, state.gpsSpeedKmh) }
+        val gpsSpeedKmh = if (phase == DashboardPhase.Offline) offlineGpsSpeedKmh else state.gpsSpeedKmh
+        remember(placeholderReadings, phase, gpsSpeedKmh) { placeholderReadings.withGpsSpeed(phase, gpsSpeedKmh) }
     }
 
     // Keep screen on for as long as the Dashboard screen is visible, connected or not (User-Wunsch
