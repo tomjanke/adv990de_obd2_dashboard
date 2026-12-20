@@ -1,5 +1,21 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.60.0 (versionCode 200)
+
+**Changed: after a crash the app now keeps a short text report on the phone, shows a notice at the next start and lets you read, copy, share or delete it. Nothing is sent anywhere by the app; no new permission, no new network use, no data or setting changes.**
+
+### What changes
+
+- **Local crash reports.** A crash handler writes a text report (app version, Android level, phone make and model, UTC time, process age, thread and the technical stack trace) into the app's private storage, then hands the crash on to the system as before. At most the **last 5** reports are kept for **30 days**, each at most 32 KB.
+- **Notice and page.** At the next start a snackbar says the app ended unexpectedly, with "View report". **Settings → Info & maintenance → Crash reports** lists the reports ("New" until you have seen them) and opens one as plain text. You can **share** (a text, no file), **copy**, open the **issue form** (the text is copied first, it is never put into the address), delete one report, or delete all (with Undo for 10 seconds, like the other lists).
+- **What is in a report.** The stack trace (an error message can carry foreign text such as file paths or device names) and, added when you open it, the **app log lines of the ten minutes before the crash** (at most 30). Those technical lines can contain the name of your adapter, alarm values, fault codes and the names of files you imported. **No** trips, tracks, positions or logbook entries are added. The page says so; read the text before you share it. An issue on GitHub is public.
+- **Nothing automatic.** The report leaves the phone only if you share or copy it. The optional Sentry reporting (only in a build with a key, with its own switch) is unchanged and separate.
+- **Website and privacy policy** (published together with this release) describe the local reports.
+- **Unchanged:** recording, existing data, database v8 (no migration), backup package (format 1), package ID and signing key (an update from 1.59.0 is possible), no new permission, no new network use, the vehicle stays strictly read-only.
+- **Not verified:** covered by automated tests (JVM 4993 tests; the device suite of 1530 tests ran on a Pixel 8 Pro) and the whole path (crash, notice, page, copy) was seen once on the phone with the debug crash trigger, **but never after a real crash on a ride**. Not looked at on the phone: the share sheet, the issue form, delete with Undo, the log excerpt with real lines. A crash in the first milliseconds before the handler is installed, or one caused by a full storage, produces no report. If two crashes follow each other at once, the first report can be lost. The German and Spanish texts are the project owner's own translation, not proofread.
+
+---
+
 ## Version 1.59.0 (versionCode 199)
 
 **Changed: a new "Connection report" in Vehicle → Info shows, as text you read and then copy or share, what your adapter and your vehicle answer to a fixed set of read-only commands. Nothing is written to the vehicle, nothing is sent anywhere by the app, no new permission, no data or setting changes.**
