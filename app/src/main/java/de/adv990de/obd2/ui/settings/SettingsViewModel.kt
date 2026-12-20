@@ -159,7 +159,19 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun loadDevices() {
+    /**
+     * Liest die gekoppelten Geraete. Ohne Bluetooth-Berechtigung ([bluetoothGranted] falsch) wird der Scanner GAR NICHT gefragt: die Liste ist leer und es entsteht kein Fehler — die App ist
+     * ohne die Berechtigung benutzbar, die Zeile "Berechtigung erteilen" in Verbindung traegt die Botschaft (ein Fehlertext obendrauf sagte sie doppelt, und "Verbindung fehlgeschlagen" in der
+     * Kategorieliste waere fuer jeden neuen Nutzer der Normalzustand). Ein Geraetelisten-Fehler aus einem frueheren Lesen verschwindet damit ebenfalls (seine Ursache wird vom Hinweis uebernommen).
+     * Der Zweig weiter unten bleibt fuer das Rennen, dass die Berechtigung erst nach dieser Pruefung wegfaellt.
+     */
+    fun loadDevices(bluetoothGranted: Boolean = true) {
+        if (!bluetoothGranted) {
+            val clearError = errorFromDeviceList
+            errorFromDeviceList = false
+            _uiState.value = _uiState.value.copy(bondedDevices = emptyList(), error = if (clearError) null else _uiState.value.error)
+            return
+        }
         // Die Bluetooth-Berechtigung kann ab Android 12 auch nach der Anfrage wegfallen.
         // Dann bleibt die Geraeteliste leer statt die App mit einer SecurityException zu beenden.
         var failed = false

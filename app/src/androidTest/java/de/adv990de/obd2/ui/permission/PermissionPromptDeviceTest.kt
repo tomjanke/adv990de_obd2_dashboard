@@ -25,6 +25,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
 import de.adv990de.obd2.bluetooth.BluetoothDeviceScanner
+import de.adv990de.obd2.bluetooth.BluetoothException
 import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.ObdRepository
@@ -49,7 +50,7 @@ import javax.inject.Inject
 
 /**
  * Seit dem Demo-Modus gibt es kein globales Berechtigungstor mehr (`PermissionGate` ist weg; die frueheren Geraete-Tests prueften nur den Pfad "alles erteilt" und die Bausteine
- * des Sperrbildschirms): die App-Huelle ruft `AppNavHost` direkt (`MainActivityPermissionSourceTest`, `AppNavHostDeviceTest` rendert das Dashboard ohne jede Berechtigungsabfrage), und die Bluetooth-Berechtigung wird in
+ * des Sperrbildschirms): die App-Huelle ruft `AppNavHost` direkt (`NoGlobalPermissionGateSourceTest`, `AppNavHostDeviceTest` rendert das Dashboard ohne jede Berechtigungsabfrage), und die Bluetooth-Berechtigung wird in
  * Einstellungen → Verbindung gefragt.
  *
  * Getestet wird mit einem eingespielten Zustand und einem aufzeichnenden [PermissionRequester] statt des echten Dialogs: eine Berechtigung im Test zu entziehen beendet den Testprozess,
@@ -169,6 +170,17 @@ class PermissionPromptDeviceTest {
         composeRule.onNodeWithTag(BLUETOOTH_PROMPT_GRANT_TEST_TAG).assertHeightIsAtLeast(56.dp)
         composeRule.onNodeWithText(str(R.string.demo_device_name)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.settings_no_paired_devices)).assertDoesNotExist()
+    }
+
+    @Test
+    fun connectionCategory_withoutThePermission_saysNothingFailed_inTheCategoryOrAboveTheRows() {
+        // Der Scanner wirft ohne Berechtigung PermissionDenied: der Bildschirm fragt ihn dann gar nicht (kein Fehlertext, keine "Verbindung fehlgeschlagen"-Zeile).
+        every { scanner.bondedDevices(any()) } throws BluetoothException.PermissionDenied("BLUETOOTH_CONNECT")
+        launchConnection(BluetoothPermissionState { false }, RecordingRequester { })
+
+        composeRule.onNodeWithTag(BLUETOOTH_PROMPT_TEST_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.obd_err_bluetooth_permission)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.settings_summary_connection_failed)).assertDoesNotExist()
     }
 
     @Test

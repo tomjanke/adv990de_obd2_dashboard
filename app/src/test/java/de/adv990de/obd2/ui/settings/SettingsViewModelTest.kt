@@ -742,4 +742,88 @@ class SettingsViewModelTest {
 
         coVerify { prefs.setReconnectBaseDelaySeconds(10) }
     }
+
+    // --- ohne Bluetooth-Berechtigung: keine Fehlermeldung, die Zeile "Berechtigung erteilen" traegt die Botschaft ------------
+
+    private fun failingScanner() = mockk<BluetoothDeviceScanner> {
+        every { bondedDevices(any()) } throws BluetoothException.PermissionDenied("BLUETOOTH_CONNECT")
+    }
+
+    @Test
+    fun `without the Bluetooth permission the scanner is not asked - empty list, no error, the category does not say failed`() = runTest {
+        val scanner = failingScanner()
+        val vm = makeVm(scanner = scanner)
+        advanceUntilIdle()
+
+        vm.loadDevices(bluetoothGranted = false)
+
+        verify(exactly = 0) { scanner.bondedDevices(any()) }
+        assertTrue(vm.uiState.value.bondedDevices.isEmpty())
+        assertNull("kein Fehlertext: der Hinweis mit dem Knopf sagt es", vm.uiState.value.error)
+        val facts = SettingsFacts(
+            connectedDeviceName = null, isConnecting = false, hasConnectionError = vm.uiState.value.error != null,
+            theme = AppPreferences.THEME_SYSTEM, useImperial = false, enabledAlarmCount = 0, logOnlyDtc = false, rangeFullKm = 0, versionName = "1",
+        )
+        assertEquals(R.string.settings_summary_not_connected, categorySummary(SettingsCategory.Connection, facts).res)
+    }
+
+    @Test
+    fun `a device list error from an earlier read goes away when the permission is missing - the prompt takes over`() = runTest {
+        val vm = makeVm(scanner = failingScanner())
+        advanceUntilIdle()
+        vm.loadDevices()
+        assertNotNull("precondition: the race after the check is still reported", vm.uiState.value.error)
+
+        vm.loadDevices(bluetoothGranted = false)
+
+        assertNull(vm.uiState.value.error)
+    }
+
+    @Test
+    fun `a failed connect is not cleared by loading without the permission`() = runTest {
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
+        val obdRepo = mockk<ObdRepository> {
+            every { isConnectedFlow } returns MutableStateFlow(false)
+            every { reconnecting } returns MutableStateFlow(false)
+            every { isDemo } returns false
+            coEvery { connect(any()) } throws Exception("connection refused")
+        }
+        val vm = makeVm(obdRepo = obdRepo)
+        vm.connect(device)
+        advanceUntilIdle()
+        assertNotNull("precondition", vm.uiState.value.error)
+
+        vm.loadDevices(bluetoothGranted = false)
+
+        assertEquals(UiText.DynamicString("connection refused"), vm.uiState.value.error)
+    }
+
+    @Test
+    fun `a list read earlier is cleared when the permission is missing - no stale devices to tap`() = runTest {
+        val devices = listOf(ScannedDevice(device = null, type = BtType.CLASSIC, name = "ELM327"))
+        val scanner = mockk<BluetoothDeviceScanner> { every { bondedDevices(any()) } returns devices }
+        val vm = makeVm(scanner = scanner)
+        advanceUntilIdle()
+        vm.loadDevices()
+        assertEquals("precondition", devices, vm.uiState.value.bondedDevices)
+
+        vm.loadDevices(bluetoothGranted = false)
+
+        assertTrue(vm.uiState.value.bondedDevices.isEmpty())
+    }
+
+    @Test
+    fun `after the grant the list loads`() = runTest {
+        val devices = listOf(ScannedDevice(device = null, type = BtType.CLASSIC, name = "ELM327"))
+        val scanner = mockk<BluetoothDeviceScanner> { every { bondedDevices(any()) } returns devices }
+        val vm = makeVm(scanner = scanner)
+        advanceUntilIdle()
+        vm.loadDevices(bluetoothGranted = false)
+        assertTrue(vm.uiState.value.bondedDevices.isEmpty())
+
+        vm.loadDevices(bluetoothGranted = true)
+
+        assertEquals(devices, vm.uiState.value.bondedDevices)
+        assertNull(vm.uiState.value.error)
+    }
 }

@@ -1,7 +1,6 @@
 package de.adv990de.obd2.ui.settings
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -23,7 +22,7 @@ import android.os.Build
 import de.adv990de.obd2.ui.permission.BluetoothPermissionState
 import de.adv990de.obd2.ui.permission.NotificationPromptMemory
 import de.adv990de.obd2.ui.permission.PermissionRequester
-import de.adv990de.obd2.ui.permission.appSettingsIntent
+import de.adv990de.obd2.ui.permission.openAppSettings
 import de.adv990de.obd2.ui.permission.handleReminderSwitch
 import de.adv990de.obd2.ui.permission.notificationPermissionGranted
 import de.adv990de.obd2.ui.permission.optionalPermissions
@@ -83,13 +82,8 @@ internal fun SettingsScreen(
     // Bluetooth wird hier gefragt, wo ein Adapter gebraucht wird (kein globales Tor mehr); die Benachrichtigungen mit der ersten Frage nach Bluetooth und beim Einschalten der Wartungserinnerung.
     val bluetoothPermission = bluetoothState ?: rememberBluetoothPermissionState()
     val requester = permissionRequester ?: rememberPermissionRequester()
-    val openAppSettings: () -> Unit = {
-        try {
-            context.startActivity(appSettingsIntent(context.packageName))
-        } catch (_: ActivityNotFoundException) {
-            // Kein Einstellungs-Handler (exotisches OEM-Image): der Hinweistext bleibt stehen.
-        }
-    }
+    // Kein Einstellungs-Handler (exotisches OEM-Image): der Hinweistext bleibt stehen (s. openAppSettings).
+    val openAppSettings: () -> Unit = { context.openAppSettings() }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -137,8 +131,8 @@ internal fun SettingsScreen(
     val roadbookEnabled by displayVm.roadbookEnabled.collectAsStateWithLifecycle()
     val roadbookSensitivity by displayVm.roadbookSensitivity.collectAsStateWithLifecycle()
     val showAllBtDevices by vm.showAllBtDevices.collectAsStateWithLifecycle()
-    // Auch nach einer Erteilung neu laden: ohne die Berechtigung bleibt die Liste leer (mit Fehlertext), danach sind die gekoppelten Geraete da.
-    LaunchedEffect(showAllBtDevices, bluetoothPermission.granted) { vm.loadDevices() }
+    // Ohne Berechtigung wird nicht gelesen (leere Liste, kein Fehler: die Zeile "Berechtigung erteilen" sagt es); nach einer Erteilung laedt der Effekt neu.
+    LaunchedEffect(showAllBtDevices, bluetoothPermission.granted) { vm.loadDevices(bluetoothPermission.granted) }
     val rpmBlinkThreshold by displayVm.rpmBlinkThreshold.collectAsStateWithLifecycle()
     val rpmDynamicThreshold by displayVm.rpmDynamicThreshold.collectAsStateWithLifecycle()
     val watchdogTimeoutSeconds by vm.obdWatchdogTimeoutSeconds.collectAsStateWithLifecycle()

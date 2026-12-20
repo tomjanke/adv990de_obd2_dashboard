@@ -44,4 +44,14 @@ class NoGlobalPermissionGateSourceTest {
 
         assertTrue("unerwartete Stellen, die Berechtigungen anfragen: $askers", askers.all { it in setOf("Permissions.kt", "BluetoothPermissionState.kt", "SettingsScreen.kt") })
     }
+
+    @Test
+    fun `the settings screen reads the paired devices only with the permission - no failed-connection summary for a user without it`() {
+        val code = File(main, "ui/settings/SettingsScreen.kt").readText()
+
+        assertTrue(
+            "loadDevices muss den Stand der Berechtigung bekommen",
+            Regex("""LaunchedEffect\(showAllBtDevices, bluetoothPermission\.granted\)\s*\{\s*vm\.loadDevices\(bluetoothPermission\.granted\)\s*\}""").containsMatchIn(code),
+        )
+    }
 }

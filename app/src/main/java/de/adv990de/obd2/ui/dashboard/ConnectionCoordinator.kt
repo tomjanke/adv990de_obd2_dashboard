@@ -228,8 +228,6 @@ class ConnectionCoordinator @Inject constructor(
             return
         }
 
-        // Einmal vor der Schleife gelesen, wie coldLaunchDevice oben: die Basis-Verzoegerung
-        // aendert sich zwischen Versuchen derselben Reconnect-Runde nicht.
         // Ohne Bluetooth-Berechtigung gibt es nichts wiederzuverbinden (sie kann nur fehlen, wenn sie nie erteilt wurde: ein Entzug beendet den Prozess). Weder ein Versuch noch ein
         // Fehler: die Runde endet sauber ("getrennt"), damit die Oberflaeche nicht bei "verbindet neu" stehen bleibt. Simulator und Demo brauchen die Berechtigung nicht.
         if (!shouldAutoConnect(bluetoothPermission.hasBluetoothPermission(), inMemoryDevice ?: coldLaunchDevice)) {
@@ -237,6 +235,9 @@ class ConnectionCoordinator @Inject constructor(
             onEvent(ConnectionEvent.Aborted)
             return
         }
+
+        // Einmal vor der Schleife gelesen, wie coldLaunchDevice oben: die Basis-Verzoegerung
+        // aendert sich zwischen Versuchen derselben Reconnect-Runde nicht.
         val baseDelaySeconds = appPreferences.reconnectBaseDelaySeconds.first()
         for ((attempt, delayMs) in reconnectDelays(baseDelaySeconds).withIndex()) {
             // Der Nutzer koennte inzwischen manuell verbunden haben.
