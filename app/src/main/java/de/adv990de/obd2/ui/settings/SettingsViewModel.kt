@@ -51,6 +51,10 @@ data class SettingsUiState(
 
 private const val TAG = "SettingsViewModel"
 
+/** Der Zustand, in dem die Demo als verbunden gilt: ihr Name und ihre Adresse ("DEMO"), nie die des letzten echten Adapters. */
+private fun SettingsUiState.withDemoConnected(): SettingsUiState =
+    copy(connectedDevice = DEMO_DEVICE_NAME, connectedDeviceAddress = ScannedDevice.demo(DEMO_DEVICE_NAME).address)
+
 /** Der Name der Demo-Verbindung (fuers App-Log und `connectedDevice`); die Zeile in den Einstellungen zeigt den uebersetzten Text `demo_device_name`. */
 internal const val DEMO_DEVICE_NAME = "Demo"
 
@@ -109,10 +113,9 @@ class SettingsViewModel @Inject constructor(
                 if (obdRepository.isConnectedFlow.value
                         && !_uiState.value.isConnecting
                         && _uiState.value.connectedDevice == null) {
-                    _uiState.value = _uiState.value.copy(
-                        connectedDevice = device?.name,
-                        connectedDeviceAddress = device?.address
-                    )
+                    // Eine Demo ist nie das letzte echte Geraet: sie darf dessen Zeile nicht als verbunden markieren.
+                    _uiState.value = if (obdRepository.isDemo) _uiState.value.withDemoConnected()
+                    else _uiState.value.copy(connectedDevice = device?.name, connectedDeviceAddress = device?.address)
                 }
             }
         }
@@ -130,7 +133,9 @@ class SettingsViewModel @Inject constructor(
                         // Auto-reconnect path: connect() in this VM did not run, so connectedDevice
                         // was not set directly. Use the name already in state (populated by the
                         // lastDevice collector above) to avoid an extra DataStore I/O call.
-                        _uiState.value = _uiState.value.copy(
+                        // Eine Demo, die nicht von diesem ViewModel kam (Willkommensbildschirm, neu erzeugtes ViewModel), ist NICHT das letzte echte Geraet.
+                        _uiState.value = if (obdRepository.isDemo) _uiState.value.withDemoConnected()
+                        else _uiState.value.copy(
                             connectedDevice = _uiState.value.lastDeviceName,
                             connectedDeviceAddress = _uiState.value.lastDeviceAddress
                         )
@@ -181,7 +186,8 @@ class SettingsViewModel @Inject constructor(
     fun disconnect() {
         viewModelScope.launch {
             val wasDemo = obdRepository.isDemo
-            serviceController.endSession()
+            // Derselbe Weg wie das Band "Demo beenden" (ConnectionCoordinator.endDemoByUser): Trennen als Nutzer-Wunsch und Dienst-Bedarf aus, ein Fehler steht im App-Log.
+            serviceController.endSessionSafely()
             if (wasDemo) appLogRepository.log(LogLevel.INFO, "Demo ended")
         }
     }
@@ -205,6 +211,7 @@ class SettingsViewModel @Inject constructor(
             try {
                 // Ein echter Adapter beendet eine laufende Demo zuerst: sauber getrennt (Leerlauf, keine Wiederverbindung, Dienst-Bedarf aus), danach beginnt eine neue Sitzung
                 // mit isDemo = false. Nie "umschalten": eine Sitzung, die als Demo begann, schriebe sonst nichts auf und eine echte, die als echte begann, die Demo.
+                // (Der Fortschrittsbalken steht ab dem Tipp, auch waehrend die Demo endet: fuer den Nutzer ist das ein einziger Verbindungsvorgang, und isConnecting sperrt weitere Tipps.)
                 if (obdRepository.isDemo) {
                     appLogRepository.log(LogLevel.INFO, "Demo ended: connecting to ${device.name}")
                     serviceController.endSession()

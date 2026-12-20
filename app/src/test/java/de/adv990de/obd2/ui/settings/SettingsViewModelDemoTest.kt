@@ -79,7 +79,7 @@ class SettingsViewModelDemoTest {
         coEvery { elm.sendCommand(any()) } throws ObdException.NoData("x")
     }
 
-    private fun rig(holdRealConnect: Boolean = false): Rig {
+    private fun rig(holdRealConnect: Boolean = false, lastDevice: ScannedDevice? = null, demoRunningBeforeTheViewModel: Boolean = false): Rig {
         val gate = if (holdRealConnect) CompletableDeferred<Unit>() else null
         val factory = mockk<ConnectionFactory> {
             every { create(match { it.type == BtType.DEMO }) } answers { conn() }
@@ -88,12 +88,13 @@ class SettingsViewModelDemoTest {
         val repo = ObdRepository(factory, mockk<PidParser>(), mockk<DtcParser>())
         val prefs = mockk<AppPreferences> {
             coEvery { persistDevice(any()) } just Runs
-            every { lastDevice } returns flowOf(null)
+            every { this@mockk.lastDevice } returns flowOf(lastDevice)
             every { showAllBtDevices } returns flowOf(false)
             every { obdWatchdogTimeoutSeconds } returns flowOf(AppPreferences.DEFAULT_OBD_WATCHDOG_TIMEOUT_SECONDS)
             every { reconnectBaseDelaySeconds } returns flowOf(AppPreferences.DEFAULT_RECONNECT_BASE_DELAY_SECONDS)
             every { useGpsSpeed } returns flowOf(false)
         }
+        if (demoRunningBeforeTheViewModel) kotlinx.coroutines.runBlocking { repo.connect(ScannedDevice.demo("Demo")) }
         val log = mockk<AppLogRepository>(relaxed = true)
         val context = mockk<Context>(relaxed = true)
         val scanner = mockk<BluetoothDeviceScanner> { every { bondedDevices(any()) } returns emptyList() }
@@ -117,6 +118,8 @@ class SettingsViewModelDemoTest {
         assertEquals(false, r.controller.currentDemand.obd)
         assertTrue(r.vm.uiState.value.demoActive)
         assertNull(r.vm.uiState.value.demoBlock)
+        assertEquals("Demo", r.vm.uiState.value.connectedDevice)
+        assertEquals("DEMO", r.vm.uiState.value.connectedDeviceAddress)
         coVerify { r.log.log(LogLevel.INFO, "Demo started") }
     }
 
@@ -335,5 +338,55 @@ class SettingsViewModelDemoTest {
         assertEquals(DemoBlock.Connecting, SettingsUiState(isConnecting = true).demoBlock)
         assertEquals(DemoBlock.Reconnecting, SettingsUiState(isReconnecting = true).demoBlock)
         assertNull(SettingsUiState(isConnected = true, demoActive = true).demoBlock)
+    }
+
+    // --- Die Demo ist nie das letzte echte Geraet ---
+
+    private val lastReal = ScannedDevice(
+        device = mockk<android.bluetooth.BluetoothDevice> { every { address } returns "AA:BB:CC:DD:EE:FF" },
+        type = BtType.CLASSIC,
+        name = "My ELM",
+    )
+
+    private fun assertDemoNamedNotTheLastAdapter(state: SettingsUiState) {
+        assertEquals("DEMO", state.connectedDeviceAddress)
+        assertEquals("Demo", state.connectedDevice)
+        assertTrue("die Zeile des letzten echten Adapters gilt nicht als verbunden", lastReal.address != state.connectedDeviceAddress)
+        assertEquals(lastReal.address, state.lastDeviceAddress) // das letzte Geraet bleibt gemerkt, nur nicht als "verbunden" markiert
+    }
+
+    @Test
+    fun `a demo started from outside the view model does not mark the last real adapter as connected`() = runTest {
+        val r = rig(lastDevice = lastReal)
+        advanceUntilIdle()
+
+        r.repo.connect(ScannedDevice.demo("Demo")) // z. B. der Willkommensbildschirm: nicht ueber dieses ViewModel
+        advanceUntilIdle()
+
+        assertTrue(r.vm.uiState.value.demoActive)
+        assertDemoNamedNotTheLastAdapter(r.vm.uiState.value)
+    }
+
+    @Test
+    fun `a view model created while the demo already runs does not mark the last real adapter as connected`() = runTest {
+        val r = rig(lastDevice = lastReal, demoRunningBeforeTheViewModel = true)
+
+        advanceUntilIdle()
+
+        assertTrue(r.vm.uiState.value.demoActive)
+        assertDemoNamedNotTheLastAdapter(r.vm.uiState.value)
+    }
+
+    @Test
+    fun `an auto-connected real adapter is still named by the last device`() = runTest {
+        val r = rig(lastDevice = lastReal)
+        advanceUntilIdle()
+
+        r.repo.connect(lastReal) // Auto-Reconnect: nicht ueber dieses ViewModel
+        advanceUntilIdle()
+
+        assertFalse(r.vm.uiState.value.demoActive)
+        assertEquals("AA:BB:CC:DD:EE:FF", r.vm.uiState.value.connectedDeviceAddress)
+        assertEquals("My ELM", r.vm.uiState.value.connectedDevice)
     }
 }

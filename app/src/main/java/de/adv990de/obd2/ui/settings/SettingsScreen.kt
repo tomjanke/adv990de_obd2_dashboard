@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import de.adv990de.obd2.BuildConfig
+import de.adv990de.obd2.R
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import de.adv990de.obd2.location.LocationPermissions
@@ -192,7 +193,8 @@ internal fun SettingsScreen(
     // Die Zustandszeile je Kategorie aus den schon gesammelten Zustaenden.
     val resources = LocalResources.current
     val facts = SettingsFacts(
-        connectedDeviceName = state.connectedDevice?.takeIf { it.isNotBlank() },
+        // Die Demo nennt sich mit dem uebersetzten Namen, nicht mit der englischen Konstante des ViewModels.
+        connectedDeviceName = if (state.demoActive) resources.getString(R.string.demo_device_name) else state.connectedDevice?.takeIf { it.isNotBlank() },
         isConnecting = state.isConnecting,
         hasConnectionError = state.error != null,
         theme = theme,
