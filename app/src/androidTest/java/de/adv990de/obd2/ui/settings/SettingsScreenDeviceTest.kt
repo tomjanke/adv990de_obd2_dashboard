@@ -56,6 +56,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import de.adv990de.obd2.ui.permission.BluetoothPermissionState
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -128,10 +129,10 @@ class SettingsScreenDeviceTest {
      * [category] opens that category's rows (the wide layout selects it, the compact one opens its detail), so a test sees the same page in every
      * orientation of the device; `null` shows the start state (wide: Connection selected; compact: the category list).
      */
-    private fun launchSettingsScreen(category: SettingsCategory? = null) {
+    private fun launchSettingsScreen(category: SettingsCategory? = null, bluetoothState: BluetoothPermissionState? = null) {
         composeRule.setContent {
             val navController = rememberNavController()
-            SettingsScreen(navController = navController, initialCategory = category)
+            SettingsScreen(navController = navController, initialCategory = category, bluetoothState = bluetoothState)
         }
         composeRule.waitForIdle()
     }
@@ -235,8 +236,9 @@ class SettingsScreenDeviceTest {
     fun emptyState_noPairedDevicesMessage_isVisible() {
         // BluetoothDeviceScanner is a relaxed mock from TestAppModule.
         // In DEBUG builds bondedDevices() returns [OBD Sim, ...real...]; the relaxed mock
-        // returns an empty list, so the "No paired OBD2 devices found" text is shown.
-        launchSettingsScreen(SettingsCategory.Connection)
+        // returns an empty list, so the "No paired OBD2 devices found" text is shown — but only WITH the Bluetooth permission (without it the list is empty because
+        // it may not be read, and the prompt row says so instead): the state is handed in, whatever the device grants.
+        launchSettingsScreen(SettingsCategory.Connection, bluetoothState = BluetoothPermissionState { true })
         composeRule
             .onNodeWithText(composeRule.activity.getString(R.string.settings_no_paired_devices))
             .assertIsDisplayed()

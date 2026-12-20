@@ -17,7 +17,7 @@ import org.junit.Test
 // unten und meint, der Rueckgabewert einer echten Berechtigungspruefung werde ignoriert. Es
 // ist aber ein MockK-Call-Matcher, kein echter Aufruf, der ein Ergebnis verwerfen wuerde —
 // Lint kann diesen Unterschied nicht erkennen (gleiches Prinzip wie das InlinedApi-Suppress
-// in BluetoothPermissions.kt / PermissionGate.kt).
+// in BluetoothPermissions.kt / Permissions.kt).
 @SuppressLint("UseCheckPermission")
 class BluetoothPermissionsTest {
 

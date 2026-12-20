@@ -153,7 +153,7 @@ class ObdForegroundService : Service() {
     // result the way it would a literal `if`, even though the guard is exactly as real (this
     // call is only reachable from the ForegroundStartMode.TYPED branch, which
     // resolveForegroundStartMode() returns exclusively at API 34+). Same limitation as the
-    // InlinedApi suppress in BluetoothPermissions.kt/LocationPermissions.kt/PermissionGate.kt.
+    // InlinedApi suppress in BluetoothPermissions.kt/LocationPermissions.kt/Permissions.kt.
     @SuppressLint("NewApi")
     private fun startForegroundTyped(notification: Notification, type: Int) {
         startForeground(NOTIF_ID, notification, type)

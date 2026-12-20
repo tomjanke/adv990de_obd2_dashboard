@@ -209,8 +209,9 @@
     <string name="obd_err_bluetooth_permission">Falta el permiso de Bluetooth. Concédelo en los ajustes del sistema.</string>
 
     <!-- PermissionGate -->
-    <string name="permission_bt_title">Se necesita el permiso de Bluetooth</string>
+    <string name="permission_bt_title">Se necesita el permiso de Bluetooth para conectar</string>
     <string name="permission_bt_rationale">La app necesita acceso a Bluetooth para comunicarse con el adaptador OBD2.</string>
+    <string name="permission_bt_optional_hint">La bitácora, los tracks y la demo funcionan también sin este permiso.</string>
     <string name="permission_grant">Conceder permiso</string>
     <string name="permission_settings_hint">Si Android ya no muestra el cuadro de permisos, permite Bluetooth en los ajustes de la app.</string>
     <string name="permission_open_settings">Abrir los ajustes de la app</string>

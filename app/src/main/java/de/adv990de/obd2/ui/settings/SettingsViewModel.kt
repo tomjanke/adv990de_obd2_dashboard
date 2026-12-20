@@ -160,7 +160,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun loadDevices() {
-        // Die Bluetooth-Berechtigung kann ab Android 12 auch nach dem PermissionGate wegfallen.
+        // Die Bluetooth-Berechtigung kann ab Android 12 auch nach der Anfrage wegfallen.
         // Dann bleibt die Geraeteliste leer statt die App mit einer SecurityException zu beenden.
         var failed = false
         val devices = try {

@@ -32,6 +32,7 @@ class SettingsIndexSourceTest {
         "display.weather_permission_hint" to "permission hint under the hide-nav switch, not a setting",
         "display.gps_permission_hint" to "permission hint under the GPS switch, not a setting",
         "alarms.notifications_hint" to "notification hint under the alarms, not a setting",
+        "connection.bluetooth_permission_hint" to "permission prompt of the connection category (only without the Bluetooth permission), not a setting",
         "vehicle.maintenance_reminders_hint" to "notification hint under the maintenance reminder switch, not a setting",
     )
 

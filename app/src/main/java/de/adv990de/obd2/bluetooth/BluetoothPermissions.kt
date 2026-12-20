@@ -14,8 +14,8 @@ import androidx.core.content.ContextCompat
  * jederzeit entziehen kann — auch während einer laufenden Verbindung. Darunter genügt BLUETOOTH,
  * eine Install-Time-Berechtigung, die nicht entzogen werden kann; dort liefern die Prüfungen deshalb immer true, ohne den Context zu befragen.
  *
- * Das ersetzt nicht den PermissionGate in der UI — es ist die zweite Verteidigungslinie für
- * den Fall, dass die Berechtigung nach dem Gate wegfällt.
+ * Das ersetzt nicht die Abfrage in der UI (BluetoothPermissionPrompt) — es ist die zweite Verteidigungslinie für
+ * den Fall, dass die Berechtigung nach der Anfrage wegfällt.
  */
 // InlinedApi: BLUETOOTH_CONNECT ist eine reine String-Konstante, die der
 // Compiler einbettet. Das ist hier gewollt — der SDK_INT-Guard in hasRuntimePermission
@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat
 // erkennt nur einen direkten `Build.VERSION.SDK_INT >= ...`-Vergleich — es sieht den Guard nicht
 // durch den `sdkInt`-Parameter hindurch, obwohl alle echten Call-Sites unten den Default (das
 // echte Build.VERSION.SDK_INT) nutzen und nur Tests ihn ueberschreiben (gleiches Pattern wie
-// PermissionGate.requiredPermissions()).
+// Permissions.kt requiredPermissions()).
 @SuppressLint("InlinedApi")
 object BluetoothPermissions {
 

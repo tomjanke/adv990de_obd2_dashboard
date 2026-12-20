@@ -1,6 +1,7 @@
 package de.adv990de.obd2.ui.settings
 
 import de.adv990de.obd2.ui.UiText
+import de.adv990de.obd2.ui.permission.BluetoothPermissionState
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -12,7 +13,10 @@ import org.junit.Test
  */
 class ConnectionRowsDemoTest {
 
-    private fun rows(state: SettingsUiState) = connectionRows(state, vm = mockk(), showAllBtDevices = false, watchdogTimeoutSeconds = 20, reconnectBaseDelaySeconds = 3)
+    private fun rows(state: SettingsUiState, bluetoothGranted: Boolean = true) = connectionRows(
+        state, vm = mockk(), showAllBtDevices = false, watchdogTimeoutSeconds = 20, reconnectBaseDelaySeconds = 3,
+        bluetoothPermission = BluetoothPermissionState { bluetoothGranted }, onGrantBluetooth = {}, onOpenAppSettings = {}, onConnect = {},
+    )
 
     @Test
     fun `the demo row is the first row of the connection category`() {
@@ -26,10 +30,10 @@ class ConnectionRowsDemoTest {
     fun `the demo row stays when the device list failed for a missing Bluetooth permission`() {
         val state = SettingsUiState(bondedDevices = emptyList(), error = UiText.DynamicString("Bluetooth permission missing"))
 
-        val ids = rows(state).map { it.id }
+        val ids = rows(state, bluetoothGranted = false).map { it.id }
 
         assertTrue("connection.demo" in ids)
-        assertTrue("die Liste ist leer", "connection.no_devices" in ids)
+        assertTrue("der Weg zur Berechtigung steht neben der Demo", "connection.bluetooth_permission_hint" in ids)
         assertEquals("connection.demo", ids.first())
     }
 

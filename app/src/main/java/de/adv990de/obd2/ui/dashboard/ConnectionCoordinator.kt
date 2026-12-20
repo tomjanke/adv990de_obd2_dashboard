@@ -3,7 +3,9 @@ package de.adv990de.obd2.ui.dashboard
 import android.bluetooth.BluetoothAdapter
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BluetoothPermissionChecker
 import de.adv990de.obd2.bluetooth.BtType
+import de.adv990de.obd2.bluetooth.shouldAutoConnect
 import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.LogLevel
@@ -75,6 +77,7 @@ class ConnectionCoordinator @Inject constructor(
     private val appLogRepository: AppLogRepository,
     private val bluetoothAdapter: BluetoothAdapter,
     private val serviceController: ObdServiceController,
+    private val bluetoothPermission: BluetoothPermissionChecker,
 ) {
 
     // Getrennt vom Messwert-Strom: flatMapLatest dort wuerde die Schleife in dem Moment abbrechen,
@@ -147,6 +150,12 @@ class ConnectionCoordinator @Inject constructor(
     private suspend fun autoConnect(onEvent: (ConnectionEvent) -> Unit) {
         if (obdRepository.isConnectedFlow.value) return
         val savedDevice = appPreferences.lastDevice.first() ?: return
+        // Ohne Bluetooth-Berechtigung (frueher abgelehnt, nie gefragt: die App laeuft auch so) tut der Auto-Connect nichts: kein Versuch, kein Fehler, kein Band, kein Dialog.
+        // Gefragt wird dort, wo der Nutzer verbindet (Einstellungen → Verbindung); danach gilt wieder alles wie gehabt.
+        if (!shouldAutoConnect(bluetoothPermission.hasBluetoothPermission(), savedDevice)) {
+            appLogRepository.log(LogLevel.INFO, "Not auto-connecting to ${savedDevice.name}: Bluetooth permission missing")
+            return
+        }
         onEvent(ConnectionEvent.Attempting(attempt = 0, total = RECONNECT_ATTEMPT_COUNT))
         appLogRepository.log(LogLevel.INFO, "Connecting to ${savedDevice.name}…")
         // "Trennen" waehrend des Aufbaus schliesst die entstehende Verbindung (ObdRepository.disconnectByUser): der Versuch scheitert dann oder wird gerade noch
@@ -221,6 +230,13 @@ class ConnectionCoordinator @Inject constructor(
 
         // Einmal vor der Schleife gelesen, wie coldLaunchDevice oben: die Basis-Verzoegerung
         // aendert sich zwischen Versuchen derselben Reconnect-Runde nicht.
+        // Ohne Bluetooth-Berechtigung gibt es nichts wiederzuverbinden (sie kann nur fehlen, wenn sie nie erteilt wurde: ein Entzug beendet den Prozess). Weder ein Versuch noch ein
+        // Fehler: die Runde endet sauber ("getrennt"), damit die Oberflaeche nicht bei "verbindet neu" stehen bleibt. Simulator und Demo brauchen die Berechtigung nicht.
+        if (!shouldAutoConnect(bluetoothPermission.hasBluetoothPermission(), inMemoryDevice ?: coldLaunchDevice)) {
+            appLogRepository.log(LogLevel.INFO, "Not reconnecting: Bluetooth permission missing")
+            onEvent(ConnectionEvent.Aborted)
+            return
+        }
         val baseDelaySeconds = appPreferences.reconnectBaseDelaySeconds.first()
         for ((attempt, delayMs) in reconnectDelays(baseDelaySeconds).withIndex()) {
             // Der Nutzer koennte inzwischen manuell verbunden haben.

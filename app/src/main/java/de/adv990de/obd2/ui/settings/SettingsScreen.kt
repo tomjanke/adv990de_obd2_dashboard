@@ -17,15 +17,28 @@ import de.adv990de.obd2.BuildConfig
 import de.adv990de.obd2.R
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.location.LocationPermissions
+import android.os.Build
+import de.adv990de.obd2.ui.permission.BluetoothPermissionState
+import de.adv990de.obd2.ui.permission.NotificationPromptMemory
+import de.adv990de.obd2.ui.permission.PermissionRequester
 import de.adv990de.obd2.ui.permission.appSettingsIntent
+import de.adv990de.obd2.ui.permission.handleReminderSwitch
+import de.adv990de.obd2.ui.permission.notificationPermissionGranted
+import de.adv990de.obd2.ui.permission.optionalPermissions
+import de.adv990de.obd2.ui.permission.rememberBluetoothPermissionState
+import de.adv990de.obd2.ui.permission.rememberPermissionRequester
+import de.adv990de.obd2.ui.permission.requestBluetooth
+import de.adv990de.obd2.ui.permission.shouldAskNotifications
 import de.adv990de.obd2.ui.permission.rememberLocationPermissionState
 import de.adv990de.obd2.ui.permission.rememberNotificationsEnabled
 import de.adv990de.obd2.ui.DriveStateViewModel
 
 /**
  * The settings page: ViewModels, permission launchers and the two permission effects live here; layout, state and the category list are in [SettingsHost].
- * [initialCategory] opens that category (wide layout: selected; compact: its detail) — for tests and later entry points; [layoutOverride] is for tests only.
+ * [initialCategory] opens that category (wide layout: selected; compact: its detail) — for tests and later entry points; [layoutOverride], [bluetoothState] and
+ * [permissionRequester] are for tests only (production: null). A revoked permission ends the test process and the system dialog cannot be driven, so tests hand in a state and a requester.
  */
 @Composable
 internal fun SettingsScreen(
@@ -40,6 +53,8 @@ internal fun SettingsScreen(
     alarmVm: AlarmSettingsViewModel = hiltViewModel(),
     reminderVm: MaintenanceReminderSettingsViewModel = hiltViewModel(),
     layoutOverride: SettingsLayout? = null,
+    bluetoothState: BluetoothPermissionState? = null,
+    permissionRequester: PermissionRequester? = null,
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val logOnlyDtc by recordingVm.logOnlyDtc.collectAsStateWithLifecycle()
@@ -65,6 +80,9 @@ internal fun SettingsScreen(
     // Benachrichtigungen koennen ebenso ausserhalb der App geaendert werden: auch dieser Stand wird bei jedem ON_RESUME neu gelesen (Hinweis der Gruppe "Alarme").
     val notificationsEnabled = rememberNotificationsEnabled()
     var gpsRequestDenied by rememberSaveable { mutableStateOf(false) }
+    // Bluetooth wird hier gefragt, wo ein Adapter gebraucht wird (kein globales Tor mehr); die Benachrichtigungen mit der ersten Frage nach Bluetooth und beim Einschalten der Wartungserinnerung.
+    val bluetoothPermission = bluetoothState ?: rememberBluetoothPermissionState()
+    val requester = permissionRequester ?: rememberPermissionRequester()
     val openAppSettings: () -> Unit = {
         try {
             context.startActivity(appSettingsIntent(context.packageName))
@@ -119,7 +137,8 @@ internal fun SettingsScreen(
     val roadbookEnabled by displayVm.roadbookEnabled.collectAsStateWithLifecycle()
     val roadbookSensitivity by displayVm.roadbookSensitivity.collectAsStateWithLifecycle()
     val showAllBtDevices by vm.showAllBtDevices.collectAsStateWithLifecycle()
-    LaunchedEffect(showAllBtDevices) { vm.loadDevices() }
+    // Auch nach einer Erteilung neu laden: ohne die Berechtigung bleibt die Liste leer (mit Fehlertext), danach sind die gekoppelten Geraete da.
+    LaunchedEffect(showAllBtDevices, bluetoothPermission.granted) { vm.loadDevices() }
     val rpmBlinkThreshold by displayVm.rpmBlinkThreshold.collectAsStateWithLifecycle()
     val rpmDynamicThreshold by displayVm.rpmDynamicThreshold.collectAsStateWithLifecycle()
     val watchdogTimeoutSeconds by vm.obdWatchdogTimeoutSeconds.collectAsStateWithLifecycle()
@@ -140,7 +159,22 @@ internal fun SettingsScreen(
             )
         }
     }
-    val connectionList = connectionRows(state, vm, showAllBtDevices, watchdogTimeoutSeconds, reconnectBaseDelaySeconds)
+    // Das erste Tippen auf ein Geraet fragt, was fehlt (Bluetooth, einmal je Prozess die Benachrichtigungen) und verbindet erst danach; ist alles da, verbindet es sofort.
+    val connectDevice: (ScannedDevice) -> Unit = { device ->
+        val askNotifications = shouldAskNotifications(Build.VERSION.SDK_INT, notificationPermissionGranted(context), NotificationPromptMemory.askedThisProcess)
+        if (bluetoothPermission.granted && !askNotifications) {
+            vm.connect(device)
+        } else {
+            requester.requestBluetooth(bluetoothPermission) { vm.connect(device) }
+        }
+    }
+    val connectionList = connectionRows(
+        state, vm, showAllBtDevices, watchdogTimeoutSeconds, reconnectBaseDelaySeconds,
+        bluetoothPermission = bluetoothPermission,
+        onGrantBluetooth = { requester.requestBluetooth(bluetoothPermission) },
+        onOpenAppSettings = openAppSettings,
+        onConnect = connectDevice,
+    )
     val displayList = displayRows(
         state = DisplaySettingsState(
             theme = theme,
@@ -185,7 +219,18 @@ internal fun SettingsScreen(
         fuelVm::setReserveKm,
         remindersEnabled = maintenanceRemindersEnabled,
         showReminderHint = maintenanceReminderHint(maintenanceRemindersEnabled, notificationsEnabled),
-        onRemindersChange = reminderVm::setEnabled,
+        // Beim Einschalten fragt der Schalter die Benachrichtigungen selbst (ein Nutzer, der nur das Logbuch benutzt, wuerde sonst nie gefragt).
+        onRemindersChange = { on ->
+            handleReminderSwitch(
+                on = on,
+                askNotifications = shouldAskNotifications(Build.VERSION.SDK_INT, notificationPermissionGranted(context), NotificationPromptMemory.askedThisProcess),
+                setEnabled = reminderVm::setEnabled,
+                requestNotifications = {
+                    NotificationPromptMemory.askedThisProcess = true
+                    requester.request(optionalPermissions()) { }
+                },
+            )
+        },
         onOpenAppSettings = openAppSettings,
     )
     val infoList = infoRows(navController, crashVm)

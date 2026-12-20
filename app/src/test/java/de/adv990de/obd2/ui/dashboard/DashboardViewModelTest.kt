@@ -3127,6 +3127,7 @@ class DashboardViewModelTest {
                 obdRepo, prefs, appContext, logRepo,
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
             ),
+            de.adv990de.obd2.bluetooth.BluetoothPermissionChecker { true },
         ),
         ReadingsPipeline(obdRepo, sessionRepo, prefs, logRepo, crashReporter, gpsSource, mockk(relaxed = true)),
         savedStateHandle,

@@ -6,8 +6,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PermissionGateTest {
+class PermissionsTest {
 
+    // Seit dem Demo-Modus gibt es kein globales Tor mehr: requiredPermissions() ist, was das VERBINDEN braucht (der Hinweis in den Einstellungen fragt danach),
+    // optionalPermissions() sperrt nie. Die frueheren Tests des Tores ("Pflicht sperrt, optional nie") decken jetzt genau diese beiden Funktionen ab.
+    //
     // Build.VERSION_CODES.S = 31, TIRAMISU = 33 (hartcodiert, damit der Test ohne
     // Robolectric/android.jar-Stub auskommt).
     // Seit 1.24.9 ohne BLE: Die App verbindet sich nur mit gekoppelten Classic-Adaptern. Dafuer genuegt BLUETOOTH
@@ -83,24 +86,16 @@ class PermissionGateTest {
     }
 
     @Test
-    fun `the gate opens when only the optional permission is missing`() {
+    fun `connecting is possible when only the optional permission is missing`() {
         val grantedExceptNotifications = { p: String -> p != Manifest.permission.POST_NOTIFICATIONS }
         assertTrue(allRequiredGranted(sdkInt = 34, isGranted = grantedExceptNotifications))
     }
 
     @Test
-    fun `the gate stays closed when a required bluetooth permission is missing`() {
+    fun `connecting is not possible when a required bluetooth permission is missing`() {
         val connectMissing = { p: String -> p != Manifest.permission.BLUETOOTH_CONNECT }
         assertFalse(allRequiredGranted(sdkInt = 34, isGranted = connectMissing))
         val nothing = { _: String -> false }
         assertFalse(allRequiredGranted(sdkInt = 30, isGranted = nothing))
-    }
-
-    @Test
-    fun `an optional permission is only asked for while it is missing`() {
-        val allGranted = { _: String -> true }
-        assertFalse(anyRequestedMissing(sdkInt = 34, isGranted = allGranted))
-        val notificationsMissing = { p: String -> p != Manifest.permission.POST_NOTIFICATIONS }
-        assertTrue(anyRequestedMissing(sdkInt = 34, isGranted = notificationsMissing))
     }
 }

@@ -23,7 +23,6 @@ import de.adv990de.obd2.data.LogLevel
 import de.adv990de.obd2.data.seedBlocking
 import de.adv990de.obd2.track.FollowSession
 import de.adv990de.obd2.ui.navigation.AppNavHost
-import de.adv990de.obd2.ui.permission.PermissionGate
 import de.adv990de.obd2.ui.theme.AmbientLightSensor
 import de.adv990de.obd2.ui.theme.AppTheme
 import de.adv990de.obd2.ui.theme.BrightnessLevel
@@ -71,9 +70,9 @@ class MainActivity : ComponentActivity() {
                 colorScheme = resolveColorScheme(theme, darkTheme),
                 typography = AppTypography
             ) {
-                PermissionGate {
-                    AppNavHost(rememberNavController())
-                }
+                // Kein globales Berechtigungstor (seit dem Demo-Modus): die App ist ohne Bluetooth benutzbar (Logbuch, Tracks, Nachfahren, Einstellungen, Demo).
+                // Die Bluetooth-Berechtigung wird dort gefragt, wo ein Adapter gebraucht wird (Einstellungen → Verbindung, ui/permission/BluetoothPermissionState.kt).
+                AppNavHost(rememberNavController())
             }
         }
         // Der Sensor ist nur angemeldet, solange die App im Vordergrund steht und die Einstellung an ist (ambientBrightness).

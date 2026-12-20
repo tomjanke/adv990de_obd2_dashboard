@@ -17,12 +17,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import de.adv990de.obd2.ui.components.AppHorizontalDivider
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.track.RoadbookSensitivity
 import de.adv990de.obd2.ui.DriveStateViewModel
 import de.adv990de.obd2.ui.navigation.Screen
 import de.adv990de.obd2.ui.navigation.openDataTransfer
 import de.adv990de.obd2.ui.navigation.openSubPage
+import de.adv990de.obd2.ui.permission.BluetoothPermissionPrompt
+import de.adv990de.obd2.ui.permission.BluetoothPermissionState
 
 /*
  * Die Zeilen der Einstellungsseite, je Kategorie eine Funktion (`SettingsCategory`): `connectionRows`, `displayRows`, `recordingRows`, `vehicleRows`
@@ -37,6 +40,10 @@ internal fun connectionRows(
     showAllBtDevices: Boolean,
     watchdogTimeoutSeconds: Int,
     reconnectBaseDelaySeconds: Int,
+    bluetoothPermission: BluetoothPermissionState,
+    onGrantBluetooth: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onConnect: (ScannedDevice) -> Unit,
 ): List<SettingsRow> = buildList {
     // Die Demo steht ueber der Liste der gekoppelten Geraete und gehoert nicht in den Scanner: sie braucht keine Bluetooth-Berechtigung. Der Fehler "Berechtigung fehlt" erscheint daneben.
     add(SettingsRow("connection.demo") {
@@ -48,6 +55,14 @@ internal fun connectionRows(
         )
         AppHorizontalDivider()
     })
+    // Ohne Bluetooth-Berechtigung (nie erteilt oder frueher abgelehnt) steht hier der Weg dorthin statt einer leeren Geraeteliste: Hinweis, "Berechtigung erteilen" und, nach einer Ablehnung,
+    // der Weg in die App-Einstellungen. Eine bedingte Zeile, die es nur ohne Berechtigung gibt.
+    if (!bluetoothPermission.granted) {
+        add(SettingsRow("connection.bluetooth_permission_hint") {
+            BluetoothPermissionPrompt(state = bluetoothPermission, onGrant = onGrantBluetooth, onOpenSettings = onOpenAppSettings)
+            AppHorizontalDivider()
+        })
+    }
     add(SettingsRow("connection.paired_devices_title") {
         Text(
             stringResource(R.string.settings_paired_devices),
@@ -71,7 +86,7 @@ internal fun connectionRows(
             val isConnected = device.address == state.connectedDeviceAddress
             DeviceRow(
                 device = device,
-                onClick = { vm.connect(device) },
+                onClick = { onConnect(device) },
                 onDisconnect = { vm.disconnect() },
                 enabled = !state.isConnecting,
                 isLastConnected = device.address == state.lastDeviceAddress,
@@ -80,7 +95,8 @@ internal fun connectionRows(
             AppHorizontalDivider()
         })
     }
-    if (state.bondedDevices.isEmpty()) {
+    // "Keine gekoppelten Geraete" nur mit Berechtigung: ohne sie ist die Liste leer, weil sie nicht gelesen werden darf, nicht weil nichts gekoppelt ist (der Hinweis oben sagt es).
+    if (state.bondedDevices.isEmpty() && bluetoothPermission.granted) {
         add(SettingsRow("connection.no_devices") {
             Text(
                 stringResource(R.string.settings_no_paired_devices),

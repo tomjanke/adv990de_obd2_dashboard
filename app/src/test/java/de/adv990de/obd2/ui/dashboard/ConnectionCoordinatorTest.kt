@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BluetoothPermissionChecker
 import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppLogRepository
@@ -101,9 +102,11 @@ class ConnectionCoordinatorTest {
         adapter: BluetoothAdapter = makeAdapter(),
         context: Context = mockk(relaxed = true),
         logRepo: AppLogRepository = mockk(relaxed = true),
+        bluetoothPermission: BluetoothPermissionChecker = BluetoothPermissionChecker { true },
     ) = ConnectionCoordinator(
         repo, prefs, logRepo, adapter,
         ObdServiceController(repo, prefs, context, logRepo, coordinatorScope),
+        bluetoothPermission,
     )
 
     // --- Test 1 ---

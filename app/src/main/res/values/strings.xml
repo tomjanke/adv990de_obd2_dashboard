@@ -208,8 +208,9 @@
     <string name="obd_err_bluetooth_permission">Bluetooth permission missing. Please grant it in the system settings.</string>
 
     <!-- PermissionGate -->
-    <string name="permission_bt_title">Bluetooth Permission Required</string>
+    <string name="permission_bt_title">Bluetooth permission needed to connect</string>
     <string name="permission_bt_rationale">The app needs Bluetooth access to communicate with the OBD2 adapter.</string>
+    <string name="permission_bt_optional_hint">The logbook, tracks and the demo work without this permission.</string>
     <string name="permission_grant">Grant Permission</string>
     <string name="permission_settings_hint">If Android no longer shows the permission dialog, allow Bluetooth in the app settings.</string>
     <string name="permission_open_settings">Open app settings</string>

@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BluetoothPermissionChecker
 import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppLogRepository
@@ -92,6 +93,7 @@ class ConnectionCoordinatorDemoTest {
         val coordinator = ConnectionCoordinator(
             repo.mock, prefs, log, makeAdapter(),
             ObdServiceController(repo.mock, prefs, context, log, coordinatorScope),
+            BluetoothPermissionChecker { true },
         )
         val events = mutableListOf<ConnectionEvent>()
         coordinator.start(coordinatorScope, events::add)
