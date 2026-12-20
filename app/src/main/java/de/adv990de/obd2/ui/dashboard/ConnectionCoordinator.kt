@@ -3,6 +3,7 @@ package de.adv990de.obd2.ui.dashboard
 import android.bluetooth.BluetoothAdapter
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.LogLevel
@@ -117,6 +118,21 @@ class ConnectionCoordinator @Inject constructor(
     private fun userDisconnectedSince(requestedAt: Int): Boolean =
         obdRepository.userDisconnectCount.value != requestedAt
 
+    /**
+     * Ist das letzte verbundene Geraet die Demo? Die Demo ist eine Vorfuehrung: wird sie verloren (Watchdog, eingefrorene Werte), bleibt sie beendet — es gibt keinen Adapter, den man
+     * wieder erreichen koennte, und eine Wiederverbindung wuerde sie (und ihren Dienst) gegen den Willen des Nutzers neu starten. Das Repository vergisst sie bei "Beenden" selbst
+     * ([ObdRepository.disconnectByUser]); der Verlust laesst sie stehen, deshalb entscheidet der Koordinator VOR jedem Versuch.
+     *
+     * Meldet [ConnectionEvent.Aborted] (sauber getrennt, kein Fehler, kein Spinner): der Verlust hat die Oberflaeche schon auf "verbindet neu" gesetzt, und ohne ein
+     * Ende bliebe sie dort stehen. Kein `Connected`, kein `Failed` — es gibt weder eine Verbindung noch einen Fehler.
+     */
+    private suspend fun demoEnded(onEvent: (ConnectionEvent) -> Unit): Boolean {
+        if (obdRepository.lastConnectedDevice.value?.type != BtType.DEMO) return false
+        appLogRepository.log(LogLevel.INFO, "Demo ended, not reconnecting")
+        onEvent(ConnectionEvent.Aborted)
+        return true
+    }
+
     private suspend fun abort(onEvent: (ConnectionEvent) -> Unit) {
         appLogRepository.log(LogLevel.INFO, "Reconnect cancelled: the user disconnected")
         onEvent(ConnectionEvent.Aborted)
@@ -133,6 +149,7 @@ class ConnectionCoordinator @Inject constructor(
         // "Trennen" waehrend des Aufbaus schliesst die entstehende Verbindung (ObdRepository.disconnectByUser): der Versuch scheitert dann oder wird gerade noch
         // fertig. Beides ist der Wunsch des Nutzers, kein Verbindungsfehler — wie in der Schleife unten: weder Wiederverbindung noch Dienst-Start noch Connected.
         val disconnectsAtStart = obdRepository.userDisconnectCount.value
+        obdRepository.setReconnecting(true)
         try {
             // Nicht connect(): Der Nutzer koennte in den ersten Sekunden selbst verbunden haben, und der
             // Auto-Connect darf diese Verbindung nicht ersetzen (die Entscheidung faellt im Repository
@@ -143,7 +160,8 @@ class ConnectionCoordinator @Inject constructor(
                 return
             }
             appLogRepository.log(LogLevel.INFO, connectedLogMessage(savedDevice.name, obdRepository.adapterInit))
-            serviceController.start()
+            // Eine Demo bekommt nie einen Vordergrunddienst (sie ist keine Aufzeichnung und haelt den Prozess nicht).
+            if (!obdRepository.isDemo) serviceController.start()
             onEvent(ConnectionEvent.Connected)
         } catch (e: CancellationException) {
             throw e
@@ -154,6 +172,9 @@ class ConnectionCoordinator @Inject constructor(
             }
             appLogRepository.log(LogLevel.ERROR, "Connection error: ${e.message ?: e.javaClass.simpleName}")
             requestReconnect()
+        } finally {
+            // Auch bei Abbruch und Ausnahme: ein haengengebliebenes "verbindet" sperrte die Oberflaeche fuer immer.
+            obdRepository.setReconnecting(false)
         }
     }
 
@@ -171,75 +192,93 @@ class ConnectionCoordinator @Inject constructor(
                 abort(onEvent)
                 return@collect
             }
-            // Beim Kaltstart ist das Geraet im Speicher null — dann aus dem DataStore. Einmal vor
-            // der Schleife gelesen: Die Adresse aendert sich zwischen Versuchen nicht.
-            val inMemoryDevice = obdRepository.lastConnectedDevice.value
-            val coldLaunchDevice = if (inMemoryDevice != null) null else appPreferences.lastDevice.first()
-            if (inMemoryDevice == null && coldLaunchDevice == null) {
-                // Kein Geraet bekannt — sofort abbrechen statt 93 Sekunden lang ins Leere zu warten.
-                appLogRepository.log(LogLevel.WARN, "No device configured")
-                fail(onEvent, R.string.err_no_device)
-                return@collect
+            if (demoEnded(onEvent)) return@collect
+            // Das Repository erfaehrt von der laufenden Runde ([ObdRepository.reconnecting]): angemeldet vor dem ersten Versuch, abgemeldet in JEDEM Fall am Ende.
+            obdRepository.setReconnecting(true)
+            try {
+                reconnectRound(requestedAt, onEvent)
+            } finally {
+                obdRepository.setReconnecting(false)
             }
-
-            // Einmal vor der Schleife gelesen, wie coldLaunchDevice oben: die Basis-Verzoegerung
-            // aendert sich zwischen Versuchen derselben Reconnect-Runde nicht.
-            val baseDelaySeconds = appPreferences.reconnectBaseDelaySeconds.first()
-            for ((attempt, delayMs) in reconnectDelays(baseDelaySeconds).withIndex()) {
-                // Der Nutzer koennte inzwischen manuell verbunden haben.
-                if (obdRepository.isConnectedFlow.value) return@collect
-                if (userDisconnectedSince(requestedAt)) {
-                    abort(onEvent)
-                    return@collect
-                }
-                onEvent(ConnectionEvent.Attempting(attempt + 1, RECONNECT_ATTEMPT_COUNT))
-                appLogRepository.log(LogLevel.INFO, "Reconnect attempt ${attempt + 1}/$RECONNECT_ATTEMPT_COUNT")
-                // Die Wartezeit endet vorzeitig, sobald der Nutzer trennt (StateFlow: kein Zustellungsloch).
-                val interrupted = withTimeoutOrNull(delayMs) {
-                    obdRepository.userDisconnectCount.first { it != requestedAt }
-                } != null
-                if (interrupted) {
-                    abort(onEvent)
-                    return@collect
-                }
-                if (!bluetoothAdapter.isEnabled) {
-                    appLogRepository.log(LogLevel.WARN, "Bluetooth disabled")
-                    fail(onEvent, R.string.obd_err_bluetooth_disabled)
-                    return@collect
-                }
-                // Zweite Pruefung: Der Nutzer koennte waehrend der Wartezeit verbunden haben.
-                if (obdRepository.isConnectedFlow.value) return@collect
-                try {
-                    if (inMemoryDevice != null) {
-                        obdRepository.reconnect()
-                    } else {
-                        obdRepository.connectIfDisconnected(coldLaunchDevice!!)  // oben auf non-null geprueft
-                    }
-                    if (userDisconnectedSince(requestedAt)) {
-                        // Der Versuch ist waehrend des "Trennen" fertig geworden; dessen Trennung folgt
-                        // gleich (sie wartet auf denselben Lock). Weder Dienst starten noch Connected melden.
-                        abort(onEvent)
-                        return@collect
-                    }
-                    val name = inMemoryDevice?.name ?: coldLaunchDevice?.name ?: "device"
-                    appLogRepository.log(LogLevel.INFO, connectedLogMessage(name, obdRepository.adapterInit))
-                    serviceController.start()
-                    onEvent(ConnectionEvent.Connected)
-                    return@collect  // isConnectedFlow wird true → der Messwert-Strom startet neu
-                } catch (ce: CancellationException) {
-                    throw ce
-                } catch (e: Exception) {
-                    // Naechster Versuch. Die Oberflaeche zeigt nur das Endergebnis; der Grund jedes
-                    // gescheiterten Versuchs steht im App-Log.
-                    appLogRepository.log(
-                        LogLevel.WARN,
-                        "Reconnect attempt ${attempt + 1}/$RECONNECT_ATTEMPT_COUNT failed: ${e.message ?: e.javaClass.simpleName}"
-                    )
-                }
-            }
-            appLogRepository.log(LogLevel.ERROR, "Connection failed after $RECONNECT_ATTEMPT_COUNT attempts")
-            fail(onEvent, R.string.err_reconnect_fail)
         }
+    }
+
+    /** Eine Runde der Wiederverbindung: bis zu [RECONNECT_ATTEMPT_COUNT] Versuche (s. [runReconnectLoop]). */
+    private suspend fun reconnectRound(requestedAt: Int, onEvent: (ConnectionEvent) -> Unit) {
+        // Beim Kaltstart ist das Geraet im Speicher null — dann aus dem DataStore. Einmal vor
+        // der Schleife gelesen: Die Adresse aendert sich zwischen Versuchen nicht.
+        val inMemoryDevice = obdRepository.lastConnectedDevice.value
+        val coldLaunchDevice = if (inMemoryDevice != null) null else appPreferences.lastDevice.first()
+        if (inMemoryDevice == null && coldLaunchDevice == null) {
+            // Kein Geraet bekannt — sofort abbrechen statt 93 Sekunden lang ins Leere zu warten.
+            appLogRepository.log(LogLevel.WARN, "No device configured")
+            fail(onEvent, R.string.err_no_device)
+            return
+        }
+
+        // Einmal vor der Schleife gelesen, wie coldLaunchDevice oben: die Basis-Verzoegerung
+        // aendert sich zwischen Versuchen derselben Reconnect-Runde nicht.
+        val baseDelaySeconds = appPreferences.reconnectBaseDelaySeconds.first()
+        for ((attempt, delayMs) in reconnectDelays(baseDelaySeconds).withIndex()) {
+            // Der Nutzer koennte inzwischen manuell verbunden haben.
+            if (obdRepository.isConnectedFlow.value) return
+            if (userDisconnectedSince(requestedAt)) {
+                abort(onEvent)
+                return
+            }
+            onEvent(ConnectionEvent.Attempting(attempt + 1, RECONNECT_ATTEMPT_COUNT))
+            appLogRepository.log(LogLevel.INFO, "Reconnect attempt ${attempt + 1}/$RECONNECT_ATTEMPT_COUNT")
+            // Die Wartezeit endet vorzeitig, sobald der Nutzer trennt (StateFlow: kein Zustellungsloch).
+            val interrupted = withTimeoutOrNull(delayMs) {
+                obdRepository.userDisconnectCount.first { it != requestedAt }
+            } != null
+            if (interrupted) {
+                abort(onEvent)
+                return
+            }
+            if (!bluetoothAdapter.isEnabled) {
+                appLogRepository.log(LogLevel.WARN, "Bluetooth disabled")
+                fail(onEvent, R.string.obd_err_bluetooth_disabled)
+                return
+            }
+            // Zweite Pruefung: Der Nutzer koennte waehrend der Wartezeit verbunden haben.
+            if (obdRepository.isConnectedFlow.value) return
+            // Und die Demo koennte waehrenddessen das letzte Geraet geworden sein (der Nutzer startet sie): sie wird nie neu verbunden.
+            if (demoEnded(onEvent)) return
+            try {
+                if (inMemoryDevice != null) {
+                    obdRepository.reconnect()
+                } else {
+                    obdRepository.connectIfDisconnected(coldLaunchDevice!!)  // oben auf non-null geprueft
+                }
+                if (userDisconnectedSince(requestedAt)) {
+                    // Der Versuch ist waehrend des "Trennen" fertig geworden; dessen Trennung folgt
+                    // gleich (sie wartet auf denselben Lock). Weder Dienst starten noch Connected melden.
+                    abort(onEvent)
+                    return
+                }
+                // reconnect() kehrt auch zurueck, ohne etwas zu bauen (die Demo; eine in der Zwischenzeit fertige Verbindung): nur eine STEHENDE Verbindung ist ein Erfolg —
+                // sonst loggte der Koordinator "verbunden", startete den Dienst und meldete Connected fuer eine Verbindung, die es nicht gibt.
+                if (inMemoryDevice != null) check(obdRepository.isConnectedFlow.value) { "reconnect returned without a connection" }
+                val name = inMemoryDevice?.name ?: coldLaunchDevice?.name ?: "device"
+                appLogRepository.log(LogLevel.INFO, connectedLogMessage(name, obdRepository.adapterInit))
+                // Eine Demo bekommt nie einen Vordergrunddienst (s. [autoConnect]).
+                if (!obdRepository.isDemo) serviceController.start()
+                onEvent(ConnectionEvent.Connected)
+                return  // isConnectedFlow wird true → der Messwert-Strom startet neu
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                // Naechster Versuch. Die Oberflaeche zeigt nur das Endergebnis; der Grund jedes
+                // gescheiterten Versuchs steht im App-Log.
+                appLogRepository.log(
+                    LogLevel.WARN,
+                    "Reconnect attempt ${attempt + 1}/$RECONNECT_ATTEMPT_COUNT failed: ${e.message ?: e.javaClass.simpleName}"
+                )
+            }
+        }
+        appLogRepository.log(LogLevel.ERROR, "Connection failed after $RECONNECT_ATTEMPT_COUNT attempts")
+        fail(onEvent, R.string.err_reconnect_fail)
     }
 
     /**

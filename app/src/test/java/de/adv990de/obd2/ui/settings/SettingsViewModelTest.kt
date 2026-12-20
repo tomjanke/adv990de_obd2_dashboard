@@ -78,7 +78,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `connect logs the adapter's answer to the reset in the connected line`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         val obdRepo = mockk<ObdRepository> {
             every { isConnectedFlow } returns MutableStateFlow(false)
             every { lastConnectedDevice } returns MutableStateFlow(null)
@@ -96,7 +96,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `connect persists device on success`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         val prefs = mockk<AppPreferences> {
             coEvery { persistDevice(any()) } just Runs
             every { lastDevice } returns flowOf(null)
@@ -115,7 +115,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `isConnecting is true during connect and false after success`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         // Use a real delay so the coroutine suspends at connect() and the intermediate
         // isConnecting=true state is observable via runCurrent().
         val obdRepo = mockk<ObdRepository> {
@@ -136,7 +136,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `error state set and isConnecting cleared when connect throws`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
         val obdRepo = mockk<ObdRepository> {
             every { isConnectedFlow } returns MutableStateFlow(false)
             coEvery { connect(any()) } throws Exception("connection refused")
@@ -154,7 +154,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a failed connect shows the localized reason, not the raw English exception text`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
         val obdRepo = mockk<ObdRepository> {
             every { isConnectedFlow } returns MutableStateFlow(false)
             coEvery { connect(any()) } throws BluetoothException.ConnectionFailed("read failed, socket might closed")
@@ -169,7 +169,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a failed connect whose exception has no message still shows an error`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
         val obdRepo = mockk<ObdRepository> {
             every { isConnectedFlow } returns MutableStateFlow(false)
             coEvery { connect(any()) } throws RuntimeException()
@@ -188,6 +188,7 @@ class SettingsViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val btDevice = mockk<android.bluetooth.BluetoothDevice> { every { address } returns "AA:BB:CC:DD:EE:FF" }
         val device = mockk<ScannedDevice> {
+            every { type } returns BtType.CLASSIC
             every { name } returns "ELM327"
             every { device } returns btDevice
             every { address } returns "AA:BB:CC:DD:EE:FF"
@@ -221,7 +222,7 @@ class SettingsViewModelTest {
         // Verifies the !isConnecting guard: when connect() is in progress (isConnecting=true),
         // the isConnectedFlow collector must NOT overwrite connectedDevice with the DataStore value.
         val isConnectedFlow = MutableStateFlow(false)
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         val obdRepo = mockk<ObdRepository> {
             every { this@mockk.isConnectedFlow } returns isConnectedFlow
             coEvery { connect(any()) } coAnswers {
@@ -256,7 +257,7 @@ class SettingsViewModelTest {
     fun `connectedDevice set and isConnecting cleared even when persistDevice fails`() = runTest {
         // Verifies best-effort semantics: a DataStore write failure must not block the
         // connected state — connectedDevice and isConnecting should reflect the successful connect.
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         val prefs = mockk<AppPreferences> {
             coEvery { persistDevice(any()) } throws Exception("disk full")
             every { lastDevice } returns flowOf(null)
@@ -283,6 +284,7 @@ class SettingsViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val btDevice = mockk<android.bluetooth.BluetoothDevice> { every { address } returns "AA:BB:CC:DD:EE:FF" }
         val device = mockk<ScannedDevice> {
+            every { type } returns BtType.CLASSIC
             every { name } returns "ELM327"
             every { this@mockk.device } returns btDevice
             every { address } returns "AA:BB:CC:DD:EE:FF"
@@ -390,7 +392,7 @@ class SettingsViewModelTest {
     fun `connect starts foreground service on success`() = runTest {
         val ctx = mockk<Context>(relaxed = true)
         val vm = makeVm(appContext = ctx)
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         vm.connect(device)
         advanceUntilIdle()
         // In Android unit test stubs the Intent constructor is a no-op, so we cannot inspect
@@ -406,7 +408,7 @@ class SettingsViewModelTest {
             coEvery { connect(any()) } throws Exception("connection refused")
         }
         val vm = makeVm(obdRepo = obdRepo, appContext = ctx)
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
         vm.connect(device)
         advanceUntilIdle()
         verify(exactly = 0) { ctx.startForegroundService(any()) }
@@ -422,7 +424,7 @@ class SettingsViewModelTest {
             coEvery { connect(any()) } just Runs
             every { adapterInit } returns null
         }
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327"; every { address } returns "AA:BB:CC:DD:EE:FF" }
         val vm = makeVm(obdRepo = obdRepo, appContext = ctx)
 
         vm.connect(device)
@@ -525,7 +527,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a failed connect stays visible when the device list is reloaded - only its own cause clears it`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
         val obdRepo = mockk<ObdRepository> {
             every { isConnectedFlow } returns MutableStateFlow(false)
             coEvery { connect(any()) } throws Exception("connection refused")
@@ -542,7 +544,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a failed connect is cleared when the connection comes up on another path - the dashboard reconnects`() = runTest {
-        val device = mockk<ScannedDevice> { every { name } returns "ELM327" }
+        val device = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "ELM327" }
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = mockk<ObdRepository> {
             every { this@mockk.isConnectedFlow } returns isConnectedFlow

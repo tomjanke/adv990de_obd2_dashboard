@@ -55,6 +55,11 @@ data class DashboardUiState(
     val gpsSpeedKmh: Float? = null,
     /** Warum gerade neu verbunden wird ([isReconnecting]); `null` ausserhalb eines Neuverbindens und bei einem Auto-Connect beim Start. Bestimmt mit [valuesLost] das laute Band. */
     val reconnectCause: ConnectionLostCause? = null,
+    /**
+     * Die Verbindung ist die Demo (`ObdRepository.isDemo`, gesetzt beim Aufbau des Links): die Sitzung schreibt nichts, loest keine Alarme aus und zaehlt keine Strecke.
+     * Endet mit Leerlauf, Verlust und Fehler (der Zustand danach ist nie eine Demo).
+     */
+    val isDemo: Boolean = false,
 ) {
     companion object {
         fun disconnected(error: UiText? = null) = DashboardUiState(isConnected = false, error = error)

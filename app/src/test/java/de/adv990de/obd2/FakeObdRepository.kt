@@ -20,6 +20,10 @@ internal fun fakeObdRepository(configure: ObdRepository.() -> Unit = {}): ObdRep
     mockk<ObdRepository> {
         every { isConnectedFlow } returns MutableStateFlow(false)
         every { userDisconnectCount } returns MutableStateFlow(0)
+        // Keine Demo (die Abschirmung der Demo-Sitzung fragt es; die Tests der Demo ueberschreiben es).
+        every { isDemo } returns false
+        // Der Koordinator meldet seine Wiederverbindungs-Runden an.
+        every { setReconnecting(any()) } just Runs
         every { supportedPidIds } returns MutableStateFlow(null)
         // Der Koordinator schreibt die Antwort auf ATZ in die Zeile "Connected to ..."; "keine" ist der neutrale Standard.
         every { adapterInit } returns null

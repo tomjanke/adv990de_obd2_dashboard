@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.crash.CrashReporter
 import de.adv990de.obd2.data.AppLogRepository
@@ -247,7 +248,7 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
             every { livePids(any()) } returns flow {
                 isConnectedFlow.value = false
                 throw ObdException.ConnectionLost()
@@ -272,7 +273,7 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
             every { livePids(any()) } returns flow {
                 // Simulate what livePids' internal disconnect() does:
                 isConnectedFlow.value = false
@@ -302,7 +303,7 @@ class DashboardViewModelTest {
     @Test
     fun `cold-launch reconnect falls back to persisted device when no in-memory device`() = runTest {
         val isConnectedFlow = MutableStateFlow(false)
-        val persistedDevice = mockk<ScannedDevice>()
+        val persistedDevice = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC }
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
             // Cold launch: no prior connect in this session → lastConnectedDevice is null
@@ -333,7 +334,7 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
             every { livePids(any()) } returns flow {
                 isConnectedFlow.value = false
                 throw ObdException.ConnectionLost()
@@ -361,7 +362,7 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
             every { livePids(any()) } returns flow {
                 isConnectedFlow.value = false
                 throw ObdException.ConnectionLost()
@@ -748,7 +749,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `auto-connect on startup triggers reconnect loop when connect fails`() = runTest {
-        val savedDevice = mockk<ScannedDevice> { every { name } returns "TestAdapter" }
+        val savedDevice = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "TestAdapter" }
         val obdRepo = fakeObdRepository {
             every { lastConnectedDevice } returns MutableStateFlow<ScannedDevice?>(null)
             coEvery { connectIfDisconnected(savedDevice) } throws Exception("BT unavailable")
@@ -818,7 +819,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `service is started when auto-connect succeeds on startup`() = runTest {
-        val savedDevice = mockk<ScannedDevice> { every { name } returns "TestAdapter" }
+        val savedDevice = mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "TestAdapter" }
         val ctx = mockk<Context>(relaxed = true)
         val obdRepo = fakeObdRepository {
             every { lastConnectedDevice } returns MutableStateFlow<ScannedDevice?>(null)
@@ -844,7 +845,7 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
             every { livePids(any()) } returns flow {
                 isConnectedFlow.value = false
                 throw ObdException.ConnectionLost()
@@ -871,13 +872,20 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { name } returns "TestAdapter" })
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC; every { name } returns "TestAdapter" })
+            // Nur die erste Sitzung reisst ab; die zweite (nach der gelungenen Wiederverbindung) endet still (sonst folgte ein Verlust dem anderen, ohne Ende; eine offen bleibende
+            // Sitzung liesse die Fehlerwache in virtueller Zeit ewig weiterzaehlen).
+            var sessions = 0
             every { livePids(any()) } returns flow {
-                isConnectedFlow.value = false
-                throw ObdException.ConnectionLost()
+                if (sessions++ == 0) {
+                    isConnectedFlow.value = false
+                    throw ObdException.ConnectionLost()
+                }
+                emit(emptyList())
             }
-            // First attempt fails, second succeeds
-            coEvery { reconnect() } throws Exception("fail") andThen Unit
+            // First attempt fails, second succeeds (a reconnect that returns counts as success only with a standing connection)
+            var reconnectCalls = 0
+            coEvery { reconnect() } coAnswers { if (reconnectCalls++ == 0) throw Exception("fail") else isConnectedFlow.value = true }
         }
         val sessionRepo = mockk<SessionRepository> {
             coEvery { startSession(any(), any()) } returns 1L
@@ -964,7 +972,7 @@ class DashboardViewModelTest {
         val isConnectedFlow = MutableStateFlow(false)
         val obdRepo = fakeObdRepository {
             every { this@fakeObdRepository.isConnectedFlow } returns isConnectedFlow
-            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+            every { lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
             every { livePids(any()) } returns flow {
                 isConnectedFlow.value = false
                 throw ObdException.ConnectionLost()

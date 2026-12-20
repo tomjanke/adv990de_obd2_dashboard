@@ -1,9 +1,9 @@
 package de.adv990de.obd2.bluetooth
 
 /**
- * Baut die Verbindung zu einem Geraet. Es gibt drei Arten: den gekoppelten Classic-Adapter (RFCOMM/SPP), den ECU-Simulator (nur im
- * Debug-Build angeboten) und die Demo (dieselbe simulierte ECU, in jedem Build). BLE gibt es seit 1.24.9 nicht mehr (die Geraeteliste hat nie BLE-Adapter angeboten:
- * der Scan wurde nirgends aufgerufen).
+ * Baut die Verbindung zu einem Geraet. Es gibt drei Arten: den gekoppelten Classic-Adapter (RFCOMM/SPP),
+ * den ECU-Simulator (nur im Debug-Build angeboten) und die Demo (dieselbe simulierte ECU, in jedem Build).
+ * BLE gibt es seit 1.24.9 nicht mehr (die Geraeteliste hat nie BLE-Adapter angeboten: der Scan wurde nirgends aufgerufen).
  */
 class ConnectionFactory {
 

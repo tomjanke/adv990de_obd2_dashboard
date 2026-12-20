@@ -31,6 +31,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.ObdRepository
@@ -305,7 +306,7 @@ class DashboardScreenTest {
     private fun startFailingReconnect() {
         val isConnectedFlow = MutableStateFlow(false)
         every { obdRepository.isConnectedFlow } returns isConnectedFlow
-        every { obdRepository.lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice>())
+        every { obdRepository.lastConnectedDevice } returns MutableStateFlow(mockk<ScannedDevice> { every { type } returns BtType.CLASSIC })
         coEvery { obdRepository.readVin() } returns null
         coEvery { obdRepository.readDtcs() } returns emptyList()
         every { obdRepository.livePids(any()) } returns flow {

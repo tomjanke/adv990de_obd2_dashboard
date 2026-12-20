@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.bluetooth.BluetoothDeviceScanner
 import de.adv990de.obd2.bluetooth.BluetoothException
+import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
@@ -166,8 +167,11 @@ class SettingsViewModel @Inject constructor(
             appLogRepository.log(LogLevel.INFO, "Connecting to ${device.name}…")
             try {
                 obdRepository.connect(device)
-                try { appPreferences.persistDevice(device) } catch (e: Exception) {
-                    Log.w(TAG, "persistDevice failed — last-device highlight and auto-reconnect will not work", e)
+                // Die Demo wird nie gemerkt: kein Auto-Connect, keine Hervorhebung als "letztes Geraet".
+                if (device.type != BtType.DEMO) {
+                    try { appPreferences.persistDevice(device) } catch (e: Exception) {
+                        Log.w(TAG, "persistDevice failed — last-device highlight and auto-reconnect will not work", e)
+                    }
                 }
                 appLogRepository.log(LogLevel.INFO, connectedLogMessage(device.name, obdRepository.adapterInit))
                 _uiState.value = _uiState.value.copy(
@@ -178,7 +182,8 @@ class SettingsViewModel @Inject constructor(
                 )
                 // Dieselbe Entscheidung (Dienst-Typ, abgelehnter Start) wie im ConnectionCoordinator — eine Stelle:
                 // ObdServiceController.start() wirft nicht, auch wenn Android den Dienst ablehnt (B4).
-                serviceController.start()
+                // Eine Demo bekommt keinen Vordergrunddienst: sie zeichnet nichts auf und haelt den Prozess nicht.
+                if (device.type != BtType.DEMO) serviceController.start()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 appLogRepository.log(LogLevel.ERROR, "Connection error: ${e.message ?: e.javaClass.simpleName}")

@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import de.adv990de.obd2.ObdServiceController
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
 import de.adv990de.obd2.data.AppLogRepository
 import de.adv990de.obd2.data.AppPreferences
@@ -65,7 +66,15 @@ class ConnectionCoordinatorTest {
         Dispatchers.resetMain()
     }
 
-    private val device = mockk<ScannedDevice> { every { name } returns "TestAdapter" }
+    private val device = mockk<ScannedDevice> { every { name } returns "TestAdapter"; every { type } returns BtType.CLASSIC }
+
+    /** Der Verbindungszustand der Attrappe: ein `reconnect()`, das gelingt, laesst ihn wahr werden (s. [reconnectSucceeds]). */
+    private var repoConnected = MutableStateFlow(false)
+
+    /** `reconnect()` baut eine Verbindung auf — nur eine stehende Verbindung ist ein Erfolg (der Koordinator prueft es nach dem Aufruf). */
+    private fun reconnectSucceeds(repo: ObdRepository) {
+        coEvery { repo.reconnect() } coAnswers { repoConnected.value = true }
+    }
 
     private fun makeRepo(
         connected: Boolean = false,
@@ -73,7 +82,10 @@ class ConnectionCoordinatorTest {
         userDisconnects: MutableStateFlow<Int> = MutableStateFlow(0),
         adapterReset: InitResult? = null,
     ): ObdRepository = mockk {
-        every { isConnectedFlow } returns MutableStateFlow(connected)
+        repoConnected = MutableStateFlow(connected)
+        every { isConnectedFlow } returns repoConnected
+        every { isDemo } returns false
+        every { setReconnecting(any()) } just Runs
         every { lastConnectedDevice } returns MutableStateFlow(lastConnected)
         every { userDisconnectCount } returns userDisconnects
         every { adapterInit } returns adapterReset
@@ -131,7 +143,7 @@ class ConnectionCoordinatorTest {
     @Test
     fun `the reconnect loop logs the adapter's answer to the reset in the connected line`() = runTest {
         val repo = makeRepo(lastConnected = device, adapterReset = InitResult("OK", 4))
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val logRepo = mockk<AppLogRepository>(relaxed = true)
         val coordinator = makeCoordinator(repo, fakeAppPreferences(lastDevice = null), logRepo = logRepo)
         coordinator.start(coordinatorScope, {})
@@ -162,7 +174,7 @@ class ConnectionCoordinatorTest {
     fun `a failed auto-connect hands over to the reconnect loop`() = runTest {
         val repo = makeRepo()
         coEvery { repo.connectIfDisconnected(device) } throws IllegalStateException("adapter busy")
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val events = mutableListOf<ConnectionEvent>()
 
         makeCoordinator(repo, fakeAppPreferences(lastDevice = device)).start(coordinatorScope, events::add)
@@ -270,7 +282,7 @@ class ConnectionCoordinatorTest {
     fun `a user disconnect during the wait aborts the loop at once`() = runTest {
         val userDisconnects = MutableStateFlow(0)
         val repo = makeRepo(lastConnected = device, userDisconnects = userDisconnects)
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val context = mockk<Context>(relaxed = true)
         val events = mutableListOf<ConnectionEvent>()
         val coordinator = makeCoordinator(repo, fakeAppPreferences(lastDevice = null), context = context)
@@ -292,7 +304,7 @@ class ConnectionCoordinatorTest {
     fun `a user disconnect between the request and the start of the round aborts it`() = runTest {
         val userDisconnects = MutableStateFlow(0)
         val repo = makeRepo(lastConnected = device, userDisconnects = userDisconnects)
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val events = mutableListOf<ConnectionEvent>()
         val coordinator = makeCoordinator(repo, fakeAppPreferences(lastDevice = null))
         coordinator.start(coordinatorScope, events::add)
@@ -346,7 +358,7 @@ class ConnectionCoordinatorTest {
     @Test
     fun `a user disconnect BEFORE the request does not suppress a later reconnect`() = runTest {
         val repo = makeRepo(lastConnected = device, userDisconnects = MutableStateFlow(1))
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val events = mutableListOf<ConnectionEvent>()
         val coordinator = makeCoordinator(repo, fakeAppPreferences(lastDevice = null))
         coordinator.start(coordinatorScope, events::add)
@@ -403,7 +415,7 @@ class ConnectionCoordinatorTest {
     @Test
     fun `a reconnect that succeeds is not logged as a failed attempt when the service start is refused`() = runTest {
         val repo = makeRepo(lastConnected = device)
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val logRepo = mockk<AppLogRepository>(relaxed = true)
         val events = mutableListOf<ConnectionEvent>()
         val coordinator = makeCoordinator(
@@ -516,7 +528,7 @@ class ConnectionCoordinatorTest {
         // Zwischen dem Beginn der Runde und dem ersten Versuch liegt das Lesen der Einstellung: trennt der Nutzer dort, darf kein Versuch angekuendigt werden.
         val userDisconnects = MutableStateFlow(0)
         val repo = makeRepo(lastConnected = device, userDisconnects = userDisconnects)
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val gate = CompletableDeferred<Unit>()
         val prefs = fakeAppPreferences(lastDevice = null)
         every { prefs.reconnectBaseDelaySeconds } returns flow { gate.await(); emit(3) }
@@ -541,7 +553,7 @@ class ConnectionCoordinatorTest {
         val userDisconnects = MutableStateFlow(0)
         val repo = makeRepo(connected = true, lastConnected = device, userDisconnects = userDisconnects)
         coEvery { repo.disconnect() } just Runs
-        coEvery { repo.reconnect() } just Runs
+        reconnectSucceeds(repo)
         val context = mockk<Context>(relaxed = true)
         val events = mutableListOf<ConnectionEvent>()
         val coordinator = makeCoordinator(repo, fakeAppPreferences(lastDevice = null), context = context)

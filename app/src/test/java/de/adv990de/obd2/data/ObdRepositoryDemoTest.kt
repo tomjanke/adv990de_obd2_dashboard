@@ -11,7 +11,7 @@ import de.adv990de.obd2.obd.PidParser
 import de.adv990de.obd2.obd.model.ObdException
 import io.mockk.Runs
 import io.mockk.coEvery
-import io.mockk.coVerify
+import io.mockk.verify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -107,6 +107,7 @@ class ObdRepositoryDemoTest {
         repo.disconnect()
 
         assertFalse(repo.isDemo)
+        assertEquals(demo, repo.lastConnectedDevice.value)
     }
 
     @Test
@@ -155,7 +156,7 @@ class ObdRepositoryDemoTest {
     }
 
     private fun verifyCreatedOnce(factory: ConnectionFactory) {
-        io.mockk.verify(exactly = 1) { factory.create(any()) }
+        verify(exactly = 1) { factory.create(any()) }
     }
 
     @Test

@@ -128,6 +128,8 @@ class ObdRepository @Inject constructor(
      * The last device that successfully connected in this process lifetime.
      * Null on cold launch until the first successful connect() call.
      * Not cleared by disconnect() — the reconnect path relies on this value being retained.
+     * **Exception: the demo** ([BtType.DEMO]) is forgotten by [disconnectByUser] (the user ended it for good, nothing may bring it back),
+     * decided inside [connectMutex] together with the reset.
      */
     private val _lastConnectedDevice = MutableStateFlow<ScannedDevice?>(null)
     val lastConnectedDevice: StateFlow<ScannedDevice?> = _lastConnectedDevice.asStateFlow()
@@ -186,9 +188,12 @@ class ObdRepository @Inject constructor(
         // dauern. Ihn jetzt zu schliessen bricht ihn ab (er endet mit einem Fehler und gibt den Lock frei), statt dass
         // "Trennen"/"Beenden" hinter ihm warten (B6).
         connecting?.close()
-        disconnect()
-        // Die Demo endet mit dem Wunsch des Nutzers fuer immer: kein Reconnect darf sie wieder aufbauen. Ein echter Adapter bleibt gemerkt.
-        if (_lastConnectedDevice.value?.type == BtType.DEMO) _lastConnectedDevice.value = null
+        connectMutex.withLock {
+            resetLocked()
+            // Die Demo endet mit dem Wunsch des Nutzers fuer immer: kein Reconnect darf sie wieder aufbauen. Ein echter Adapter bleibt gemerkt.
+            // Unter demselben Lock wie das Zuruecksetzen: ein dazwischen fertig werdender Aufbau einer neuen Demo bliebe sonst nicht verschont.
+            if (_lastConnectedDevice.value?.type == BtType.DEMO) _lastConnectedDevice.value = null
+        }
     }
 
     suspend fun disconnect() = connectMutex.withLock { resetLocked() }
@@ -240,7 +245,10 @@ class ObdRepository @Inject constructor(
         if (elm === controller) resetLocked()
     }
 
-    /** Schliesst die Verbindung und setzt alles zurueck, was zu ihr gehoerte. Must only be called while [connectMutex] is held. */
+    /**
+     * Schliesst die Verbindung und setzt alles zurueck, was zu ihr gehoerte — ausser dem gemerkten letzten Geraet (siehe unten;
+     * nur [disconnectByUser] vergisst eine Demo). Must only be called while [connectMutex] is held.
+     */
     private fun resetLocked() {
         _isConnected.value = false
         _isMoving.value = false
@@ -253,6 +261,7 @@ class ObdRepository @Inject constructor(
         // _lastConnectedDevice is intentionally NOT cleared: the reconnect path in
         // DashboardViewModel calls reconnect() after a connection drop and relies on this
         // value being retained. Clearing it here would silently break warm-launch auto-reconnect.
+        // (Only disconnectByUser() forgets a DEMO device, under the same lock.)
     }
 
     /**

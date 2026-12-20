@@ -117,6 +117,7 @@ internal fun DashboardUiState.afterIdle(): DashboardUiState =
             oilBarGreenInMillis = OIL_BAR_GREEN_HOLD_MS,
             voltageTrend = null,
             sparklines = emptyMap(),
+            isDemo = false,
         )
     } else {
         DashboardUiState.disconnected()
@@ -142,6 +143,8 @@ internal fun DashboardUiState.afterConnectionLost(cause: ConnectionLostCause): D
     reconnectAttempt = 0,
     reconnectTotal = RECONNECT_ATTEMPT_COUNT,
     reconnectCause = cause,
+    // Eine verlorene Demo ist keine Demo mehr (sie wird nie neu verbunden).
+    isDemo = false,
 )
 
 /** Der Zustand nach einem Ereignis des [ConnectionCoordinator]. */

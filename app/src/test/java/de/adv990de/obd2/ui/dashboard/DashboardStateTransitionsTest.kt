@@ -207,6 +207,18 @@ class DashboardStateTransitionsTest {
     // ── afterIdle ────────────────────────────────────────────────────────────
 
     @Test
+    fun `idle ends the demo flag in both branches - the clean one and the one that keeps an error or a reconnect`() {
+        assertFalse(live().copy(isDemo = true).afterIdle().isDemo)
+        assertFalse("auch wenn ein Fehler oder eine laufende Wiederverbindung stehen bleibt", live().copy(isDemo = true, isReconnecting = true).afterIdle().isDemo)
+        assertFalse(live().copy(isDemo = true, error = error).afterIdle().isDemo)
+    }
+
+    @Test
+    fun `a lost connection ends the demo flag`() {
+        assertFalse(live().copy(isDemo = true).afterConnectionLost(ConnectionLostCause.LINK).isDemo)
+    }
+
+    @Test
     fun `idle without an error or a reconnect resets everything to the clean disconnected state`() {
         assertEquals(DashboardUiState.disconnected(), live().afterIdle())
     }

@@ -136,7 +136,19 @@ class DashboardViewModel @Inject constructor(
     private val gearTracker = GearTracker(now = { nowMillis() })
 
     /** Farbe des Oel-Balkens samt Timer-Zustand im [SavedStateHandle] — s. [OilBarTracker]. */
-    private val oilBarTracker = OilBarTracker(savedStateHandle, now = { nowMillis() })
+    private val realOilBarTracker = OilBarTracker(savedStateHandle, now = { nowMillis() })
+
+    /**
+     * Der Tracker, der die Farbe jetzt rechnet: der echte, ausser in einer Demo — dort ein eigener ohne persistierten Zustand ([startDemo]), damit die Demo den Timer
+     * des Nutzers (`KEY_OIL_BAR_*` im [SavedStateHandle]) weder fortschreibt noch zuruecksetzt. Nach der Demo ist es wieder der echte ([endDemo]).
+     */
+    private var oilBarTracker = realOilBarTracker
+
+    /**
+     * Die Sitzung ist die Demo ([ObdRepository.isDemo], gelesen beim Link und bei jedem Ereignis, solange die Verbindung steht). Eine Demo loest keine Alarme aus, zaehlt keine
+     * Strecke fuer Tankanzeige und Logbuch, schreibt den Oel-Balken nicht in den gespeicherten Zustand und zeichnet nichts auf (die Pipeline legt keine Fahrt an).
+     */
+    private var sessionIsDemo = false
 
     /** Geglaettete Spannung und Lade-/Entlade-Zustand fuer den Balken der Spannungs-Kachel — s. [VoltageTrendTracker]. */
     private val voltageTracker = VoltageTrendTracker(now = { nowMillis() })
@@ -211,38 +223,44 @@ class DashboardViewModel @Inject constructor(
     // ── Messwert-Ereignisse ──────────────────────────────────────────────────
 
     private suspend fun onSessionEvent(event: SessionEvent) {
+        // Der Link-Sammler (init) und dieser Strom sind getrennte Coroutinen: welcher zuerst kommt, ist nicht garantiert — die Demo-Entscheidung gilt schon fuer das erste Ereignis.
+        syncDemo()
         when (event) {
             is SessionEvent.Values -> {
                 lastGpsSpeedKmh = event.gpsSpeedKmh
                 val shown = applyReadings(event.values, event.gpsSpeedKmh, event.isObdCycle)
-                // Auch ein GPS-Zwischenupdate zaehlt: die Strecke haengt an der Zeit und der GPS-Geschwindigkeit, nicht an den OBD-Zyklen.
-                fuelTracker.sample(event.gpsSpeedKmh)
+                // Auch ein GPS-Zwischenupdate zaehlt: die Strecke haengt an der Zeit und der GPS-Geschwindigkeit, nicht an den OBD-Zyklen. Nicht in der Demo.
+                if (!sessionIsDemo) fuelTracker.sample(event.gpsSpeedKmh)
                 // Der angezeigte Gang und die Farbe des Oel-Balkens gehoeren in die Aufzeichnung — je OBD-Zyklus, nicht bei jedem
                 // GPS-Zwischenupdate (dasselbe Raster wie die anderen Werte), beide Zeilen in einem Aufruf. Ein Ereignis ohne Wert ist kein Zyklus.
                 if (event.isObdCycle) {
                     // Die Alarme werten nur echte OBD-Zyklen aus: ein GPS-Zwischenupdate wiederholt die alten Werte, die Dauer-Regeln liefen sonst allein mit der Uhr weiter.
                     // Ein echter Zyklus beendet auch die Schonfrist nach "veraltet": die Werte sind zurueck.
                     alarmStaleGrace.cancel()
-                    alarmController.onCycle(nowMillis(), event.values)
-                    event.values.maxOfOrNull { it.timestamp }?.let { timestamp ->
-                        readingsPipeline.recordDerived(
-                            listOf(gearSensorValue(shown.gear, timestamp), oilBarSensorValue(shown.oilBarColor, timestamp))
-                        )
+                    // Eine Demo hat keine Alarme und keine Fahrt: nichts davon.
+                    if (!sessionIsDemo) {
+                        alarmController.onCycle(nowMillis(), event.values)
+                        event.values.maxOfOrNull { it.timestamp }?.let { timestamp ->
+                            readingsPipeline.recordDerived(
+                                listOf(gearSensorValue(shown.gear, timestamp), oilBarSensorValue(shown.oilBarColor, timestamp))
+                            )
+                        }
                     }
                 }
             }
             // Ohne Werte erloeschen Spannungs- und Kuehlmittelalarm; der Fehler-Alarm bleibt (AlarmTracker.onSessionEnded). Nach dem Zustand der Anzeige, damit
             // dessen Zuruecksetzen nicht auf das App-Log wartet.
-            SessionEvent.Idle -> { endFuelInterval(); applyIdle(); alarmStaleGrace.cancel(); alarmController.onSessionEnded() }
+            SessionEvent.Idle -> { endFuelInterval(); endDemo(); applyIdle(); alarmStaleGrace.cancel(); alarmController.onSessionEnded() }
             // "Veraltet" und "eingefroren" sind keine beendete Sitzung: die Zahlen-Alarme bekommen eine Schonfrist (s. [AlarmStaleGrace]) und die Tankanzeige zaehlt die GPS-Strecke weiter —
             // die Verbindung steht, das GPS haengt nicht am Adapter (Entscheidung D4, 2026-10-24). Ein zweites Ereignis (Stale nach Frozen) laesst die erste Frist stehen.
             SessionEvent.Stale -> { applyStale(ValuesLostCause.SILENT); alarmStaleGrace.start() }
             SessionEvent.Frozen -> { applyStale(ValuesLostCause.FROZEN); alarmStaleGrace.start() }
             // Nur in diesem Zustand gemeldet: keine Fahrzeugwerte, aber das GPS lebt — es geht an die Anzeige der Geschwindigkeit und an den Tankzaehler.
             is SessionEvent.GpsSpeed -> onGpsSpeed(event.kmh)
-            is SessionEvent.ConnectionLost -> { endFuelInterval(); startReconnecting(event.cause); alarmStaleGrace.cancel(); alarmController.onSessionEnded() }
+            is SessionEvent.ConnectionLost -> { endFuelInterval(); endDemo(); startReconnecting(event.cause); alarmStaleGrace.cancel(); alarmController.onSessionEnded() }
             is SessionEvent.Failed -> {
                 endFuelInterval()
+                endDemo()
                 sparklines.clear()
                 gearTracker.reset()
                 voltageTracker.reset()
@@ -253,7 +271,7 @@ class DashboardViewModel @Inject constructor(
                 // Nach dem Zustand gesetzt und in eigener Coroutine: das folgende Idle laesst den Fehler stehen, und der Sammler dieses Stroms wartet nicht auf die Trennung.
                 viewModelScope.launch { connectionCoordinator.endSessionAfterFailure() }
             }
-            is SessionEvent.FaultCodes -> alarmController.onFaultCodes(event.codes, event.isBaseline)
+            is SessionEvent.FaultCodes -> if (!sessionIsDemo) alarmController.onFaultCodes(event.codes, event.isBaseline)
         }
     }
 
@@ -270,7 +288,7 @@ class DashboardViewModel @Inject constructor(
     private fun onGpsSpeed(kmh: Float?) {
         lastGpsSpeedKmh = kmh
         if (_uiState.value.isStale) _uiState.update { it.copy(gpsSpeedKmh = kmh) }
-        fuelTracker.sample(kmh)
+        if (!sessionIsDemo) fuelTracker.sample(kmh)
     }
 
     override fun onCleared() {
@@ -285,7 +303,29 @@ class DashboardViewModel @Inject constructor(
 
     /** Der Link zum Adapter steht, Werte fehlen noch — der Uebergang steht in [afterLinkUp]. */
     private fun onLinkUp() {
+        syncDemo()
         _uiState.update { it.afterLinkUp() }
+    }
+
+    /**
+     * Gleicht [sessionIsDemo] mit dem Repository ab, solange die Verbindung steht (eine beendete Verbindung ist nie "Demo"; ein spaetes Ereignis einer eben beendeten Demo
+     * bleibt Demo, bis [endDemo] sie abraeumt). Auch ein Wechsel Demo -> echter Adapter ohne dazwischenliegendes Leerlauf-Ereignis (ein StateFlow kann das kurze
+     * "getrennt" verschlucken) wird so erkannt — die echte Sitzung wird nie als Demo abgeschirmt.
+     */
+    private fun syncDemo() {
+        if (!obdRepository.isConnectedFlow.value) return
+        val demo = obdRepository.isDemo
+        if (demo == sessionIsDemo) return
+        sessionIsDemo = demo
+        // Jede Demo beginnt mit einem frischen Oel-Balken ohne persistierten Zustand; der echte Tracker bleibt unberuehrt.
+        oilBarTracker = if (demo) OilBarTracker(SavedStateHandle(), now = { nowMillis() }) else realOilBarTracker
+        _uiState.update { it.copy(isDemo = demo) }
+    }
+
+    /** Die Sitzung (oder Demo) ist zu Ende: die naechste ist wieder eine echte, bis das Repository etwas anderes sagt ([syncDemo]). */
+    private fun endDemo() {
+        sessionIsDemo = false
+        oilBarTracker = realOilBarTracker
     }
 
     /** Was die Anzeige nach einem Zyklus von den abgeleiteten Werten zeigt — das, was der Aufrufer aufzeichnet. */

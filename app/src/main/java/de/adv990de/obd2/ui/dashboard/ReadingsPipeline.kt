@@ -10,6 +10,7 @@ import de.adv990de.obd2.data.SessionRepository
 import de.adv990de.obd2.location.GpsSpeedSource
 import de.adv990de.obd2.obd.ObdErrorMapper
 import de.adv990de.obd2.obd.PidRegistry
+import de.adv990de.obd2.obd.model.DtcEntry
 import de.adv990de.obd2.obd.model.ObdException
 import de.adv990de.obd2.obd.model.SensorValue
 import kotlinx.coroutines.CancellationException
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -190,13 +192,16 @@ class ReadingsPipeline @Inject constructor(
                     // Nichts von der vorigen Verbindung ueberlebt in die neue Sitzung: Ohne das
                     // fuehrte der erste GPS-Zwischenwert nach einem Reconnect die ALTEN Messwerte neu
                     // zusammen und zeigte sie als live, bis der erste echte Zyklus eintrifft.
+                    // Eine Demo schreibt und liest nichts (keine Fahrt, keine Fehlerhistorie, keine FIN und Fehlercodes, keine Fehlerwache): [ObdRepository.isDemo] ist beim
+                    // ersten "verbunden" schon richtig (die Zuweisungen in `connectLocked` sind so geordnet).
+                    val demo = obdRepository.isDemo
                     merge(
                         // Endet die Sitzung, waehrend die Verbindung noch steht (ein Fehler, der nicht trennt), laufen [gpsRefresh] und [staleness] weiter: ohne die
                         // letzten Werte zu vergessen, fuehrte jeder GPS-Fix sie wieder als live zusammen, und "veraltet" meldet eine beendete Sitzung nicht mehr.
                         runSession(slotIds, gpsSpeed).onCompletion { sessionRunning = false; lastObdReadings.value = null },
                         gpsRefresh(gpsSpeed),
                         staleness(),
-                        faultWatch.events(),
+                        if (demo) emptyFlow() else faultWatch.events(),
                     )
                         .onStart { resetSession() }
                 }
@@ -280,27 +285,32 @@ class ReadingsPipeline @Inject constructor(
         val userDisconnectsAtStart = obdRepository.userDisconnectCount.value
         fun lostLinkWantsReconnect() = obdRepository.userDisconnectCount.value == userDisconnectsAtStart
 
+        // Eine Demo hat kein Fahrzeug: weder FIN noch Fehlercodes lesen, keine Fahrt anlegen, nichts in die Fehlerhistorie schreiben. Einmal am Anfang gelesen: die
+        // Sitzung ist entweder eine Demo oder nicht, bis sie endet.
+        val demo = obdRepository.isDemo
+
         // Die Einstellungen der Sitzung einmal lesen, nicht pro Zyklus (s. [SessionPlan]).
         val plan = readSessionPlan(slotIds, obdRepository.supportedPidIds.value, appPreferences)
 
-        val vin = try { obdRepository.readVin() } catch (e: Exception) {
+        val vin = if (demo) null else try { obdRepository.readVin() } catch (e: Exception) {
             if (e is CancellationException) throw e
             null
         }
 
         // Fehlercodes beim Verbinden lesen (protokollieren, Fehlerhistorie, Basis der Fehlerwache — s. [FaultWatch.readOnConnect]); die Liste ist auch der Filter fuer
         // die Aufzeichnung. Die Basis geht an die Oberflaeche — auch ein Auslesen ohne Antwort (als null): sie behauptet dann weder Entwarnung noch Fehler.
-        val dtcList = when (val read = faultWatch.readOnConnect(::lostLinkWantsReconnect)) {
+        val dtcList: List<DtcEntry>? = if (demo) emptyList() else when (val read = faultWatch.readOnConnect(::lostLinkWantsReconnect)) {
             FaultWatch.ConnectRead.LinkLost -> return@flow
             is FaultWatch.ConnectRead.Answer -> read.codes
         }
-        emit(SessionEvent.FaultCodes(dtcList, isBaseline = true))
+        // In der Demo gibt es keine Basis der Fehlerwache (die Wache laeuft nicht): kein Ereignis.
+        if (!demo) emit(SessionEvent.FaultCodes(dtcList, isBaseline = true))
         val hasDtcForRecording: Boolean = dtcList?.isNotEmpty() ?: true
 
         // "Nur Fahrten mit DTCs": Die Entscheidung steht schon fest — keine Fahrt anlegen, statt sie
         // aufzuzeichnen und am Ende zu verwerfen (Schreiblast; ein Prozess-Kill dazwischen hinterliess
         // eine DTC-lose Fahrt entgegen der Einstellung).
-        val recordThisTrip = !(plan.logOnlyDtc && !hasDtcForRecording)
+        val recordThisTrip = !demo && !(plan.logOnlyDtc && !hasDtcForRecording)
 
         val recorder = SessionRecorder(sessionRepository, crashReporter, ::logBestEffort)
         activeRecorder = recorder

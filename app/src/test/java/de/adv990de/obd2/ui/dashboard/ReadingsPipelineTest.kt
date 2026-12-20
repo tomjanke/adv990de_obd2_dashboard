@@ -71,6 +71,7 @@ class ReadingsPipelineTest {
     ): ObdRepository = mockk {
         every { isConnectedFlow } returns MutableStateFlow(connected)
         every { userDisconnectCount } returns MutableStateFlow(0)
+        every { isDemo } returns false
         every { supportedPidIds } returns MutableStateFlow(supported)
         every { livePids(any()) } returns flowOf(readings)
         every { setMoving(any()) } just Runs
