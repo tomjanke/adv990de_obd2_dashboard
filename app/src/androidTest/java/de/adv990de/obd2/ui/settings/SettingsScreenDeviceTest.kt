@@ -702,7 +702,7 @@ class SettingsScreenDeviceTest {
         launchSettingsScreen(SettingsCategory.Connection)
 
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.demo_device_name)).assertIsDisplayed()
-        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).assertCountEquals(0)
         composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsEnabled().performClick()
         composeRule.waitForIdle()
 
@@ -713,9 +713,9 @@ class SettingsScreenDeviceTest {
     fun demoRow_isDisabledWithTheReason_whileAnAdapterIsConnected() {
         every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
         launchSettingsScreen(SettingsCategory.Connection)
-        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 
-        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertTextContains(composeRule.activity.getString(R.string.demo_start_blocked_connected))
+        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).assertTextContains(composeRule.activity.getString(R.string.demo_start_blocked_connected))
         composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsNotEnabled()
     }
 
@@ -723,9 +723,9 @@ class SettingsScreenDeviceTest {
     fun demoRow_isDisabledWithTheReason_whileTheAppReconnects() {
         every { obdRepository.reconnecting } returns MutableStateFlow(true)
         launchSettingsScreen(SettingsCategory.Connection)
-        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 
-        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertTextContains(composeRule.activity.getString(R.string.demo_start_blocked_reconnecting))
+        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).assertTextContains(composeRule.activity.getString(R.string.demo_start_blocked_reconnecting))
         composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsNotEnabled()
     }
 
@@ -738,6 +738,6 @@ class SettingsScreenDeviceTest {
 
         composeRule.onNodeWithTag(DEMO_ENTRY_END_TEST_TAG).assertIsEnabled()
         composeRule.onAllNodesWithTag(DEMO_ENTRY_START_TEST_TAG).assertCountEquals(0)
-        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).assertCountEquals(0)
     }
 }

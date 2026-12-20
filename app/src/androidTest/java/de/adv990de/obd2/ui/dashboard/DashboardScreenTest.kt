@@ -30,10 +30,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.UninstallModules
 import de.adv990de.obd2.HiltTestActivity
 import de.adv990de.obd2.R
+import de.adv990de.obd2.bluetooth.BluetoothPermissionChecker
 import de.adv990de.obd2.bluetooth.BtType
 import de.adv990de.obd2.bluetooth.ScannedDevice
+import de.adv990de.obd2.di.BluetoothPermissionModule
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.idleObdRepository
@@ -83,6 +86,7 @@ import javax.inject.Inject
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalTestApi::class)
+@UninstallModules(BluetoothPermissionModule::class)
 class DashboardScreenTest {
 
     @get:Rule(order = 0)
@@ -112,6 +116,16 @@ class DashboardScreenTest {
      */
     @Inject
     lateinit var appPreferences: AppPreferences
+
+    /**
+     * Die Bluetooth-Berechtigung gilt hier als erteilt. Ohne sie beendet der Koordinator jede Wiederverbindungsrunde zu einem echten Adapter sofort (`ConnectionCoordinator.reconnectRound`,
+     * seit dem Demo-Modus): die frisch installierte Test-App hat `BLUETOOTH_CONNECT` nicht, und die Wiederverbindungs-Tests unten stellten sonst eine Lage nach, die es nie gibt — ein Verbindungsverlust
+     * setzt eine Verbindung voraus, und die gibt es nur mit der Berechtigung (ein Entzug beendet den Prozess). Erteilen per `GrantPermissionRule` scheidet aus: es gaelte fuer den Rest des Laufs,
+     * und `PermissionPromptDeviceTest` braucht die fehlende Berechtigung.
+     */
+    @BindValue
+    @JvmField
+    val bluetoothPermission: BluetoothPermissionChecker = BluetoothPermissionChecker { true }
 
     @Before
     fun setup() {
@@ -292,7 +306,9 @@ class DashboardScreenTest {
     fun dashboard_showsDashesInsteadOfZeroWhenDisconnected() {
         launchDashboardScreen()
         val rpmLabel = composeRule.activity.getString(R.string.pid_rpm)
-        composeRule.onNodeWithContentDescription("$rpmLabel: -- rpm").assertIsDisplayed()
+        // Seit dem Demo-Modus nennt eine "--"-Kachel ohne Verbindung den Grund, auch fuer TalkBack (`sensorCardDescription(..., hint)`, `tileHintFor`): "Mit Adapter verbinden".
+        val hint = composeRule.activity.getString(R.string.dashboard_tile_needs_adapter)
+        composeRule.onNodeWithContentDescription("$rpmLabel: -- rpm, $hint").assertIsDisplayed()
     }
 
     /**

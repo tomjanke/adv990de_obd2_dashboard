@@ -62,14 +62,16 @@ class DemoEntryRowDeviceTest {
         composeRule.onNodeWithTag(DEMO_ENTRY_ROW_TEST_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsEnabled().assertTouchTargetAtLeast56(Density(density)).performClick()
         assertEquals(1, started)
-        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).assertCountEquals(0)
         composeRule.onAllNodesWithTag(DEMO_ENTRY_END_TEST_TAG).assertCountEquals(0)
     }
 
+    // Der Grund ist ein Text ohne eigene Semantik in einem Material3-`ListItem`, das seine Kinder zu einem Knoten zusammenfasst: sein Test-Tag steht nur im
+    // ungemergten Baum (`useUnmergedTree = true`). Im gemergten Baum fand ihn kein Finder — auch "assertCountEquals(0)" war dort immer wahr.
     private fun assertBlocked(block: DemoBlock) {
         show(block = block)
 
-        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertTextContains(text(block.messageRes))
+        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG, useUnmergedTree = true).assertTextContains(text(block.messageRes))
         composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsNotEnabled()
         assertEquals(0, started)
     }

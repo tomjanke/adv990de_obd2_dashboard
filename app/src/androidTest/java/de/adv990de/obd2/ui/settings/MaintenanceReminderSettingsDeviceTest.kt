@@ -26,6 +26,7 @@ import de.adv990de.obd2.R
 import de.adv990de.obd2.data.AppPreferences
 import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.idleObdRepository
+import de.adv990de.obd2.ui.permission.PermissionRequester
 import de.adv990de.obd2.ui.theme.AppTypography
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -70,7 +71,16 @@ class MaintenanceReminderSettingsDeviceTest {
     private fun rowExists(testTag: String): Boolean = runCatching { list().performScrollToNode(hasTestTag(testTag)) }.isSuccess
 
     private fun launchVehicleCategory() {
-        composeRule.setContent { SettingsScreen(navController = rememberNavController(), initialCategory = SettingsCategory.Vehicle, layoutOverride = SettingsLayout.Wide) }
+        // Das Einschalten fragt seit dem Demo-Modus nach den Benachrichtigungen; der echte Anforderer oeffnete den Systemdialog, der sich vor die Test-Activity legt ("No compose
+        // hierarchies found") und fuer die folgenden Tests liegen bliebe. Ein Anforderer, der sofort ohne Erteilung antwortet (wie "Ablehnen"); die Frage selbst prueft PermissionPromptDeviceTest.
+        composeRule.setContent {
+            SettingsScreen(
+                navController = rememberNavController(),
+                initialCategory = SettingsCategory.Vehicle,
+                layoutOverride = SettingsLayout.Wide,
+                permissionRequester = PermissionRequester { _, onResult -> onResult() },
+            )
+        }
         composeRule.waitForIdle()
     }
 

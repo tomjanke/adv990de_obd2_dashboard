@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -213,19 +214,27 @@ class PermissionPromptDeviceTest {
 
     private val adapter = ScannedDevice(device = null, type = BtType.CLASSIC, name = "PromptTestAdapter")
 
+    /**
+     * Ohne Berechtigung fragt der Bildschirm den Scanner gar nicht (seit `7caf569f`: keine Liste, kein Fehler) — es gibt also kein Geraet, auf das man vor der Frage tippen koennte; der
+     * Weg zum ersten Verbinden ist: Frage ueber den Knopf der Zeile, nach dem Erteilen erscheint die Liste, ein Tippen verbindet ohne weitere Frage. (Vorher erwartete dieser Test die Liste
+     * schon ohne Berechtigung; das widersprach der bewusst geaenderten Regel und `connectionCategory_withoutThePermission_saysNothingFailed_inTheCategoryOrAboveTheRows`.)
+     */
     @Test
-    fun tappingADeviceWithoutThePermission_asksFirst_andConnectsOnlyAfterTheGrant() {
+    fun withoutThePermission_noDeviceIsListed_andAfterTheGrantTheListAppearsAndATapConnects() {
         every { scanner.bondedDevices(any()) } returns listOf(adapter)
         var granted = false
         val requester = RecordingRequester { granted = true }
-        // Die Liste liest der Scanner (relaxed Mock): die Berechtigung fehlt nur im eingespielten Zustand, der Scanner antwortet trotzdem.
         launchConnection(BluetoothPermissionState { granted }, requester)
+
+        composeRule.onNodeWithText(adapter.name).assertDoesNotExist()
+        composeRule.onNodeWithTag(BLUETOOTH_PROMPT_GRANT_TEST_TAG).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { composeRule.onAllNodesWithText(adapter.name).fetchSemanticsNodes().isNotEmpty() }
 
         composeRule.onNodeWithText(adapter.name).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.settings_connect)).performClick()
         composeRule.waitForIdle()
 
-        assertEquals("erst die Frage", 1, requester.asked.size)
+        assertEquals("nur die eine Frage des Knopfs", 1, requester.asked.size)
         coVerify(timeout = 5_000) { obdRepository.connect(adapter) }
     }
 
@@ -277,9 +286,10 @@ class PermissionPromptDeviceTest {
         composeRule.onNodeWithTag(SETTINGS_LIST_TEST_TAG).performScrollToNode(hasTestTag(MAINTENANCE_REMINDER_SWITCH_TEST_TAG))
 
         composeRule.onNodeWithTag(MAINTENANCE_REMINDER_SWITCH_TEST_TAG).performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag(MAINTENANCE_REMINDER_SWITCH_TEST_TAG).assertIsOn()
+        // Der Schalter zeigt den gespeicherten Wert (DataStore, asynchron): waitForIdle wartet nicht auf den Schreibvorgang.
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runCatching { composeRule.onNodeWithTag(MAINTENANCE_REMINDER_SWITCH_TEST_TAG).assertIsOn() }.isSuccess
+        }
         if (expectAsk) {
             assertEquals(listOf(listOf(Manifest.permission.POST_NOTIFICATIONS)), requester.asked)
             assertTrue(NotificationPromptMemory.askedThisProcess)
