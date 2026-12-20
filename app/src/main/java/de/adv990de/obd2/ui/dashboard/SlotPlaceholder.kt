@@ -54,3 +54,15 @@ internal fun tileHintRes(@StringRes placeholderRes: Int): Int? = when (placehold
     R.string.dashboard_tile_needs_adapter, R.string.dashboard_slot_waiting_gps, R.string.dashboard_slot_gps_permission -> placeholderRes
     else -> null
 }
+
+/**
+ * Der Hinweis, den eine "--"-Kachel in der aktuellen Lage tatsaechlich traegt: nur in [DashboardPhase.Offline] und [DashboardPhase.Stale] (dort fehlt der Fahrzeugwert und kommt nicht
+ * gleich; in "warte auf Werte" kann die Geschwindigkeit des Fahrzeugs jeden Moment eintreffen, ein "Warte auf GPS-Signal" waere dort die falsche Auskunft) und "Mit Adapter verbinden" nicht,
+ * solange die App selbst gerade neu verbindet ([isReconnecting]; das Band sagt dann "Verbindungsversuch n/5"). `null` = kein Hinweis.
+ */
+@StringRes
+internal fun tileHintFor(@StringRes placeholderRes: Int, phase: DashboardPhase, isReconnecting: Boolean): Int? {
+    if (phase != DashboardPhase.Offline && phase != DashboardPhase.Stale) return null
+    if (placeholderRes == R.string.dashboard_tile_needs_adapter && isReconnecting) return null
+    return tileHintRes(placeholderRes)
+}

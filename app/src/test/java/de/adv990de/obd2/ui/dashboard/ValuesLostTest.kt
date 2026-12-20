@@ -114,8 +114,8 @@ class ValuesLostTest {
 
     @Test
     fun `only the GPS reading of the stale phase is drawn as a value, every other placeholder stays a dash`() {
-        assertEquals(true, SensorValue(PidRegistry.SPEED, 50f, source = ValueSource.GPS).isStaleGpsReading())
-        assertEquals(false, SensorValue(PidRegistry.SPEED, 0f).isStaleGpsReading())
-        assertEquals(false, SensorValue(PidRegistry.RPM, 0f, source = ValueSource.ECU).isStaleGpsReading())
+        assertEquals(true, SensorValue(PidRegistry.SPEED, 50f, source = ValueSource.GPS).isGpsPlaceholderReading())
+        assertEquals(false, SensorValue(PidRegistry.SPEED, 0f).isGpsPlaceholderReading())
+        assertEquals(false, SensorValue(PidRegistry.RPM, 0f, source = ValueSource.ECU).isGpsPlaceholderReading())
     }
 }

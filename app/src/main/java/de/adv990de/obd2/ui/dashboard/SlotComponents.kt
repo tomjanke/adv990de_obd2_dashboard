@@ -64,6 +64,8 @@ internal fun SensorCardSlot(
     onLongPress: (() -> Unit)? = null,
     /** Die geglaettete Spannung samt Zustand fuer den Balken der Spannungs-Kachel ([DashboardUiState.voltageTrend]); andere Kacheln lesen es nicht. */
     voltageTrend: VoltageTrend? = null,
+    /** Der Grund, warum die Kachel "--" zeigt ([tileHintFor]); `null` = kein Hinweis. Eine Zahl traegt nie einen. */
+    @StringRes hintRes: Int? = null,
 ) {
     if (reading != null) {
         SensorCard(
@@ -74,8 +76,8 @@ internal fun SensorCardSlot(
             onLongPress = onLongPress,
             isLive = isLive,
             voltageTrend = voltageTrend,
-            // Eine Kachel mit "--" sagt, warum (Adapter fehlt, GPS wartet): nur die Gruende, s. tileHintRes. Eine Zahl braucht keinen.
-            hintRes = if (isLive) null else tileHintRes(placeholderRes),
+            // Eine Kachel mit "--" sagt, warum (Adapter fehlt, GPS wartet), wo der Aufrufer es entschieden hat (tileHintFor). Eine Zahl braucht keinen.
+            hintRes = if (isLive) null else hintRes,
         )
     } else {
         EmptySlot(placeholderRes = placeholderRes, modifier = modifier, onLongPress = onLongPress)

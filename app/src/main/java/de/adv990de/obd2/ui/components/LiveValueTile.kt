@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,10 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -139,7 +143,8 @@ fun LiveValueTile(
     gauge: (@Composable () -> Unit)? = null,
     /**
      * Ein kurzer Grund, warum die Kachel "--" zeigt ("Mit Adapter verbinden", "Warte auf GPS-Signal"), ueber dem Wert; nur in der Vorschau-Kachel ohne Sparkline (dort ist das Band
-     * ueber dem Wert leer), hoechstens zwei Zeilen. `null` = kein Hinweis, die Kachel ist wie vorher.
+     * ueber dem Wert leer), hoechstens zwei Zeilen — und **nur, wenn er neben Beschriftung und Wert Platz hat** (gemessen, [hintLinesThatFit]; sonst eine Zeile, sonst keiner, nie
+     * eine Ueberlappung). `null` = kein Hinweis, die Kachel ist wie vorher.
      */
     hint: String? = null,
 ) {
@@ -161,56 +166,111 @@ fun LiveValueTile(
         onLongPressLabel = onLongPressLabel,
         gauge = gauge,
     ) {
-        // Sparkline ueber dem Wert statt daneben oder dahinter: neben dem Wert blieben
-        // bei vierstelligen Zahlen nur wenige dp uebrig, dahinter lief die Linie durch
-        // die Ziffern. Als eigenes Band nutzt sie die volle Kachelbreite.
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.End,
-        ) {
-            if (hint != null && isPreview && sparkline.isEmpty()) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().testTag(LIVE_TILE_HINT_TEST_TAG),
-                )
-            }
-            if (sparkline.isNotEmpty()) {
-                Sparkline(
-                    points = sparkline,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        // rechts Platz fuer den Punkt auf dem juengsten Wert
-                        .padding(bottom = 8.dp, end = 4.dp),
-                )
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                // weight(fill = false): Die Einheit wird zuerst gemessen und behaelt ihren Platz, der Wert bekommt den
-                // Rest und schrumpft (bis MIN_VALUE_FONT_SIZE), statt abgeschnitten zu werden (B27).
-                LiveValueText(
-                    value = value,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = ValueTileStyle,
-                    color = accentColor,
-                    minFontSize = MIN_VALUE_FONT_SIZE,
-                )
-                if (unit != null) {
-                    Text(
-                        text = " $unit",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = 4.dp),
+        val bodyModifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+        if (hint != null && isPreview && sparkline.isEmpty()) {
+            // Der Hinweis wird gemessen, nicht angenommen: er erscheint nur, wenn Beschriftung, Hinweis und Wert zusammen in die Kachel passen (s. [hintLinesThatFit]).
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val measurer = rememberTextMeasurer()
+                val labelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.12.em)
+                val hintStyle = MaterialTheme.typography.labelMedium
+                val gapPx = with(LocalDensity.current) { HINT_GAP.roundToPx() }
+                val maxWidth = constraints.maxWidth
+                val maxHeight = constraints.maxHeight
+                val lines = remember(hint, labelStyle, hintStyle, maxWidth, maxHeight, measurer, gapPx) {
+                    val hintWidth = Constraints(maxWidth = maxWidth)
+                    val hintHeights = (1..HINT_MAX_LINES).map { n ->
+                        measurer.measure(hint, hintStyle, overflow = TextOverflow.Ellipsis, maxLines = n, constraints = hintWidth).size.height
+                    }
+                    hintLinesThatFit(
+                        availablePx = maxHeight,
+                        labelPx = measurer.measure("A", labelStyle, maxLines = 1).size.height,
+                        valuePx = measurer.measure("0", ValueTileStyle, maxLines = 1).size.height,
+                        gapPx = gapPx,
+                        hintPxByLines = hintHeights,
                     )
                 }
+                TileValueColumn(bodyModifier, if (lines > 0) hint else null, lines, sparkline, value, unit, accentColor)
+            }
+        } else {
+            TileValueColumn(bodyModifier, null, 0, sparkline, value, unit, accentColor)
+        }
+    }
+}
+
+/** Hoechstzahl der Zeilen des Hinweises in einer Kachel. */
+private const val HINT_MAX_LINES = 2
+
+/** Abstand zwischen Beschriftung, Hinweis und Wert, den der Hinweis mindestens braucht. */
+private val HINT_GAP = 4.dp
+
+/**
+ * Wie viele Zeilen des Hinweises in die Kachel passen, ohne die Beschriftung oben oder den Wert unten zu beruehren — `0` heisst: kein Hinweis (das "--" und die Beschriftung sagen
+ * schon das Noetige, das Band sagt, warum). Rein, in Bildpunkten: [availablePx] ist die Innenhoehe der Kachel, [labelPx] die Hoehe einer Zeile der Beschriftung (steht oben), [valuePx] die des Wertes
+ * (steht unten, in voller Schriftgroesse: er schrumpft nur, wenn die Breite fehlt), [gapPx] der Mindestabstand zwischen Beschriftung und Hinweis, [hintPxByLines] die Hoehe des Hinweises, wenn er auf 1, 2, ... Zeilen
+ * begrenzt wird (so bleibt ein kurzer Hinweis, der in eine Zeile passt, bei zwei erlaubten Zeilen eine Zeile). Gewaehlt wird die groesste Zeilenzahl, die passt.
+ */
+internal fun hintLinesThatFit(availablePx: Int, labelPx: Int, valuePx: Int, gapPx: Int, hintPxByLines: List<Int>): Int {
+    for (lines in hintPxByLines.size downTo 1) {
+        if (labelPx + gapPx + hintPxByLines[lines - 1] + valuePx <= availablePx) return lines
+    }
+    return 0
+}
+
+/** Die Spalte unten in der Kachel: optional der Hinweis ([hint] mit [hintMaxLines] Zeilen), die Sparkline, der Wert samt Einheit. */
+@Composable
+private fun TileValueColumn(
+    modifier: Modifier,
+    hint: String?,
+    hintMaxLines: Int,
+    sparkline: List<Float>,
+    value: String,
+    unit: String?,
+    accentColor: Color,
+) {
+    // Sparkline ueber dem Wert statt daneben oder dahinter: neben dem Wert blieben
+    // bei vierstelligen Zahlen nur wenige dp uebrig, dahinter lief die Linie durch
+    // die Ziffern. Als eigenes Band nutzt sie die volle Kachelbreite.
+    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
+        if (hint != null) {
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = hintMaxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().testTag(LIVE_TILE_HINT_TEST_TAG),
+            )
+        }
+        if (sparkline.isNotEmpty()) {
+            Sparkline(
+                points = sparkline,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    // rechts Platz fuer den Punkt auf dem juengsten Wert
+                    .padding(bottom = 8.dp, end = 4.dp),
+            )
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            // weight(fill = false): Die Einheit wird zuerst gemessen und behaelt ihren Platz, der Wert bekommt den
+            // Rest und schrumpft (bis MIN_VALUE_FONT_SIZE), statt abgeschnitten zu werden (B27).
+            LiveValueText(
+                value = value,
+                modifier = Modifier.weight(1f, fill = false),
+                style = ValueTileStyle,
+                color = accentColor,
+                minFontSize = MIN_VALUE_FONT_SIZE,
+            )
+            if (unit != null) {
+                Text(
+                    text = " $unit",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
             }
         }
     }

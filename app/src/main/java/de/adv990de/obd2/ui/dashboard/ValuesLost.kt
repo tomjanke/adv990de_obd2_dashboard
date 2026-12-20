@@ -71,5 +71,5 @@ internal fun List<SensorValue>.withGpsSpeed(phase: DashboardPhase, gpsSpeedKmh: 
     return map { if (it.pid.id == PidRegistry.SPEED.id) SensorValue(GPS_SPEED, gpsSpeedKmh, source = ValueSource.GPS) else it }
 }
 
-/** Ist das die GPS-Geschwindigkeit, die [withGpsSpeed] eingesetzt hat (in "veraltet" oder ohne Adapter)? Nur sie wird in der Vorschau-Belegung als Zahl gezeichnet; jede andere Kachel bleibt "--". */
-internal fun SensorValue.isStaleGpsReading(): Boolean = source == ValueSource.GPS
+/** Ist das die GPS-Geschwindigkeit, die [withGpsSpeed] an die Stelle der Vorschau gesetzt hat (in "veraltet" oder ohne Adapter)? Nur sie wird in der Vorschau-Belegung als Zahl gezeichnet; jede andere Kachel bleibt "--". */
+internal fun SensorValue.isGpsPlaceholderReading(): Boolean = source == ValueSource.GPS

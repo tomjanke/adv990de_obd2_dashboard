@@ -41,7 +41,7 @@ class OfflineGpsTest {
     fun `the offline GPS reading is the one placeholder that is drawn as a number`() {
         val shown = placeholders.withGpsSpeed(DashboardPhase.Offline, 42f)
 
-        assertEquals(listOf(PidRegistry.SPEED.id), shown.filter { it.isStaleGpsReading() }.map { it.pid.id })
+        assertEquals(listOf(PidRegistry.SPEED.id), shown.filter { it.isGpsPlaceholderReading() }.map { it.pid.id })
     }
 
     @Test
@@ -131,6 +131,51 @@ class OfflineGpsTest {
         assertNull(tileHintRes(R.string.dashboard_slot_empty))
         assertNull(tileHintRes(R.string.dashboard_slot_unsupported))
         assertNull(tileHintRes(R.string.dashboard_slot_terrain_gps_off))
+    }
+
+    // --- Welcher Hinweis in welcher Lage getragen wird ---
+
+    @Test
+    fun `the reasons are printed in the offline and stale phases`() {
+        for (phase in listOf(DashboardPhase.Offline, DashboardPhase.Stale)) {
+            assertEquals(R.string.dashboard_slot_waiting_gps, tileHintFor(R.string.dashboard_slot_waiting_gps, phase, isReconnecting = false))
+            assertEquals(R.string.dashboard_slot_gps_permission, tileHintFor(R.string.dashboard_slot_gps_permission, phase, isReconnecting = false))
+        }
+        assertEquals(R.string.dashboard_tile_needs_adapter, tileHintFor(R.string.dashboard_tile_needs_adapter, DashboardPhase.Offline, isReconnecting = false))
+    }
+
+    @Test
+    fun `while the link stands and the first values are awaited no hint is printed - the vehicle speed may arrive any moment`() {
+        for (res in listOf(R.string.dashboard_slot_waiting_gps, R.string.dashboard_slot_gps_permission, R.string.dashboard_tile_needs_adapter)) {
+            assertNull(tileHintFor(res, DashboardPhase.Waiting, isReconnecting = false))
+        }
+    }
+
+    @Test
+    fun `live tiles carry no hint`() {
+        assertNull(tileHintFor(R.string.dashboard_slot_waiting_gps, DashboardPhase.Live, isReconnecting = false))
+    }
+
+    @Test
+    fun `during an automatic reconnect the tiles do not ask for an adapter - the banner counts the attempts`() {
+        assertNull(tileHintFor(R.string.dashboard_tile_needs_adapter, DashboardPhase.Offline, isReconnecting = true))
+        // Die GPS-Gruende bleiben: sie haengen nicht am Adapter.
+        assertEquals(R.string.dashboard_slot_waiting_gps, tileHintFor(R.string.dashboard_slot_waiting_gps, DashboardPhase.Offline, isReconnecting = true))
+    }
+
+    @Test
+    fun `generic hints are never printed whatever the phase`() {
+        for (phase in DashboardPhase.entries) {
+            assertNull(tileHintFor(R.string.dashboard_slot_empty, phase, isReconnecting = false))
+            assertNull(tileHintFor(R.string.dashboard_slot_unsupported, phase, isReconnecting = false))
+        }
+    }
+
+    @Test
+    fun `the slot grid asks tileHintFor for every tile`() {
+        val grid = File(dashboardDir, "DashboardSlotGrid.kt").readText()
+
+        assertTrue(grid.contains("hintRes = tileHintFor(placeholderRes, phase, state.isReconnecting)"))
     }
 
     // --- Verdrahtung (Quelltext: der Bildschirm ist im JVM-Test nicht komponierbar) ---

@@ -51,9 +51,13 @@ internal fun DashboardSlotGrid(
     tileHeight: Dp,
     onLongPress: (Int) -> Unit,
 ) {
+    val phase = dashboardPhase(state.isConnected, state.awaitingFirstValues, state.isStale)
     // Eine Stelle fuer beide Ausrichtungen: dieselben Argumente je Kachel, nur Rahmen und Gewicht unterscheiden sich.
     @Composable
     fun Slot(i: Int, modifier: Modifier) {
+        val placeholderRes = slotPlaceholderRes(
+            slotPids.getOrNull(i), supportedPidIds, state.isConnected, useGpsSpeed, gpsPermissionMissing,
+        )
         DashboardSlot(
             slotPid = slotPids.getOrNull(i),
             reading = slots[i],
@@ -61,9 +65,8 @@ internal fun DashboardSlotGrid(
             terrain = terrain,
             useImperial = useImperial,
             modifier = modifier,
-            placeholderRes = slotPlaceholderRes(
-                slotPids.getOrNull(i), supportedPidIds, state.isConnected, useGpsSpeed, gpsPermissionMissing,
-            ),
+            placeholderRes = placeholderRes,
+            hintRes = tileHintFor(placeholderRes, phase, state.isReconnecting),
             isLive = isLive,
             onLongPress = { onLongPress(i) },
         )
@@ -110,6 +113,7 @@ internal fun DashboardSlot(
     useImperial: Boolean,
     modifier: Modifier,
     @androidx.annotation.StringRes placeholderRes: Int,
+    @androidx.annotation.StringRes hintRes: Int? = null,
     isLive: Boolean,
     onLongPress: () -> Unit,
 ) {
@@ -123,10 +127,11 @@ internal fun DashboardSlot(
         )
     } else {
         // Die GPS-Geschwindigkeit in "veraltet" ist die einzige Zahl, die ausserhalb von "live" gezeichnet wird; ihre Kurve gibt es nicht (die alte Kurve des Fahrzeugs gehoert nicht zu ihr).
-        val drawsValue = isLive || reading?.isStaleGpsReading() == true
+        val drawsValue = isLive || reading?.isGpsPlaceholderReading() == true
         SensorCardSlot(
             reading, if (isLive) state.sparklines else emptyMap(), useImperial, modifier,
             placeholderRes = placeholderRes,
+            hintRes = hintRes,
             isLive = drawsValue,
             onLongPress = onLongPress,
             voltageTrend = state.voltageTrend,
