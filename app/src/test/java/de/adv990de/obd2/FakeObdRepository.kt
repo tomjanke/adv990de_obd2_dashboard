@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Ein [ObdRepository] fuer JVM-Tests einer Sitzung: nicht verbunden, ohne Nutzer-Trennung, ohne bekannte PIDs, ohne FIN und
@@ -22,6 +23,9 @@ internal fun fakeObdRepository(configure: ObdRepository.() -> Unit = {}): ObdRep
         every { userDisconnectCount } returns MutableStateFlow(0)
         // Keine Demo (die Abschirmung der Demo-Sitzung fragt es; die Tests der Demo ueberschreiben es).
         every { isDemo } returns false
+        // Ausloeser fuer eine neue Sitzung der Pipeline bei einem Wechsel echt <-> Demo; der Wert selbst kommt aus isDemo.
+        every { isDemoFlow } returns flowOf(false)
+        every { reconnecting } returns MutableStateFlow(false)
         // Der Koordinator meldet seine Wiederverbindungs-Runden an.
         every { setReconnecting(any()) } just Runs
         every { supportedPidIds } returns MutableStateFlow(null)

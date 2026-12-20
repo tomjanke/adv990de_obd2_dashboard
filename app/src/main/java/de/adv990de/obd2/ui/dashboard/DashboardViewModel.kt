@@ -301,6 +301,15 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    /**
+     * "Demo beenden" (Band): trennt als Wunsch des Nutzers ([ConnectionCoordinator.endDemoByUser]) — Leerlauf, keine Wiederverbindung, das Repository vergisst die Demo. Tut
+     * nichts, wenn es keine Demo ist: das Band steht nur dort, aber ein spaetes Antippen darf nie eine echte Verbindung beenden.
+     */
+    fun endDemoByUser() {
+        if (!obdRepository.isDemo) return
+        viewModelScope.launch { connectionCoordinator.endDemoByUser() }
+    }
+
     /** Der Link zum Adapter steht, Werte fehlen noch — der Uebergang steht in [afterLinkUp]. */
     private fun onLinkUp() {
         syncDemo()

@@ -16,6 +16,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,7 @@ class ReadingsPipelineDemoTest {
 
     private fun makeRepo(demo: Boolean): ObdRepository = mockk {
         every { isDemo } returns demo
+        every { isDemoFlow } returns flowOf(demo)
         every { isConnectedFlow } returns MutableStateFlow(true)
         every { userDisconnectCount } returns MutableStateFlow(0)
         every { supportedPidIds } returns MutableStateFlow(null)
@@ -196,5 +198,108 @@ class ReadingsPipelineDemoTest {
         advanceTimeBy(FaultWatch.INTERVAL_MS + 1); runCurrent()
 
         coVerify(exactly = 1) { r.repo.readDtcsOrSkip() }
+    }
+
+    // --- Wechsel echter Adapter <-> Demo ohne Leerlauf dazwischen ---
+
+    /** Ein Repository, dessen Demo-Zustand der Test umlegt (der Link bleibt dabei "verbunden", wie wenn ein StateFlow das kurze "getrennt" verschluckt). */
+    private class SwitchRig(
+        val connected: MutableStateFlow<Boolean>,
+        /** Was das Repository ueber `isDemo` sagt. */
+        val demoState: MutableStateFlow<Boolean>,
+        /** Der Ausloeser `isDemoFlow`: er kann dem Repository hinterherhinken. */
+        val demoTrigger: MutableStateFlow<Boolean>,
+        val repo: ObdRepository,
+        val sessions: SessionRepository,
+        val pipeline: ReadingsPipeline,
+    ) {
+        /** Der Demo-Zustand wechselt, und der Ausloeser folgt sofort. */
+        fun setDemo(demo: Boolean) { demoState.value = demo; demoTrigger.value = demo }
+    }
+
+    private fun switchRig(connected: Boolean = true, demo: Boolean = false): SwitchRig {
+        val connectedFlow = MutableStateFlow(connected)
+        val demoState = MutableStateFlow(demo)
+        val demoTrigger = MutableStateFlow(demo)
+        val repo = mockk<ObdRepository> {
+            every { isDemo } answers { connectedFlow.value && demoState.value }
+            every { isDemoFlow } returns demoTrigger
+            every { isConnectedFlow } returns connectedFlow
+            every { userDisconnectCount } returns MutableStateFlow(0)
+            every { supportedPidIds } returns MutableStateFlow(null)
+            every { livePids(any()) } returns flow { emit(listOf(rpm)); awaitCancellation() }
+            every { setMoving(any()) } just Runs
+            coEvery { readVin() } returns "VIN"
+            coEvery { readDtcs() } returns emptyList()
+            coEvery { readDtcsOrSkip() } returns null
+        }
+        val sessions = makeSessionRepo()
+        val pipeline = ReadingsPipeline(
+            repo, sessions, fakeAppPreferences(), mockk<AppLogRepository>(relaxed = true), mockk<CrashReporter>(relaxed = true), gps, mockk<DtcHistoryRepository>(relaxed = true),
+        )
+        return SwitchRig(connectedFlow, demoState, demoTrigger, repo, sessions, pipeline)
+    }
+
+    @Test
+    fun `a switch from a real adapter to the demo without an idle starts a new session that records nothing`() = runTest {
+        val r = switchRig(demo = false)
+        collectAll(r.pipeline)
+        advanceTimeBy(1_000); runCurrent()
+        coVerify(exactly = 1) { r.sessions.startSession("VIN", any()) }
+        coVerify(exactly = 1) { r.sessions.writeReadings(7L, listOf(rpm)) }
+
+        r.setDemo(true) // der Link bleibt verbunden: kein Leerlauf dazwischen
+        advanceTimeBy(1_000); runCurrent()
+
+        verify(exactly = 2) { r.repo.livePids(any()) }              // eine neue Sitzung hat begonnen
+        coVerify(exactly = 1) { r.sessions.endSession(7L) }          // die echte Fahrt ist sauber beendet
+        coVerify(exactly = 1) { r.sessions.startSession(any(), any()) } // die Demo legt keine an
+        coVerify(exactly = 1) { r.sessions.writeReadings(any(), any()) } // und schreibt keine Werte
+    }
+
+    @Test
+    fun `a switch from the demo to a real adapter without an idle starts a new session that records`() = runTest {
+        val r = switchRig(demo = true)
+        collectAll(r.pipeline)
+        advanceTimeBy(1_000); runCurrent()
+        coVerify(exactly = 0) { r.sessions.startSession(any(), any()) }
+
+        r.setDemo(false)
+        advanceTimeBy(1_000); runCurrent()
+
+        verify(exactly = 2) { r.repo.livePids(any()) }
+        coVerify(exactly = 1) { r.sessions.startSession("VIN", any()) }
+        coVerify(exactly = 1) { r.sessions.writeReadings(7L, listOf(rpm)) }
+    }
+
+    @Test
+    fun `connecting does not start a second session when the demo flow trails the connection`() = runTest {
+        val r = switchRig(connected = false, demo = false)
+        collectAll(r.pipeline)
+        advanceTimeBy(1_000); runCurrent()
+
+        // Der Aufbau einer Demo: das Repository sagt "Demo" schon beim ersten "verbunden"; der Fluss isDemoFlow kommt erst danach nach.
+        r.demoState.value = true
+        r.connected.value = true
+        advanceTimeBy(1_000); runCurrent()
+        verify(exactly = 1) { r.repo.livePids(any()) }
+        r.demoTrigger.value = true // der Ausloeser holt auf: derselbe Schluessel, keine neue Sitzung
+        advanceTimeBy(1_000); runCurrent()
+
+        verify(exactly = 1) { r.repo.livePids(any()) }
+        coVerify(exactly = 0) { r.sessions.startSession(any(), any()) }
+    }
+
+    @Test
+    fun `a connection of a real adapter starts exactly one session`() = runTest {
+        val r = switchRig(connected = false, demo = false)
+        collectAll(r.pipeline)
+        advanceTimeBy(1_000); runCurrent()
+
+        r.connected.value = true
+        advanceTimeBy(1_000); runCurrent()
+
+        verify(exactly = 1) { r.repo.livePids(any()) }
+        coVerify(exactly = 1) { r.sessions.startSession("VIN", any()) }
     }
 }

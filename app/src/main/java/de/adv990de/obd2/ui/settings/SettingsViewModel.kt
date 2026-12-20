@@ -34,10 +34,25 @@ data class SettingsUiState(
     // from state without an extra DataStore I/O round-trip.
     val lastDeviceName: String? = null,
     /** Why connecting or listing devices failed — localized for known causes, never empty. */
-    val error: UiText? = null
-)
+    val error: UiText? = null,
+    /** Eine Verbindung steht (vom Repository gemeldet, auch wenn sie nicht von dieser Seite kam). */
+    val isConnected: Boolean = false,
+    /** Eine Wiederverbindung laeuft ([ObdRepository.reconnecting]). */
+    val isReconnecting: Boolean = false,
+    /** Die stehende Verbindung ist die Demo ([ObdRepository.isDemo]). */
+    val demoActive: Boolean = false,
+) {
+    /**
+     * Warum der Einstieg "Demo" gerade aus ist (`null` = die Demo laesst sich starten). Laeuft die Demo schon, gibt es nichts zu blockieren (die Zeile bietet dann "Demo beenden").
+     * Abgeleitet, nie gespeichert: es kann dem Zustand nicht widersprechen.
+     */
+    val demoBlock: DemoBlock? get() = if (demoActive) null else demoStartBlockedReason(isConnected, isConnecting, isReconnecting)
+}
 
 private const val TAG = "SettingsViewModel"
+
+/** Der Name der Demo-Verbindung (fuers App-Log und `connectedDevice`); die Zeile in den Einstellungen zeigt den uebersetzten Text `demo_device_name`. */
+internal const val DEMO_DEVICE_NAME = "Demo"
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -102,7 +117,14 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            obdRepository.reconnecting.collect { active ->
+                _uiState.value = _uiState.value.copy(isReconnecting = active)
+            }
+        }
+        viewModelScope.launch {
             obdRepository.isConnectedFlow.collect { connected ->
+                // `isDemo` ist beim ersten "verbunden" schon richtig (die Zuweisungen in `connectLocked` sind so geordnet).
+                _uiState.value = _uiState.value.copy(isConnected = connected, demoActive = connected && obdRepository.isDemo)
                 if (connected) {
                     if (!_uiState.value.isConnecting) {
                         // Auto-reconnect path: connect() in this VM did not run, so connectedDevice
@@ -157,21 +179,39 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun disconnect() {
-        viewModelScope.launch { serviceController.endSession() }
+        viewModelScope.launch {
+            val wasDemo = obdRepository.isDemo
+            serviceController.endSession()
+            if (wasDemo) appLogRepository.log(LogLevel.INFO, "Demo ended")
+        }
     }
+
+    /**
+     * Startet die Demo (simulierte Werte ohne Adapter, Einstieg "Demo" in Verbindung und der Willkommensbildschirm). Nur bei freiem Zustand ([demoStartBlockedReason]): steht eine
+     * Verbindung, laeuft ein Versuch oder eine Wiederverbindung, passiert nichts — ein echtes Fahrzeug wird nie getrennt. Die Entscheidung faellt hier noch einmal (die Oberflaeche
+     * sperrt den Eintrag ohnehin) und im Repository unter dem Lock ([ObdRepository.connectIfDisconnected]).
+     */
+    fun startDemo(name: String = DEMO_DEVICE_NAME) = connect(ScannedDevice.demo(name))
 
     fun connect(device: ScannedDevice) {
         viewModelScope.launch {
+            if (device.type == BtType.DEMO) {
+                connectDemo(device)
+                return@launch
+            }
             errorFromDeviceList = false // the attempt replaces whatever was shown
             _uiState.value = _uiState.value.copy(isConnecting = true, error = null)
             appLogRepository.log(LogLevel.INFO, "Connecting to ${device.name}…")
             try {
+                // Ein echter Adapter beendet eine laufende Demo zuerst: sauber getrennt (Leerlauf, keine Wiederverbindung, Dienst-Bedarf aus), danach beginnt eine neue Sitzung
+                // mit isDemo = false. Nie "umschalten": eine Sitzung, die als Demo begann, schriebe sonst nichts auf und eine echte, die als echte begann, die Demo.
+                if (obdRepository.isDemo) {
+                    appLogRepository.log(LogLevel.INFO, "Demo ended: connecting to ${device.name}")
+                    serviceController.endSession()
+                }
                 obdRepository.connect(device)
-                // Die Demo wird nie gemerkt: kein Auto-Connect, keine Hervorhebung als "letztes Geraet".
-                if (device.type != BtType.DEMO) {
-                    try { appPreferences.persistDevice(device) } catch (e: Exception) {
-                        Log.w(TAG, "persistDevice failed — last-device highlight and auto-reconnect will not work", e)
-                    }
+                try { appPreferences.persistDevice(device) } catch (e: Exception) {
+                    Log.w(TAG, "persistDevice failed — last-device highlight and auto-reconnect will not work", e)
                 }
                 appLogRepository.log(LogLevel.INFO, connectedLogMessage(device.name, obdRepository.adapterInit))
                 _uiState.value = _uiState.value.copy(
@@ -182,13 +222,48 @@ class SettingsViewModel @Inject constructor(
                 )
                 // Dieselbe Entscheidung (Dienst-Typ, abgelehnter Start) wie im ConnectionCoordinator — eine Stelle:
                 // ObdServiceController.start() wirft nicht, auch wenn Android den Dienst ablehnt (B4).
-                // Eine Demo bekommt keinen Vordergrunddienst: sie zeichnet nichts auf und haelt den Prozess nicht.
-                if (device.type != BtType.DEMO) serviceController.start()
+                serviceController.start()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 appLogRepository.log(LogLevel.ERROR, "Connection error: ${e.message ?: e.javaClass.simpleName}")
                 _uiState.value = _uiState.value.copy(isConnecting = false, error = ObdErrorMapper.toUiText(e))
             }
+        }
+    }
+
+    /**
+     * Der Weg der Demo: kein Vordergrunddienst, nichts wird als letztes Geraet gemerkt, kein Fehler der Geraeteliste wird abgeraeumt. Verbunden wird mit
+     * [ObdRepository.connectIfDisconnected]: die Entscheidung "steht schon etwas?" faellt im Repository unter dem Lock, eine echte Verbindung, die zwischen der Pruefung hier und dem
+     * Aufbau zustande kommt, wird nie ersetzt (ein Wechsel echter Adapter -> Demo ohne Leerlauf dazwischen kann so nicht entstehen).
+     */
+    private suspend fun connectDemo(device: ScannedDevice) {
+        val state = _uiState.value
+        if (state.demoActive) return
+        val block = demoStartBlockedReason(obdRepository.isConnectedFlow.value, state.isConnecting, obdRepository.reconnecting.value)
+        if (block != null) {
+            appLogRepository.log(LogLevel.INFO, "Demo not started: $block")
+            return
+        }
+        _uiState.value = _uiState.value.copy(isConnecting = true)
+        try {
+            obdRepository.connectIfDisconnected(device)
+            if (!obdRepository.isDemo) {
+                // Zwischen Pruefung und Aufbau hat jemand verbunden: das gilt, die Demo beginnt nicht.
+                appLogRepository.log(LogLevel.INFO, "Demo not started: another connection stands")
+                _uiState.value = _uiState.value.copy(isConnecting = false)
+                return
+            }
+            appLogRepository.log(LogLevel.INFO, "Demo started")
+            _uiState.value = _uiState.value.copy(
+                isConnecting = false,
+                demoActive = true,
+                connectedDevice = device.name,
+                connectedDeviceAddress = device.address,
+            )
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            appLogRepository.log(LogLevel.ERROR, "Demo could not be started: ${e.message ?: e.javaClass.simpleName}")
+            _uiState.value = _uiState.value.copy(isConnecting = false, error = ObdErrorMapper.toUiText(e))
         }
     }
 }

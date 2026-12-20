@@ -46,9 +46,14 @@ import de.adv990de.obd2.ui.navigation.Screen
 import de.adv990de.obd2.ui.transfer.TRANSFER_MODE_ARG
 import de.adv990de.obd2.ui.transfer.TRANSFER_PART_ARG
 import de.adv990de.obd2.ui.transfer.TRANSFER_PICK_ARG
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import de.adv990de.obd2.bluetooth.BtType
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -686,5 +691,51 @@ class SettingsScreenDeviceTest {
         composeRule.waitUntil(timeoutMillis = 5_000) { !runBlocking { appPreferences.crashReportsEnabled.first() } }
         waitUntilBottomSwitchIs(CRASH_REPORTS_SWITCH_TEST_TAG, expected = false)
         runBlocking { appPreferences.setCrashReportsEnabled(true) }   // Standard wiederherstellen
+    }
+
+    // ── Demo: Einstiegszeile in Verbindung ────────────────────────────────────
+
+    @Test
+    fun demoRow_isShownInConnection_andStartsTheDemo_whenNothingIsConnected() {
+        launchSettingsScreen(SettingsCategory.Connection)
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.demo_device_name)).assertIsDisplayed()
+        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertCountEquals(0)
+        composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsEnabled().performClick()
+        composeRule.waitForIdle()
+
+        coVerify(timeout = 5_000) { obdRepository.connectIfDisconnected(match { it.type == BtType.DEMO }) }
+    }
+
+    @Test
+    fun demoRow_isDisabledWithTheReason_whileAnAdapterIsConnected() {
+        every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
+        launchSettingsScreen(SettingsCategory.Connection)
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertTextContains(composeRule.activity.getString(R.string.demo_start_blocked_connected))
+        composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun demoRow_isDisabledWithTheReason_whileTheAppReconnects() {
+        every { obdRepository.reconnecting } returns MutableStateFlow(true)
+        launchSettingsScreen(SettingsCategory.Connection)
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertTextContains(composeRule.activity.getString(R.string.demo_start_blocked_reconnecting))
+        composeRule.onNodeWithTag(DEMO_ENTRY_START_TEST_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun demoRow_offersToEndARunningDemo() {
+        every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
+        every { obdRepository.isDemo } returns true
+        launchSettingsScreen(SettingsCategory.Connection)
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_ENTRY_END_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithTag(DEMO_ENTRY_END_TEST_TAG).assertIsEnabled()
+        composeRule.onAllNodesWithTag(DEMO_ENTRY_START_TEST_TAG).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(DEMO_ENTRY_REASON_TEST_TAG).assertCountEquals(0)
     }
 }

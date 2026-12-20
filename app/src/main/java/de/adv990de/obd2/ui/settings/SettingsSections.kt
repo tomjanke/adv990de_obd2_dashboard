@@ -38,6 +38,16 @@ internal fun connectionRows(
     watchdogTimeoutSeconds: Int,
     reconnectBaseDelaySeconds: Int,
 ): List<SettingsRow> = buildList {
+    // Die Demo steht ueber der Liste der gekoppelten Geraete und gehoert nicht in den Scanner: sie braucht keine Bluetooth-Berechtigung. Der Fehler "Berechtigung fehlt" erscheint daneben.
+    add(SettingsRow("connection.demo") {
+        DemoEntryRow(
+            demoActive = state.demoActive,
+            block = state.demoBlock,
+            onStart = { vm.startDemo() },
+            onEnd = { vm.disconnect() },
+        )
+        AppHorizontalDivider()
+    })
     add(SettingsRow("connection.paired_devices_title") {
         Text(
             stringResource(R.string.settings_paired_devices),

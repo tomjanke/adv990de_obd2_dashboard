@@ -245,7 +245,10 @@ fun DashboardScreen(
             val lostBanner = valuesBanner(
                 phase, state.valuesLost, state.reconnectCause, state.isReconnecting, state.reconnectAttempt, state.reconnectTotal,
             )
-            if (lostBanner != null) {
+            if (state.isDemo) {
+                // Die Demo hat genau ein Band und ersetzt jedes andere: simulierte Zahlen duerfen nie wie die eines Fahrzeugs aussehen.
+                DemoBanner(onEnd = vm::endDemoByUser)
+            } else if (lostBanner != null) {
                 ValuesLostBanner(banner = lostBanner, inline = isLandscape)
             } else when (phase) {
                 DashboardPhase.Offline -> {

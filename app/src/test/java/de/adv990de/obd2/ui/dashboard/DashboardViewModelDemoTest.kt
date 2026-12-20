@@ -12,6 +12,7 @@ import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.verify
 import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +63,9 @@ class DashboardViewModelDemoTest {
         val sink: RecordingSink,
         val pipeline: ReadingsPipeline,
         val scheduler: TestCoroutineScheduler,
+        val coordinator: ConnectionCoordinator,
+        /** Der Rueckruf, mit dem der Koordinator Verbindungsereignisse meldet (hier vom Test aufgerufen). */
+        val connectionEvents: (ConnectionEvent) -> Unit,
     )
 
     private fun rig(scheduler: TestCoroutineScheduler): Rig {
@@ -82,12 +86,16 @@ class DashboardViewModelDemoTest {
         val saved = SavedStateHandle()
         val sink = RecordingSink()
         val clock = longArrayOf(0L)
+        var onConnectionEvent: (ConnectionEvent) -> Unit = {}
+        val coordinator = mockk<ConnectionCoordinator>(relaxed = true) {
+            every { start(any(), any()) } answers { onConnectionEvent = secondArg() }
+        }
         val vm = DashboardViewModel(
-            repo, fakeAppPreferences(), mockk(relaxed = true), pipeline, saved,
+            repo, fakeAppPreferences(), coordinator, pipeline, saved,
             fuelDistanceSink = sink,
             alarmController = alarms,
         ).also { it.nowMillis = { clock[0] } }
-        return Rig(vm, events, connected, demo, clock, saved, alarms, sink, pipeline, scheduler)
+        return Rig(vm, events, connected, demo, clock, saved, alarms, sink, pipeline, scheduler, coordinator) { onConnectionEvent(it) }
     }
 
     /** Der Link steht (und das Repository sagt, ob es eine Demo ist). */
@@ -384,5 +392,72 @@ class DashboardViewModelDemoTest {
         r.cycle(0); r.cycle(1)
 
         coVerify(exactly = 2) { r.pipeline.recordDerived(any()) }
+    }
+
+    // --- "Demo beenden" und das Ende der Demo in der Oberflaeche ---
+
+    @Test
+    fun `ending the demo from the banner disconnects as a user wish`() = runTest {
+        val r = rig(testScheduler)
+        runCurrent()
+        r.linkUp(isDemo = true)
+
+        r.vm.endDemoByUser()
+        runCurrent()
+
+        coVerify(exactly = 1) { r.coordinator.endDemoByUser() }
+    }
+
+    @Test
+    fun `ending the demo does nothing when the connection is a real adapter`() = runTest {
+        val r = rig(testScheduler)
+        runCurrent()
+        r.linkUp(isDemo = false)
+
+        r.vm.endDemoByUser()
+        runCurrent()
+
+        coVerify(exactly = 0) { r.coordinator.endDemoByUser() }
+    }
+
+    @Test
+    fun `a demo that is lost and skipped by the coordinator leaves a clean offline state - no banner, no error, no reconnect band`() = runTest {
+        val r = rig(testScheduler)
+        runCurrent()
+        r.linkUp(isDemo = true)
+        assertTrue(r.vm.uiState.value.isDemo)
+
+        // Verlust der Demo (Watchdog): das ViewModel setzt "verbindet neu", der Koordinator ueberspringt die Demo und meldet Aborted.
+        r.connected.value = false
+        r.events.emit(SessionEvent.ConnectionLost(ConnectionLostCause.LINK))
+        runCurrent()
+        r.connectionEvents(ConnectionEvent.Aborted)
+        runCurrent()
+
+        val state = r.vm.uiState.value
+        assertFalse("kein Demo-Band mehr", state.isDemo)
+        assertFalse("nichts bleibt auf dem Band 'verbinde neu' haengen", state.isReconnecting)
+        assertEquals(null, state.reconnectCause)
+        assertEquals(null, state.error)
+        assertFalse(state.isConnected)
+        assertEquals(DashboardPhase.Offline, dashboardPhase(state.isConnected, state.awaitingFirstValues, state.isStale))
+        assertEquals(null, valuesBanner(DashboardPhase.Offline, state.valuesLost, state.reconnectCause, state.isReconnecting, state.reconnectAttempt, state.reconnectTotal))
+    }
+
+    @Test
+    fun `a user end of the demo shows the plain offline state at once`() = runTest {
+        val r = rig(testScheduler)
+        runCurrent()
+        r.linkUp(isDemo = true)
+
+        r.connected.value = false
+        r.events.emit(SessionEvent.Idle)
+        runCurrent()
+
+        val state = r.vm.uiState.value
+        assertFalse(state.isDemo)
+        assertFalse(state.isConnected)
+        assertFalse(state.isReconnecting)
+        assertEquals(null, state.error)
     }
 }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.emitAll
@@ -41,6 +42,9 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+
+/** Der Schluessel einer Sitzung der [ReadingsPipeline]: ein anderer beginnt eine neue (s. [ReadingsPipeline.events]). */
+private data class SessionKey(val connected: Boolean, val slotIds: List<String>, val demo: Boolean)
 
 /**
  * Der Messwert-Pfad: Auswahl der abzufragenden PIDs, Aufzeichnung der Sitzung, Zusammenfuehrung
@@ -175,11 +179,18 @@ class ReadingsPipeline @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun events(scope: CoroutineScope): Flow<SessionEvent> {
         val gpsSpeed = gpsSpeedFlow(scope, appPreferences.useGpsSpeed, gpsSpeedSource.speedKmh)
+        // Der Schluessel einer Sitzung ist (verbunden, Kachelbelegung, Demo). Die Demo gehoert dazu, damit ein Wechsel echter Adapter -> Demo (oder zurueck) IMMER eine neue Sitzung
+        // beginnt, auch wenn ein StateFlow das kurze "getrennt" dazwischen verschluckt: eine Sitzung, die als echte begann, schriebe sonst eine Fahrt aus den Werten der Demo
+        // (und umgekehrt). `isDemoFlow` ist hier nur der Ausloeser; der Wert wird beim Zusammenfuehren aus dem Repository gelesen (`isDemo`, dort schon beim ersten "verbunden"
+        // richtig), damit der Aufbau einer Verbindung keine zweite, ueberfluessige Sitzung startet, wenn `isDemoFlow` der Verbindung hinterherhinkt (die Gleichheit der Schluessel
+        // faengt das ab).
         val readingsFlow = combine(
             obdRepository.isConnectedFlow,
             appPreferences.slotPids,
-        ) { connected, slotIds -> connected to slotIds }
-            .flatMapLatest { (connected, slotIds) ->
+            obdRepository.isDemoFlow,
+        ) { connected, slotIds, _ -> SessionKey(connected, slotIds, connected && obdRepository.isDemo) }
+            .distinctUntilChanged()
+            .flatMapLatest { (connected, slotIds, demo) ->
                 if (!connected) {
                     flowOf(SessionEvent.Idle)
                 } else {
@@ -192,13 +203,11 @@ class ReadingsPipeline @Inject constructor(
                     // Nichts von der vorigen Verbindung ueberlebt in die neue Sitzung: Ohne das
                     // fuehrte der erste GPS-Zwischenwert nach einem Reconnect die ALTEN Messwerte neu
                     // zusammen und zeigte sie als live, bis der erste echte Zyklus eintrifft.
-                    // Eine Demo schreibt und liest nichts (keine Fahrt, keine Fehlerhistorie, keine FIN und Fehlercodes, keine Fehlerwache): [ObdRepository.isDemo] ist beim
-                    // ersten "verbunden" schon richtig (die Zuweisungen in `connectLocked` sind so geordnet).
-                    val demo = obdRepository.isDemo
+                    // Eine Demo schreibt und liest nichts (keine Fahrt, keine Fehlerhistorie, keine FIN und Fehlercodes, keine Fehlerwache); [demo] steht im Schluessel der Sitzung.
                     merge(
                         // Endet die Sitzung, waehrend die Verbindung noch steht (ein Fehler, der nicht trennt), laufen [gpsRefresh] und [staleness] weiter: ohne die
                         // letzten Werte zu vergessen, fuehrte jeder GPS-Fix sie wieder als live zusammen, und "veraltet" meldet eine beendete Sitzung nicht mehr.
-                        runSession(slotIds, gpsSpeed).onCompletion { sessionRunning = false; lastObdReadings.value = null },
+                        runSession(slotIds, gpsSpeed, demo).onCompletion { sessionRunning = false; lastObdReadings.value = null },
                         gpsRefresh(gpsSpeed),
                         staleness(),
                         if (demo) emptyFlow() else faultWatch.events(),
@@ -278,16 +287,15 @@ class ReadingsPipeline @Inject constructor(
             SessionEvent.Values(merged, gpsKmh, isObdCycle = false)
         }
 
-    private fun runSession(slotIds: List<String>, gpsSpeed: StateFlow<Float?>): Flow<SessionEvent> = flow {
+    private fun runSession(slotIds: List<String>, gpsSpeed: StateFlow<Float?>, demo: Boolean): Flow<SessionEvent> = flow {
         // Stand der Nutzer-Trennungen beim Start dieser Sitzung. "Trennen" schliesst den Socket; ein gerade
         // laufendes Lesen scheitert dann u. U. mit ConnectionLost, bevor flatMapLatest die Sitzung abbricht.
         // Dieser Verbindungsverlust ist gewollt und darf keinen Reconnect ausloesen (s. [lostLinkWantsReconnect]).
         val userDisconnectsAtStart = obdRepository.userDisconnectCount.value
         fun lostLinkWantsReconnect() = obdRepository.userDisconnectCount.value == userDisconnectsAtStart
 
-        // Eine Demo hat kein Fahrzeug: weder FIN noch Fehlercodes lesen, keine Fahrt anlegen, nichts in die Fehlerhistorie schreiben. Einmal am Anfang gelesen: die
-        // Sitzung ist entweder eine Demo oder nicht, bis sie endet.
-        val demo = obdRepository.isDemo
+        // Eine Demo hat kein Fahrzeug: weder FIN noch Fehlercodes lesen, keine Fahrt anlegen, nichts in die Fehlerhistorie schreiben. [demo] gehoert zum Schluessel der Sitzung:
+        // sie ist entweder eine Demo oder nicht, bis sie endet (ein Wechsel beginnt eine neue, s. [events]).
 
         // Die Einstellungen der Sitzung einmal lesen, nicht pro Zyklus (s. [SessionPlan]).
         val plan = readSessionPlan(slotIds, obdRepository.supportedPidIds.value, appPreferences)

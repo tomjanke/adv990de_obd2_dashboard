@@ -72,6 +72,7 @@ class ReadingsPipelineTest {
         every { isConnectedFlow } returns MutableStateFlow(connected)
         every { userDisconnectCount } returns MutableStateFlow(0)
         every { isDemo } returns false
+        every { isDemoFlow } returns flowOf(false)
         every { supportedPidIds } returns MutableStateFlow(supported)
         every { livePids(any()) } returns flowOf(readings)
         every { setMoving(any()) } just Runs

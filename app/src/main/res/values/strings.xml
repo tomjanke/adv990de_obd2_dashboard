@@ -49,6 +49,15 @@
     <string name="settings_search_result_line">%1$s · %2$s</string>
     <string name="settings_disconnect">Disconnect</string>
     <string name="settings_paired_devices">Paired Devices</string>
+    <string name="demo_device_name">Demo (simulated values)</string>
+    <string name="demo_row_summary">Try the dashboard without an adapter. Nothing is recorded.</string>
+    <string name="demo_row_summary_active">The demo is running. Nothing is recorded.</string>
+    <string name="demo_start_blocked_connected">Disconnect first: an adapter is connected.</string>
+    <string name="demo_start_blocked_connecting">Wait: a connection is being established.</string>
+    <string name="demo_start_blocked_reconnecting">Wait: the app is reconnecting.</string>
+    <string name="demo_banner">Demo · simulated values</string>
+    <string name="demo_banner_end">End demo</string>
+    <string name="demo_start">Start demo</string>
     <string name="bluetooth_device_unnamed">Unnamed device</string>
     <string name="settings_no_paired_devices">No paired OBD2 devices found.\nPlease pair the adapter in system Bluetooth settings first.</string>
     <string name="settings_app_info">App Info</string>

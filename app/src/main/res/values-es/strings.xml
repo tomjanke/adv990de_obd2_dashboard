@@ -49,6 +49,15 @@
     <string name="settings_search_result_line">%1$s · %2$s</string>
     <string name="settings_disconnect">Desconectar</string>
     <string name="settings_paired_devices">Dispositivos emparejados</string>
+    <string name="demo_device_name">Demo (valores simulados)</string>
+    <string name="demo_row_summary">Prueba el panel sin adaptador. No se guarda nada.</string>
+    <string name="demo_row_summary_active">La demo está en marcha. No se guarda nada.</string>
+    <string name="demo_start_blocked_connected">Desconecta primero: hay un adaptador conectado.</string>
+    <string name="demo_start_blocked_connecting">Espera: se está estableciendo una conexión.</string>
+    <string name="demo_start_blocked_reconnecting">Espera: la app se está reconectando.</string>
+    <string name="demo_banner">Demo · valores simulados</string>
+    <string name="demo_banner_end">Terminar demo</string>
+    <string name="demo_start">Iniciar demo</string>
     <string name="bluetooth_device_unnamed">Dispositivo sin nombre</string>
     <string name="settings_no_paired_devices">No se ha encontrado ningún dispositivo OBD2 emparejado.\nEmpareja primero el adaptador en los ajustes Bluetooth del sistema.</string>
     <string name="settings_app_info">Info de la app</string>

@@ -4,6 +4,7 @@ import de.adv990de.obd2.data.ObdRepository
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Das [ObdRepository] der Compose-Tests, die Hilt brauchen: ein Mock, nicht verbunden, ohne Nutzer-Trennung, steht still.
@@ -22,4 +23,8 @@ internal fun idleObdRepository(configure: ObdRepository.() -> Unit = {}): ObdRep
         every { isConnectedFlow } returns MutableStateFlow(false)
         every { userDisconnectCount } returns MutableStateFlow(0)
         every { isMovingFlow } returns MutableStateFlow(false)
+        // Keine Demo, keine Wiederverbindung: ein relaxed Mock lieferte fuer diese Fluesse ein Mock-Objekt, auf dem das Sammeln haengt (Settings und Pipeline sammeln sie).
+        every { isDemo } returns false
+        every { isDemoFlow } returns flowOf(false)
+        every { reconnecting } returns MutableStateFlow(false)
     }.apply(configure)

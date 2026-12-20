@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,6 +42,7 @@ import de.adv990de.obd2.obd.model.ObdException
 import de.adv990de.obd2.obd.model.SensorValue
 import de.adv990de.obd2.ui.components.FUEL_GAUGE_ROW_TEST_TAG
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
@@ -784,5 +786,56 @@ class DashboardScreenTest {
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.fuel_reset_title)).assertDoesNotExist()
         composeRule.onNodeWithTag(FUEL_GAUGE_ROW_TEST_TAG).assertContentDescriptionEquals(fuelDescription(220, 69))
         assertEquals(100f, runBlocking { appPreferences.fuelKmSinceFill.first() }, 0.001f)
+    }
+
+    // ── Demo ────────────────────────────────────────────────────────────────
+
+    /**
+     * Ist die Verbindung die Demo, steht genau ein Band — das der Demo — und ersetzt alle anderen ("Verbunden · warte auf Werte", "Vorschau · nicht verbunden", die lauten Baender).
+     * Eine Demo ohne sichtbares Band darf es nicht geben.
+     */
+    @Test
+    fun dashboard_showsOnlyTheDemoBanner_whenTheConnectionIsTheDemo() {
+        every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
+        every { obdRepository.isDemo } returns true
+        every { obdRepository.isDemoFlow } returns flowOf(true)
+        every { obdRepository.livePids(any()) } returns flow { awaitCancellation() }
+        launchDashboardScreen()
+        val waiting = composeRule.activity.getString(R.string.dashboard_waiting_banner).uppercase()
+        val offline = composeRule.activity.getString(R.string.dashboard_preview_banner).uppercase()
+
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_BANNER_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.demo_banner)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(waiting).assertCountEquals(0)
+        composeRule.onAllNodesWithText(offline).assertCountEquals(0)
+    }
+
+    @Test
+    fun dashboard_hasNoDemoBanner_withARealAdapter() {
+        every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
+        coEvery { obdRepository.readVin() } returns null
+        coEvery { obdRepository.readDtcs() } returns emptyList()
+        every { obdRepository.livePids(any()) } returns flow { awaitCancellation() }
+        launchDashboardScreen()
+        val waiting = composeRule.activity.getString(R.string.dashboard_waiting_banner).uppercase()
+
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText(waiting).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onAllNodesWithTag(DEMO_BANNER_TEST_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun dashboard_endsTheDemo_fromTheBanner() {
+        every { obdRepository.isConnectedFlow } returns MutableStateFlow(true)
+        every { obdRepository.isDemo } returns true
+        every { obdRepository.isDemoFlow } returns flowOf(true)
+        every { obdRepository.livePids(any()) } returns flow { awaitCancellation() }
+        launchDashboardScreen()
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithTag(DEMO_BANNER_END_TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithTag(DEMO_BANNER_END_TEST_TAG).performClick()
+
+        coVerify(timeout = 5_000) { obdRepository.disconnectByUser() }
     }
 }

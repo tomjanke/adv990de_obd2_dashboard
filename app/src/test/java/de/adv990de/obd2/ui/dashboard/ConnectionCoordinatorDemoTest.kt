@@ -317,4 +317,32 @@ class ConnectionCoordinatorDemoTest {
         assertTrue("paarweise: ${repo.reconnectingCalls}", repo.reconnectingCalls.chunked(2).all { it == listOf(true, false) })
         assertEquals(false, repo.reconnectingCalls.last())
     }
+
+    // --- "Demo beenden" (Band) ---
+
+    @Test
+    fun `ending the demo by the user disconnects as a user wish and takes the service demand off`() = runTest {
+        val repo = makeRepo(lastConnected = demoDevice, isDemo = true)
+        coEvery { repo.mock.disconnectByUser() } coAnswers { repo.connected.value = false }
+        val r = rig(repo)
+
+        r.coordinator.endDemoByUser()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { repo.mock.disconnectByUser() }
+        coVerify { r.log.log(LogLevel.INFO, "Demo ended") }
+        verify(exactly = 0) { r.context.startForegroundService(any()) }
+    }
+
+    @Test
+    fun `ending the demo never throws - a failing disconnect is logged`() = runTest {
+        val repo = makeRepo(lastConnected = demoDevice, isDemo = true)
+        coEvery { repo.mock.disconnectByUser() } throws IllegalStateException("boom")
+        val r = rig(repo)
+
+        r.coordinator.endDemoByUser() // wirft nicht
+        advanceUntilIdle()
+
+        coVerify { r.log.log(LogLevel.WARN, match { it.startsWith("Ending the session failed") }) }
+    }
 }
