@@ -33,6 +33,7 @@ import androidx.navigation.NavController
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
 import de.adv990de.obd2.obd.PidRegistry
+import de.adv990de.obd2.ui.components.DemoUnavailableNote
 import de.adv990de.obd2.ui.components.LiveValueText
 import de.adv990de.obd2.ui.navigation.rememberClosePage
 import de.adv990de.obd2.ui.theme.asLiveValue
@@ -42,6 +43,8 @@ import de.adv990de.obd2.ui.theme.asLiveValue
  *  no effect on production behavior. */
 internal const val FREEZE_FRAME_LOADING_TEST_TAG = "freeze_frame_loading_indicator"
 
+private val DEMO_NOTE_HEIGHT = 200.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FreezeFrameScreen(navController: NavController, vm: FreezeFrameViewModel = hiltViewModel()) {
@@ -49,6 +52,7 @@ fun FreezeFrameScreen(navController: NavController, vm: FreezeFrameViewModel = h
     val error by vm.error.collectAsStateWithLifecycle()
     val isLoading by vm.isLoading.collectAsStateWithLifecycle()
     val isConnected by vm.isConnected.collectAsStateWithLifecycle()
+    val demo by vm.demo.collectAsStateWithLifecycle()
     // Reads when the page opens and again whenever the connection changes: connect -> read, drop -> clear.
     // Without a connection load() reads nothing.
     LaunchedEffect(isConnected) { vm.load() }
@@ -83,6 +87,8 @@ fun FreezeFrameScreen(navController: NavController, vm: FreezeFrameViewModel = h
             ) {
                 val currentError = error
                 when {
+                    // The demo reads nothing from a vehicle; a fixed height because this column scrolls (EmptyState fills what it gets).
+                    demo -> DemoUnavailableNote(Modifier.fillMaxWidth().height(DEMO_NOTE_HEIGHT))
                     // Nothing was read — "no data available" would claim an answer the vehicle never gave.
                     !isConnected -> Text(
                         stringResource(R.string.not_connected),

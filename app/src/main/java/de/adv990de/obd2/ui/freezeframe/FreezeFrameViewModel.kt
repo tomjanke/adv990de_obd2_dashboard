@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.adv990de.obd2.data.ObdRepository
 import de.adv990de.obd2.obd.ObdErrorMapper
 import de.adv990de.obd2.ui.UiText
+import de.adv990de.obd2.ui.demoStateIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,9 @@ class FreezeFrameViewModel @Inject constructor(private val repo: ObdRepository) 
     /** Without a connection nothing can be read — the screen then says "Nicht verbunden", not "nicht verfuegbar". */
     val isConnected: StateFlow<Boolean> = repo.isConnectedFlow
 
+    /** In the demo (simulated adapter) nothing is read from the "vehicle"; the screen says so, checked before [isConnected]. */
+    val demo: StateFlow<Boolean> = repo.demoStateIn(viewModelScope)
+
     /**
      * Counts [load] calls. The screen reloads on every connection change, so a read that was started
      * before the link dropped can still be in flight when the next [load] runs; its late result belongs
@@ -33,7 +37,7 @@ class FreezeFrameViewModel @Inject constructor(private val repo: ObdRepository) 
 
     fun load() {
         val mine = ++generation
-        if (!repo.isConnectedFlow.value) {
+        if (repo.isDemo || !repo.isConnectedFlow.value) {
             _data.value = emptyMap()
             _error.value = null
             _isLoading.value = false

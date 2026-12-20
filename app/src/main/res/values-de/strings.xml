@@ -57,6 +57,7 @@
     <string name="demo_start_blocked_reconnecting">Bitte warten: die App verbindet neu.</string>
     <string name="demo_banner">Demo · simulierte Werte</string>
     <string name="demo_banner_end">Demo beenden</string>
+    <string name="demo_unavailable">In der Demo nicht verfügbar</string>
     <string name="demo_start">Demo starten</string>
     <string name="bluetooth_device_unnamed">Unbenanntes Gerät</string>
     <string name="settings_no_paired_devices">Keine gekoppelten OBD2-Geräte gefunden.\nBitte Adapter zuerst in den System-Bluetooth-Einstellungen koppeln.</string>

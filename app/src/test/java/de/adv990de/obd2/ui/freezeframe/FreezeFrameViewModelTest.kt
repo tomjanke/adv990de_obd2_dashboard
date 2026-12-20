@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -39,6 +40,9 @@ class FreezeFrameViewModelTest {
         block: ObdRepository.() -> Unit = {},
     ): ObdRepository = mockk {
         every { isConnectedFlow } returns connected
+        // No demo by default; the demo tests override both.
+        every { isDemo } returns false
+        every { isDemoFlow } returns flowOf(false)
         block()
     }
 

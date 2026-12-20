@@ -12,6 +12,7 @@ import de.adv990de.obd2.obd.ObdErrorMapper
 import de.adv990de.obd2.obd.model.ObdException
 import de.adv990de.obd2.obd.model.DtcEntry
 import de.adv990de.obd2.ui.UiText
+import de.adv990de.obd2.ui.demoStateIn
 import de.adv990de.obd2.ui.components.UndoableDeletion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,9 @@ class DtcViewModel @Inject constructor(
 
     /** Without a connection nothing can be read — the page then says "Nicht verbunden" instead of a wrong "all clear". */
     val isConnected: StateFlow<Boolean> = obdRepository.isConnectedFlow
+
+    /** In the demo (simulated adapter) the page reads nothing and says so; checked before [isConnected]. */
+    val demo: StateFlow<Boolean> = obdRepository.demoStateIn(viewModelScope)
 
     /**
      * The shared local-delete contract (see [UndoableDeletion]): an entry is hidden at once and deleted
@@ -95,12 +99,19 @@ class DtcViewModel @Inject constructor(
 
     /**
      * Reads the fault codes (modes 03 and 07 — read-only) and records them in the local history.
-     * Without a connection nothing is read: [ObdRepository.readDtcs] would answer an empty list, which
+     * In the demo nothing is read and nothing is recorded. Without a connection nothing is read: [ObdRepository.readDtcs] would answer an empty list, which
      * looks like "no faults" — exactly what must not be claimed while the vehicle is not even asked.
      */
     fun refresh() {
         val mine = ++generation
         viewModelScope.launch {
+            // The demo is a simulation: nothing is read from the "vehicle", and nothing is recorded in the fault history — a simulated
+            // "no faults" must never look like a real all-clear, a simulated code must never end up in the local record.
+            if (obdRepository.isDemo) {
+                _uiState.value = DtcUiState()
+                liveCodes.value = null
+                return@launch
+            }
             if (!obdRepository.isConnectedFlow.value) {
                 _uiState.value = DtcUiState()
                 liveCodes.value = null

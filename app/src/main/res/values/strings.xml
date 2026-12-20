@@ -57,6 +57,7 @@
     <string name="demo_start_blocked_reconnecting">Wait: the app is reconnecting.</string>
     <string name="demo_banner">Demo · simulated values</string>
     <string name="demo_banner_end">End demo</string>
+    <string name="demo_unavailable">Not available in the demo</string>
     <string name="demo_start">Start demo</string>
     <string name="bluetooth_device_unnamed">Unnamed device</string>
     <string name="settings_no_paired_devices">No paired OBD2 devices found.\nPlease pair the adapter in system Bluetooth settings first.</string>

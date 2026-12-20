@@ -34,7 +34,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import de.adv990de.obd2.ui.components.AppTopBar
 import de.adv990de.obd2.R
+import de.adv990de.obd2.ui.components.DemoUnavailableNote
 import de.adv990de.obd2.ui.components.LiveValueText
+import androidx.compose.foundation.layout.fillMaxWidth
 import de.adv990de.obd2.ui.theme.asLiveValue
 
 /**
@@ -54,6 +56,7 @@ fun VehicleInfoScreen(
     val error by vm.error.collectAsStateWithLifecycle()
     val isLoading by vm.isLoading.collectAsStateWithLifecycle()
     val isConnected by vm.isConnected.collectAsStateWithLifecycle()
+    val demo by vm.demo.collectAsStateWithLifecycle()
     // Reads when the page opens and again whenever the connection changes: connect -> read, drop -> clear.
     // Without a connection load() reads nothing.
     LaunchedEffect(isConnected) { vm.load() }
@@ -81,6 +84,8 @@ fun VehicleInfoScreen(
                 Text(stringResource(R.string.vehicle_info_label_vin), style = MaterialTheme.typography.labelLarge)
                 val currentError = error
                 when {
+                    // The demo reads nothing from a vehicle; a fixed height because this column scrolls (EmptyState fills what it gets).
+                    demo -> DemoUnavailableNote(Modifier.fillMaxWidth().height(160.dp))
                     // Nothing was read — "no VIN available" would claim an answer the vehicle never gave.
                     !isConnected -> Text(
                         stringResource(R.string.not_connected),
@@ -104,6 +109,7 @@ fun VehicleInfoScreen(
                 ConnectionReportSection(
                     state = reportState,
                     isConnected = isConnected,
+                    isDemo = demo,
                     onCreate = reportVm::create,
                     onClear = reportVm::clear,
                     onShare = { text ->

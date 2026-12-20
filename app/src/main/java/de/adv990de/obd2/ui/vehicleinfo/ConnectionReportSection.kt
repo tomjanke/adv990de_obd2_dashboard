@@ -54,6 +54,7 @@ internal fun ConnectionReportSection(
     onShare: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isDemo: Boolean = false,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Die Ueberschrift nur beim fertigen Bericht: sonst sagt der Knopf dasselbe, und im Querformat (knappe Hoehe) liegt er ohne sie ganz im sichtbaren Bereich.
@@ -66,7 +67,7 @@ internal fun ConnectionReportSection(
                 val running = state is ReportState.Running
                 Button(
                     onClick = onCreate,
-                    enabled = isConnected && !running,
+                    enabled = isConnected && !isDemo && !running,
                     modifier = Modifier.fillMaxWidth().testTag(CONNECTION_REPORT_CREATE_TEST_TAG),
                 ) { Text(stringResource(R.string.connection_report_create)) }
                 when {
@@ -78,6 +79,12 @@ internal fun ConnectionReportSection(
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.connection_report_running), style = MaterialTheme.typography.bodyMedium)
                     }
+                    // The demo has no adapter to ask: no report, and the button above is off.
+                    isDemo -> Text(
+                        stringResource(R.string.demo_unavailable),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     !isConnected -> Text(
                         stringResource(R.string.connection_report_not_connected),
                         style = MaterialTheme.typography.bodyMedium,

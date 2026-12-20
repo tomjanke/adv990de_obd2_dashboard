@@ -9,6 +9,7 @@ import de.adv990de.obd2.obd.model.ObdException
 import de.adv990de.obd2.report.ReportContextProvider
 import de.adv990de.obd2.report.formatConnectionReport
 import de.adv990de.obd2.ui.UiText
+import de.adv990de.obd2.ui.demoStateIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,9 @@ class ConnectionReportViewModel @Inject constructor(
     /** Ohne Verbindung wird nichts gelesen; die Oberflaeche sagt dann "Nicht verbunden". */
     val isConnected: StateFlow<Boolean> = repo.isConnectedFlow
 
+    /** In der Demo (simulierter Adapter) gibt es keinen Bericht: [create] liest nichts, die Oberflaeche sagt es und sperrt den Knopf. */
+    val demo: StateFlow<Boolean> = repo.demoStateIn(viewModelScope)
+
     /** Zaehlt die Laeufe; nur der juengste darf schreiben ([create], [clear]). */
     private var run = 0
 
@@ -62,7 +66,7 @@ class ConnectionReportViewModel @Inject constructor(
     }
 
     fun create() {
-        if (!repo.isConnectedFlow.value || _state.value is ReportState.Running) return
+        if (repo.isDemo || !repo.isConnectedFlow.value || _state.value is ReportState.Running) return
         val mine = ++run
         val epochAtStart = epoch
         _state.value = ReportState.Running

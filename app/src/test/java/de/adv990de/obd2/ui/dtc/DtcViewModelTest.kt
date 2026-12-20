@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -68,6 +69,9 @@ class DtcViewModelTest {
         val storedFlow = MutableStateFlow(stored)
         val obd = mockk<ObdRepository> {
             every { isConnectedFlow } returns connectedFlow
+            // No demo by default; the demo tests override both.
+            every { isDemo } returns false
+            every { isDemoFlow } returns flowOf(false)
             coEvery { readDtcs() } returns live
         }
         val historyRepo = mockk<DtcHistoryRepository> {

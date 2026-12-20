@@ -58,6 +58,7 @@ import de.adv990de.obd2.data.DtcHistoryEntry
 import de.adv990de.obd2.obd.dtcDescriptionRes
 import de.adv990de.obd2.obd.model.DtcEntry
 import de.adv990de.obd2.ui.components.ConfirmDeleteDialog
+import de.adv990de.obd2.ui.components.DemoUnavailableNote
 import de.adv990de.obd2.ui.components.EmptyState
 import de.adv990de.obd2.ui.components.SwipeToDeleteRow
 import de.adv990de.obd2.ui.components.UndoSnackbarEffect
@@ -106,6 +107,7 @@ fun DtcScreen(
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val isConnected by vm.isConnected.collectAsStateWithLifecycle()
+    val demo by vm.demo.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val undoBatchId by vm.undoBatchId.collectAsStateWithLifecycle()
     val undoCount by vm.undoCount.collectAsStateWithLifecycle()
@@ -171,6 +173,7 @@ fun DtcScreen(
                 DtcView.Current -> CurrentContent(
                     state = state,
                     isConnected = isConnected,
+                    isDemo = demo,
                     onRefresh = vm::refresh,
                     onOpenFreezeFrame = { navController.openSubPage(Screen.FreezeFrame.route) },
                     modifier = Modifier.weight(1f),
@@ -190,6 +193,7 @@ fun DtcScreen(
 private fun CurrentContent(
     state: DtcUiState,
     isConnected: Boolean,
+    isDemo: Boolean,
     onRefresh: () -> Unit,
     onOpenFreezeFrame: () -> Unit,
     modifier: Modifier = Modifier,
@@ -202,6 +206,8 @@ private fun CurrentContent(
             modifier = Modifier.weight(1f)
         ) {
             when {
+                // The demo reads nothing from a vehicle: a simulated "no fault codes" must not look like a real all-clear.
+                isDemo -> DemoUnavailableNote()
                 // Nothing was read — saying "no fault codes" here would be a wrong all-clear.
                 !isConnected -> EmptyState(
                     icon = ImageVector.vectorResource(R.drawable.ic_bluetooth),
@@ -229,7 +235,7 @@ private fun CurrentContent(
                 }
             }
         }
-        if (isConnected && state.dtcs.isNotEmpty()) {
+        if (isConnected && !isDemo && state.dtcs.isNotEmpty()) {
             AppHorizontalDivider()
             TextButton(
                 onClick = onOpenFreezeFrame,
