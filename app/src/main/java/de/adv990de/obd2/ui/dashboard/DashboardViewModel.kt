@@ -316,6 +316,8 @@ class DashboardViewModel @Inject constructor(
         if (!obdRepository.isConnectedFlow.value) return
         val demo = obdRepository.isDemo
         if (demo == sessionIsDemo) return
+        // Wechsel echter Adapter -> Demo ohne Leerlauf dazwischen: das Streckenintervall der echten Sitzung endet hier (die Demo zaehlt nicht, ueber die Luecke wird nicht geraten).
+        if (demo) endFuelInterval()
         sessionIsDemo = demo
         // Jede Demo beginnt mit einem frischen Oel-Balken ohne persistierten Zustand; der echte Tracker bleibt unberuehrt.
         oilBarTracker = if (demo) OilBarTracker(SavedStateHandle(), now = { nowMillis() }) else realOilBarTracker

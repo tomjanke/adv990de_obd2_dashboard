@@ -46,8 +46,9 @@ class DashboardViewModelDemoTest {
 
     private class RecordingSink : FuelDistanceSink {
         val km = mutableListOf<Float>()
+        var flushes = 0
         override fun addDistance(km: Float) { this.km += km }
-        override fun flush() = Unit
+        override fun flush() { flushes++ }
     }
 
     private class Rig(
@@ -170,6 +171,20 @@ class DashboardViewModelDemoTest {
 
         assertFalse(r.vm.uiState.value.isDemo)
         coVerify(exactly = 1) { r.alarms.onCycle(any(), any()) }
+    }
+
+    @Test
+    fun `switching from a real adapter straight to the demo closes the real session's distance interval`() = runTest {
+        val r = rig(testScheduler)
+        runCurrent()
+        r.linkUp(isDemo = false)
+        r.cycle(0)                       // das echte Intervall beginnt
+        r.sink.flushes = 0
+
+        r.demo[0] = true                 // die Demo ersetzt den Adapter, ohne dass ein Idle dazwischen ankommt
+        r.cycle(1)
+
+        assertEquals("endInterval() -> flush", 1, r.sink.flushes)
     }
 
     // --- Alarme ---

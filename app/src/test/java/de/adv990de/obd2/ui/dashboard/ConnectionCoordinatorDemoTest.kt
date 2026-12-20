@@ -167,22 +167,42 @@ class ConnectionCoordinatorDemoTest {
     }
 
     @Test
-    fun `a reconnect that returns because someone else already connected is still the success it was`() = runTest {
+    fun `a reconnect that is a no-op because someone else connected meanwhile is still the success it was`() = runTest {
         val repo = makeRepo(lastConnected = realDevice)
-        // Die manuelle Verbindung wird waehrend des Versuchs fertig: reconnect() kehrt zurueck, ohne etwas zu bauen — und die Verbindung steht.
-        coEvery { repo.mock.reconnect() } coAnswers { repo.connected.value = true }
+        val gate = CompletableDeferred<Unit>()
+        // reconnect() steht im Lock hinter einer manuellen Verbindung an und baut selbst nichts: es kehrt zurueck, nachdem die andere fertig ist.
+        coEvery { repo.mock.reconnect() } coAnswers { gate.await() }
+        val r = rig(repo)
+
+        r.coordinator.requestReconnect()
+        advanceTimeBy(3_001); runCurrent()                  // der Versuch haengt in reconnect()
+        repo.connected.value = true                         // die manuelle Verbindung (andere Quelle) wird fertig
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ConnectionEvent.Connected, r.events.last())
+        coVerify(exactly = 1) { repo.mock.reconnect() }
+    }
+
+    @Test
+    fun `a trigger that arrives while a demo is connected and running ends nothing`() = runTest {
+        // Zwei Stellen melden denselben Verlust; der zweite Ausloeser kommt, nachdem der Nutzer die Demo gestartet hat.
+        val repo = makeRepo(lastConnected = demoDevice)
+        repo.connected.value = true
         val r = rig(repo)
 
         r.coordinator.requestReconnect()
         advanceUntilIdle()
 
-        assertEquals(ConnectionEvent.Connected, r.events.last())
+        assertEquals("kein Ereignis (kein Aborted: die Demo laeuft)", emptyList<ConnectionEvent>(), r.events)
+        coVerify(exactly = 0) { r.log.log(LogLevel.INFO, "Demo ended, not reconnecting") }
+        coVerify(exactly = 0) { repo.mock.reconnect() }
     }
 
     // --- Dienst bei einer Demo ---
 
     @Test
-    fun `auto-connect that ends in a demo does not start the service`() = runTest {
+    fun `guard - auto-connect of a persisted classic device that the repository reports as demo does not start the service`() = runTest {
         val repo = makeRepo(isDemo = true)
         coEvery { repo.mock.connectIfDisconnected(realDevice) } just Runs
         val r = rig(repo, fakeAppPreferences(lastDevice = realDevice))
@@ -205,7 +225,7 @@ class ConnectionCoordinatorDemoTest {
     }
 
     @Test
-    fun `a cold-launch reconnect that ends in a demo does not start the service`() = runTest {
+    fun `guard - a cold-launch reconnect of a persisted classic device that the repository reports as demo does not start the service`() = runTest {
         val repo = makeRepo(isDemo = true)
         var calls = 0
         // Der Auto-Connect scheitert; die Schleife liest das Geraet beim Kaltstart aus dem DataStore und verbindet beim zweiten Aufruf.

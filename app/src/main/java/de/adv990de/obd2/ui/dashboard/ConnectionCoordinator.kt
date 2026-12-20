@@ -127,6 +127,9 @@ class ConnectionCoordinator @Inject constructor(
      * Ende bliebe sie dort stehen. Kein `Connected`, kein `Failed` — es gibt weder eine Verbindung noch einen Fehler.
      */
     private suspend fun demoEnded(onEvent: (ConnectionEvent) -> Unit): Boolean {
+        // Eine stehende Verbindung ist nichts, was zu Ende gegangen waere: ein zweiter Ausloeser desselben Verlusts kann eintreffen, nachdem der Nutzer die Demo gestartet hat
+        // — "Aborted" setzte die laufende Demo sonst auf "nicht verbunden" zurueck.
+        if (obdRepository.isConnectedFlow.value) return false
         if (obdRepository.lastConnectedDevice.value?.type != BtType.DEMO) return false
         appLogRepository.log(LogLevel.INFO, "Demo ended, not reconnecting")
         onEvent(ConnectionEvent.Aborted)
