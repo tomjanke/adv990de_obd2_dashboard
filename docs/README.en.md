@@ -304,7 +304,7 @@ RELEASE_PUBLISH_CONFIRM=X.Y.Z scripts/release.sh --publish
 ## Permissions
 
 The manifest declares the following permissions. **At runtime** the app asks for nothing at start and works without the Bluetooth permission (demo, logbook, tracks, settings; only connecting to an adapter needs it).
-Bluetooth, together with notifications, is asked for when you connect to an adapter (a prompt in Settings → Connection and in the pairing help; tapping a device asks too); notifications are also asked for when you switch on the maintenance reminder; location only when the respective setting is switched on.
+Bluetooth, together with notifications, is asked for when you connect to an adapter (a prompt in Settings → Connection and in the pairing help; without the permission no device is listed; once it is granted, tapping a device connects, asking only for the notifications if they are still open); notifications are also asked for when you switch on the maintenance reminder; location only when the respective setting is switched on.
 The others are "normal" permissions without a dialog.
 
 | Permission | API range | Purpose |

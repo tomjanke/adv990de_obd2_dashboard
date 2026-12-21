@@ -304,7 +304,7 @@ RELEASE_PUBLISH_CONFIRM=X.Y.Z scripts/release.sh --publish
 ## Berechtigungen
 
 Das Manifest deklariert die folgenden Berechtigungen. **Zur Laufzeit** fragt die App beim Start nichts und arbeitet auch ohne die Bluetooth-Berechtigung (Demo, Logbuch, Tracks, Einstellungen; nur das Verbinden mit einem Adapter braucht sie).
-Bluetooth wird zusammen mit den Benachrichtigungen beim Verbinden mit einem Adapter gefragt (eine Aufforderung unter Einstellungen → Verbindung und in der Koppelhilfe; auch das Antippen eines Geräts fragt); Benachrichtigungen werden außerdem beim Einschalten der Wartungserinnerung gefragt; Standort erst beim Einschalten der jeweiligen Einstellung.
+Bluetooth wird zusammen mit den Benachrichtigungen beim Verbinden mit einem Adapter gefragt (eine Aufforderung unter Einstellungen → Verbindung und in der Koppelhilfe; ohne die Berechtigung steht kein Gerät in der Liste; ist sie erteilt, verbindet das Antippen eines Geräts und fragt höchstens noch die Benachrichtigungen, falls sie offen sind); Benachrichtigungen werden außerdem beim Einschalten der Wartungserinnerung gefragt; Standort erst beim Einschalten der jeweiligen Einstellung.
 Die übrigen sind „normale“ Berechtigungen ohne Dialog.
 
 | Permission | API-Range | Zweck |

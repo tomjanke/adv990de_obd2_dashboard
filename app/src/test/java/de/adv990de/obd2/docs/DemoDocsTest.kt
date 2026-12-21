@@ -71,7 +71,8 @@ class DemoDocsTest {
         for (needle in listOf("onboarding_done", "BtType.DEMO", "connection.demo", "connection.pairing_help", "info.onboarding", "welcome", "pairing_help", "OfflineGpsFlow", "BluetoothPermissionChecker")) {
             assertTrue("CLAUDE.md, Abschnitt Demo: '$needle' fehlt", section.contains(needle))
         }
-        assertTrue("CLAUDE.md, Abschnitt Demo: der Satz zum Gerätelauf fehlt", section.contains("Gerätelauf: siehe Abschlussprüfung"))
+        assertTrue("CLAUDE.md, Abschnitt Demo: der Gerätelauf fehlt", section.contains("**Gerätelauf (Pixel 8 Pro, Debug):**"))
+        assertFalse("CLAUDE.md, Abschnitt Demo: der Platzhalter zum Gerätelauf steht noch da", section.contains("siehe Abschlussprüfung"))
     }
 
     @Test
