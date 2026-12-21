@@ -175,7 +175,10 @@ class ObdServiceController @Inject constructor(
      * wird auch gestoppt, wenn die Trennung scheitert.
      */
     suspend fun endSession() {
+        // Eine Demo, die hier endet (Band, Einstellungen, "Beenden", Wegwischen), schreibt genau eine Zeile; gelesen VOR dem Trennen (danach ist sie keine Demo mehr).
+        val wasDemo = obdRepository.isDemo
         try {
+            if (wasDemo) appLogRepository.log(LogLevel.INFO, "Demo ended")
             withContext(NonCancellable) { obdRepository.disconnectByUser() }
         } finally {
             // Unabbrechbar: setObd wartet auf den Mutex, und ein abgebrochener Aufrufer liesse das sonst ausfallen (der Adapter ist getrennt, der Dienst liefe weiter).

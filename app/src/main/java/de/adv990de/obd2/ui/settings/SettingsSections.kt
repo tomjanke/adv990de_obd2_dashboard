@@ -54,7 +54,7 @@ internal fun connectionRows(
             demoActive = state.demoActive,
             block = state.demoBlock,
             onStart = { vm.startDemo() },
-            onEnd = { vm.disconnect() },
+            onEnd = { vm.endDemo() },
         )
         AppHorizontalDivider()
     })

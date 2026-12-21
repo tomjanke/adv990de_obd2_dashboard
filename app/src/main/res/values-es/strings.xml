@@ -209,7 +209,7 @@
     <string name="obd_err_bluetooth_disabled">Bluetooth desactivado.</string>
     <string name="obd_err_bluetooth_permission">Falta el permiso de Bluetooth. Concédelo en los ajustes del sistema.</string>
 
-    <!-- PermissionGate -->
+    <!-- Bluetooth permission prompt -->
     <string name="permission_bt_title">Se necesita el permiso de Bluetooth para conectar</string>
     <string name="permission_bt_rationale">La app necesita acceso a Bluetooth para comunicarse con el adaptador OBD2.</string>
     <string name="permission_bt_optional_hint">La bitácora, los tracks y la demo funcionan también sin este permiso.</string>

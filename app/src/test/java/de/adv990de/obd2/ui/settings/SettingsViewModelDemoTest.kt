@@ -297,6 +297,41 @@ class SettingsViewModelDemoTest {
     // --- Beenden und der Dienst-Bedarf ---
 
     @Test
+    fun `endDemo ends a running demo like a user disconnect`() = runTest {
+        val r = rig()
+        r.vm.startDemo()
+        advanceUntilIdle()
+        val disconnectsBefore = r.repo.userDisconnectCount.value
+
+        r.vm.endDemo()
+        advanceUntilIdle()
+
+        assertFalse(r.repo.isDemo)
+        assertFalse(r.repo.isConnectedFlow.value)
+        assertEquals(disconnectsBefore + 1, r.repo.userDisconnectCount.value)
+        assertFalse(r.vm.uiState.value.demoActive)
+    }
+
+    @Test
+    fun `endDemo never disconnects a real adapter`() = runTest {
+        // Die Zeile "Demo beenden" ist nur bei laufender Demo sichtbar; faellt der Zustand zwischen Anzeige und Tipp auf einen echten Adapter, darf der Tipp ihn nicht trennen.
+        val r = rig()
+        r.vm.connect(real)
+        advanceUntilIdle()
+        assertTrue(r.repo.isConnectedFlow.value)
+        val disconnectsBefore = r.repo.userDisconnectCount.value
+
+        r.vm.endDemo()
+        advanceUntilIdle()
+
+        assertTrue("the real adapter stays connected", r.repo.isConnectedFlow.value)
+        assertEquals(disconnectsBefore, r.repo.userDisconnectCount.value)
+        assertEquals(BtType.CLASSIC, r.repo.lastConnectedDevice.value?.type)
+        assertEquals(true, r.controller.currentDemand.obd)
+        coVerify(exactly = 0) { r.log.log(LogLevel.INFO, "Demo ended") }
+    }
+
+    @Test
     fun `disconnect ends a running demo - the repository forgets it and the demand stays off`() = runTest {
         val r = rig()
         r.vm.startDemo()

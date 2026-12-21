@@ -346,9 +346,16 @@ class DashboardViewModel @Inject constructor(
         if (demo) endFuelInterval()
         sessionIsDemo = demo
         // Jede Demo beginnt mit einem frischen Oel-Balken ohne persistierten Zustand; der echte Tracker bleibt unberuehrt.
-        oilBarTracker = if (demo) OilBarTracker(SavedStateHandle(), now = { nowMillis() }) else realOilBarTracker
+        oilBarTracker = if (demo) demoOilBarTracker() else realOilBarTracker
         _uiState.update { it.copy(isDemo = demo) }
     }
+
+    /**
+     * Ein Oel-Balken fuer die Demo, der nichts persistiert: ein frisches, an keine Activity gebundenes `SavedStateHandle`. Es gibt dafuer keine oeffentliche, nicht fuer Tests gedachte
+     * Fabrik (`createHandle` ist `RestrictedApi`, die Konstruktoren `VisibleForTesting`); das Handle landet nie in einem `SavedStateRegistry`, es ist ein reiner Zwischenspeicher.
+     */
+    @Suppress("VisibleForTests")
+    private fun demoOilBarTracker() = OilBarTracker(SavedStateHandle(), now = { nowMillis() })
 
     /** Die Sitzung (oder Demo) ist zu Ende: die naechste ist wieder eine echte, bis das Repository etwas anderes sagt ([syncDemo]). */
     private fun endDemo() {

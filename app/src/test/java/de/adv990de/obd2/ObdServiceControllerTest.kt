@@ -42,7 +42,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObdServiceControllerTest {
 
-    private fun makeRepo(): ObdRepository = mockk { coEvery { disconnectByUser() } just Runs }
+    private fun makeRepo(): ObdRepository = mockk { every { isDemo } returns false; coEvery { disconnectByUser() } just Runs }
 
     /** [scope] ist der, den die Produktion als `@ApplicationScope` einspeist — hier der des Tests. */
     private fun controller(
@@ -156,8 +156,21 @@ class ObdServiceControllerTest {
     }
 
     @Test
+    fun `ending a demo session writes one Demo ended line, a real session writes none`() = runTest {
+        val demoRepo = mockk<ObdRepository> { coEvery { disconnectByUser() } just Runs; every { isDemo } returns true }
+        val demoLog = mockk<AppLogRepository>(relaxed = true)
+        controller(backgroundScope, repo = demoRepo, log = demoLog).endSession()
+        coVerify(exactly = 1) { demoLog.log(LogLevel.INFO, "Demo ended") }
+
+        val realRepo = mockk<ObdRepository> { coEvery { disconnectByUser() } just Runs; every { isDemo } returns false }
+        val realLog = mockk<AppLogRepository>(relaxed = true)
+        controller(backgroundScope, repo = realRepo, log = realLog).endSession()
+        coVerify(exactly = 0) { realLog.log(LogLevel.INFO, "Demo ended") }
+    }
+
+    @Test
     fun `endSession stops the service even when the disconnect fails`() = runTest {
-        val repo = mockk<ObdRepository> { coEvery { disconnectByUser() } throws IllegalStateException("lock") }
+        val repo = mockk<ObdRepository> { every { isDemo } returns false; coEvery { disconnectByUser() } throws IllegalStateException("lock") }
         val context = mockk<Context>(relaxed = true)
         val c = controller(backgroundScope, repo = repo, context = context)
 
@@ -170,7 +183,7 @@ class ObdServiceControllerTest {
     fun `a cancelled caller does not interrupt the disconnect - the adapter must really be released`() = runTest {
         val gate = CompletableDeferred<Unit>()
         var finished = false
-        val repo = mockk<ObdRepository> { coEvery { disconnectByUser() } coAnswers { gate.await(); finished = true } }
+        val repo = mockk<ObdRepository> { every { isDemo } returns false; coEvery { disconnectByUser() } coAnswers { gate.await(); finished = true } }
         val context = mockk<Context>(relaxed = true)
         val c = controller(backgroundScope, repo = repo, context = context)
 
@@ -187,7 +200,7 @@ class ObdServiceControllerTest {
 
     @Test
     fun `endSessionSafely logs a failed disconnect instead of throwing - and still stops the service`() = runTest {
-        val repo = mockk<ObdRepository> { coEvery { disconnectByUser() } throws IllegalStateException("boom") }
+        val repo = mockk<ObdRepository> { every { isDemo } returns false; coEvery { disconnectByUser() } throws IllegalStateException("boom") }
         val log = mockk<AppLogRepository>(relaxed = true)
         val context = mockk<Context>(relaxed = true)
         val c = controller(backgroundScope, repo = repo, context = context, log = log)
@@ -200,7 +213,7 @@ class ObdServiceControllerTest {
 
     @Test
     fun `endSessionSafely passes a cancellation on - it is not a failure to log`() = runTest {
-        val repo = mockk<ObdRepository> { coEvery { disconnectByUser() } throws kotlinx.coroutines.CancellationException("cancelled") }
+        val repo = mockk<ObdRepository> { every { isDemo } returns false; coEvery { disconnectByUser() } throws kotlinx.coroutines.CancellationException("cancelled") }
         val log = mockk<AppLogRepository>(relaxed = true)
         val c = controller(backgroundScope, repo = repo, log = log)
 
@@ -245,7 +258,7 @@ class ObdServiceControllerTest {
 
     @Test
     fun `endSessionInBackground never crashes the process when the disconnect fails - it logs`() = runTest {
-        val repo = mockk<ObdRepository> { coEvery { disconnectByUser() } throws IllegalStateException("boom") }
+        val repo = mockk<ObdRepository> { every { isDemo } returns false; coEvery { disconnectByUser() } throws IllegalStateException("boom") }
         val log = mockk<AppLogRepository>(relaxed = true)
         val c = controller(backgroundScope, repo = repo, log = log)
 
@@ -347,7 +360,7 @@ class ObdServiceControllerTest {
     @Test
     fun `a stop whose caller is cancelled on the way still switches the demand off and stops the service`() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val repo = mockk<ObdRepository> { coEvery { disconnectByUser() } coAnswers { gate.await() } }
+        val repo = mockk<ObdRepository> { every { isDemo } returns false; coEvery { disconnectByUser() } coAnswers { gate.await() } }
         val context = mockk<Context>(relaxed = true)
         val c = controller(backgroundScope, repo = repo, context = context)
         c.setObd(true)

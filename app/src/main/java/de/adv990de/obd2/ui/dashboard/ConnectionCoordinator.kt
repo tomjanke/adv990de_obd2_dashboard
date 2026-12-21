@@ -328,8 +328,7 @@ class ConnectionCoordinator @Inject constructor(
      * Beendet die Sitzung auf Wunsch des Nutzers (Band "Demo beenden", s. [DashboardViewModel.endDemoByUser]): als Nutzer-Trennung (keine Wiederverbindung) samt Dienst-Bedarf der OBD-Sitzung — wie "Beenden". Wirft nie.
      */
     suspend fun endDemoByUser() {
-        appLogRepository.log(LogLevel.INFO, "Demo ended")
-        serviceController.endSessionSafely()
+        serviceController.endSessionSafely() // schreibt die Zeile "Demo ended" (ObdServiceController.endSession)
     }
 
     private suspend fun fail(onEvent: (ConnectionEvent) -> Unit, messageRes: Int) {

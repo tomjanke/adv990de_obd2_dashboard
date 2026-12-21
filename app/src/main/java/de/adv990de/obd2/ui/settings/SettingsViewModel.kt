@@ -197,11 +197,19 @@ class SettingsViewModel @Inject constructor(
 
     fun disconnect() {
         viewModelScope.launch {
-            val wasDemo = obdRepository.isDemo
-            // Derselbe Weg wie das Band "Demo beenden" (ConnectionCoordinator.endDemoByUser): Trennen als Nutzer-Wunsch und Dienst-Bedarf aus, ein Fehler steht im App-Log.
+            // Derselbe Weg wie das Band "Demo beenden" (ConnectionCoordinator.endDemoByUser): Trennen als Nutzer-Wunsch und Dienst-Bedarf aus, ein Fehler steht im App-Log
+            // (eine beendete Demo schreibt "Demo ended" in ObdServiceController.endSession).
             serviceController.endSessionSafely()
-            if (wasDemo) appLogRepository.log(LogLevel.INFO, "Demo ended")
         }
+    }
+
+    /**
+     * "Demo beenden" in den Einstellungen: wie das Band im Dashboard nur, solange die stehende Verbindung wirklich die Demo ist ([ObdRepository.isDemo]). Steht inzwischen ein echter
+     * Adapter (die Zeile wechselt erst mit dem naechsten Zustand der Oberflaeche), tut der Tipp nichts — er trennt nie ein echtes Fahrzeug. Die Entscheidung faellt hier, nicht in der Zeile.
+     */
+    fun endDemo() {
+        if (!obdRepository.isDemo) return
+        disconnect()
     }
 
     /**

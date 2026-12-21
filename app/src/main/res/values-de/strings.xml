@@ -208,7 +208,7 @@
     <string name="obd_err_bluetooth_disabled">Bluetooth ist deaktiviert.</string>
     <string name="obd_err_bluetooth_permission">Bluetooth-Berechtigung fehlt. Bitte in den Systemeinstellungen erteilen.</string>
 
-    <!-- PermissionGate -->
+    <!-- Bluetooth permission prompt -->
     <string name="permission_bt_title">Zum Verbinden wird die Bluetooth-Berechtigung benötigt</string>
     <string name="permission_bt_rationale">Die App benötigt Bluetooth-Zugriff, um mit dem OBD2-Adapter zu kommunizieren.</string>
     <string name="permission_bt_optional_hint">Logbuch, Tracks und die Demo funktionieren auch ohne diese Berechtigung.</string>
