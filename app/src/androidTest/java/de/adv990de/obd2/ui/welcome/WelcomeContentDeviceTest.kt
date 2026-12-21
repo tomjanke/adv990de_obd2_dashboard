@@ -9,6 +9,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -26,6 +30,7 @@ import de.adv990de.obd2.ui.assertTouchTargetAtLeast56
 import de.adv990de.obd2.ui.settings.DemoBlock
 import de.adv990de.obd2.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,9 +68,15 @@ class WelcomeContentDeviceTest {
     @Test
     fun theIntroductionSaysWhatTheAppIsAndThatItIsOnlyTriedOnOneBike() {
         show()
+        // Der markierte Knoten ist eine Spalte mit zwei Text-Kindern (kein zusammengefuehrter Text): jede Zeile wird einzeln gesucht, im Baum unterhalb der Marke.
+        val line1 = text(R.string.welcome_intro_1)
+        val line2 = text(R.string.welcome_intro_2)
+        assertTrue("the first line names the bike it was written for", line1.contains("KTM 990 Adventure"))
+        assertTrue("the second line says it was only tried on that bike", line2.isNotBlank() && line2 != line1)
         composeRule.onNodeWithTag(WELCOME_INTRO_TEST_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(WELCOME_INTRO_TEST_TAG).assertTextContains("KTM 990 Adventure", substring = true)
-        composeRule.onNodeWithTag(WELCOME_INTRO_TEST_TAG).assertTextContains(text(R.string.welcome_intro_2).substringBefore('.'), substring = true)
+        for (line in listOf(line1, line2)) {
+            composeRule.onNode(hasText(line) and hasAnyAncestor(hasTestTag(WELCOME_INTRO_TEST_TAG)), useUnmergedTree = true).assertIsDisplayed()
+        }
     }
 
     @Test
