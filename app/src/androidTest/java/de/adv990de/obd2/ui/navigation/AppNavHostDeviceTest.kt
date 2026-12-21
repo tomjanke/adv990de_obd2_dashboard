@@ -275,6 +275,34 @@ class AppNavHostDeviceTest {
         assertEquals("looking at it again changes nothing", false, onboardingDone())
     }
 
+    private fun leaveTheIntroductionPageWith(choice: WelcomeChoice, expectedRoute: String) {
+        showHost()
+        navigateTo(Screen.Settings.route)
+        navigateTo(Screen.Welcome.route)
+
+        composeRule.onNodeWithTag(welcomeChoiceTestTag(choice)).performClick()
+        // Der Weg "Demo" wartet auf die Demo (hier eine Attrappe: bis zur Frist), die anderen sind sofort da.
+        composeRule.waitUntil(10_000) { navController.currentDestination?.route == expectedRoute }
+        composeRule.waitForIdle()
+
+        // "Mehr": die Einstellungen, nie wieder die Willkommensseite (ein Reiterwechsel darf sie nicht als Zustand des Reiters Einstellungen sichern).
+        composeRule.onNodeWithText(string(R.string.nav_more)).performClick()
+        composeRule.waitForIdle()
+        assertEquals(Screen.Settings.route, navController.currentDestination?.route)
+        composeRule.onNodeWithTag(WELCOME_TEST_TAG).assertDoesNotExist()
+        assertShows(Screen.Settings)
+    }
+
+    @Test
+    fun afterTheLogbookWayOfTheIntroductionPage_theMoreTabShowsTheSettingsNotTheIntroductionAgain() {
+        leaveTheIntroductionPageWith(WelcomeChoice.LogbookOnly, Screen.Vehicle.route)
+    }
+
+    @Test
+    fun afterTheDemoWayOfTheIntroductionPage_theMoreTabShowsTheSettingsNotTheIntroductionAgain() {
+        leaveTheIntroductionPageWith(WelcomeChoice.Demo, Screen.Dashboard.route)
+    }
+
     @Test
     fun skippingTheIntroductionPageGoesBackWhereItCameFrom_andMarksItDone() {
         showHost()

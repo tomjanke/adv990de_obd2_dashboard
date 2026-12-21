@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -79,8 +80,9 @@ fun WelcomeContent(
                 )
             }
         },
-        // Die Kopfleiste behandelt die Statusleiste selbst; ohne sie sorgt der Scaffold fuer alle System-Insets.
-        contentWindowInsets = if (onBack != null) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+        // Die Kopfleiste behandelt die Statusleiste selbst; ohne sie sorgt der Scaffold fuer alle System-Insets. Als Seite bleibt die Navigationsleiste des Systems: die Hauptmenue-Leiste, die sonst
+        // ihren Abstand haelt (navigationBarsPadding), fehlt auf dieser Route (bottomNavVisible), und ohne diesen Rand laegen "Ueberspringen" und die Kartenkanten am Ende des Scrollens darunter.
+        contentWindowInsets = if (onBack != null) WindowInsets.navigationBars else ScaffoldDefaults.contentWindowInsets,
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.padding(padding).fillMaxSize().testTag(WELCOME_TEST_TAG)) {
             if (maxWidth >= WIDE_BREAKPOINT) {

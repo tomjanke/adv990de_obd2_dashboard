@@ -78,4 +78,18 @@ class WelcomeWiringSourceTest {
     fun `the install seam is bound in its own module`() {
         assertTrue(source("di/OnboardingModule.kt").contains("bindInstallInfo(impl: AndroidInstallInfo): InstallInfo"))
     }
+
+    @Test
+    fun `the page variant keeps the system navigation bar inset - the bottom bar that normally pads it is hidden on this route`() {
+        // Quelltext-Test statt Messung: ein Geraete-Test mit Drei-Tasten-Navigation laesst sich nicht erzwingen (die Test-Activity zeichnet nicht randlos wie MainActivity).
+        val content = compact.replace(source("ui/welcome/WelcomeContent.kt"), " ")
+        assertTrue(content.contains("contentWindowInsets = if (onBack != null) WindowInsets.navigationBars else ScaffoldDefaults.contentWindowInsets"))
+        assertFalse("no zero insets for the page variant", content.contains("WindowInsets(0, 0, 0, 0)"))
+    }
+
+    @Test
+    fun `the demo path does not start a demo that already runs`() {
+        val region = compact.replace(source("ui/welcome/WelcomeScreen.kt"), " ").substringAfter("fun WelcomeScreen(")
+        assertTrue(region.contains("if (!settings.demoActive) settingsVm.startDemo()"))
+    }
 }

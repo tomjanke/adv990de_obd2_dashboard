@@ -57,7 +57,8 @@ fun WelcomeScreen(
             if (choice == WelcomeChoice.Demo) {
                 busy = true
                 scope.launch {
-                    settingsVm.startDemo()
+                    // Laeuft die Demo schon (zweiter Besuch der Einfuehrung), wird sie nicht noch einmal gestartet.
+                    if (!settings.demoActive) settingsVm.startDemo()
                     awaitDemoStarted(settingsVm.uiState.map { it.demoActive })
                     onTarget(vm.finish(choice))
                 }
@@ -88,8 +89,10 @@ internal fun NavController.leaveWelcomePage(target: WelcomeTarget, close: () -> 
             popUpTo(Screen.Welcome.route) { inclusive = true }
             launchSingleTop = true
         }
-        WelcomeTarget.Dashboard -> switchTab(Screen.Dashboard)
-        WelcomeTarget.Logbook -> switchTab(Screen.Vehicle)
+        // Erst die Seite samt sich selbst abraeumen: der Reiterwechsel sichert alles oberhalb des Startziels als Zustand des verlassenen Reiters, und "Mehr" brachte die Willkommensseite
+        // (samt ViewModels) mit zurueck.
+        WelcomeTarget.Dashboard -> { popBackStack(Screen.Welcome.route, inclusive = true); switchTab(Screen.Dashboard) }
+        WelcomeTarget.Logbook -> { popBackStack(Screen.Welcome.route, inclusive = true); switchTab(Screen.Vehicle) }
         WelcomeTarget.Stay -> close()
     }
 }

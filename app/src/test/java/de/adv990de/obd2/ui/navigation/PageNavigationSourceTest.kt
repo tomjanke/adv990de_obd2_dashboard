@@ -31,14 +31,39 @@ class PageNavigationSourceTest {
         assertEquals("ein nacktes popBackStack() geht bei einem zweiten Tipp zwei Ebenen zurueck: rememberClosePage nehmen", listOf("navigation/PageNavigation.kt"), bare)
     }
 
+    /** Jede Datei, die selbst navigiert (`navigate(` mit oder ohne Empfaenger), mit dem Grund. Alles andere oeffnet Seiten ueber die Helfer. */
+    private val navigateAllowed: Map<String, String> = mapOf(
+        "navigation/PageNavigation.kt" to "openSubPage: launchSingleTop gegen den Doppeltipp",
+        "navigation/DataTransferNavigation.kt" to "openDataTransfer: dieselbe Regel fuer die Sicherungsseite",
+        "navigation/TabNavigation.kt" to "switchTab: der Reiterwechsel (Zustand sichern/wiederherstellen), von der Leiste und vom Willkommensbildschirm gerufen",
+        "dashboard/DashboardScreen.kt" to "das Zahnrad des Dashboards wechselt in den Reiter Einstellungen",
+        "welcome/WelcomeScreen.kt" to "leaveWelcomePage: die Koppelhilfe ersetzt die Seite (popUpTo Welcome inklusive, launchSingleTop)",
+    )
+
     @Test
     fun `only the helpers and the tab switches call navigate`() {
-        val callers = sources().filter { Regex("""\.navigate\(|\bnavigate\(route\)""").containsMatchIn(code(it)) }.map(::relative).sorted()
+        // Auch Aufrufe auf dem impliziten Empfaenger (`navigate(route) {` in einer NavController-Erweiterung): `\bnavigate\(` ohne Punkt; Definitionen (`fun navigate(`) zaehlen nicht.
+        val callers = sources().filter { Regex("""(?<!fun )\bnavigate\(""").containsMatchIn(code(it)) }.map(::relative).sorted()
         assertEquals(
-            "eine Unterseite wird ueber openSubPage (oder openDataTransfer) geoeffnet; nur die Reiter (TabNavigation.kt: BottomNav und Willkommensbildschirm rufen sie, das Zahnrad des Dashboards) navigieren selbst",
-            listOf("dashboard/DashboardScreen.kt", "navigation/DataTransferNavigation.kt", "navigation/PageNavigation.kt"),
+            "eine Unterseite wird ueber openSubPage (oder openDataTransfer) geoeffnet; nur diese Dateien navigieren selbst: $navigateAllowed",
+            navigateAllowed.keys.sorted(),
             callers,
         )
+        assertTrue(navigateAllowed.values.all { it.isNotBlank() })
+    }
+
+    @Test
+    fun `the welcome page leaves through the page itself before it switches tab`() {
+        // Auf der Seite "Einfuehrung" liegt der Stapel [Dashboard, Einstellungen, Willkommen]: ein Reiterwechsel ohne vorheriges Schliessen sicherte die Seite im Zustand des Reiters
+        // Einstellungen, und "Mehr" brachte sie zurueck. Deshalb wird sie vorher samt sich selbst abgeraeumt.
+        val text = code(File(uiRoot, "welcome/WelcomeScreen.kt")).replace(Regex("\\s+"), " ")
+        val region = text.substring(text.indexOf("fun NavController.leaveWelcomePage"))
+        for (tab in listOf("Dashboard", "Vehicle")) {
+            assertTrue(
+                "der Weg zu $tab raeumt die Seite zuerst ab",
+                Regex("""\{ popBackStack\(Screen\.Welcome\.route, inclusive = true\); switchTab\(Screen\.$tab\) \}""").containsMatchIn(region),
+            )
+        }
     }
 
     @Test
