@@ -35,8 +35,8 @@ class PageNavigationSourceTest {
     fun `only the helpers and the tab switches call navigate`() {
         val callers = sources().filter { Regex("""\.navigate\(|\bnavigate\(route\)""").containsMatchIn(code(it)) }.map(::relative).sorted()
         assertEquals(
-            "eine Unterseite wird ueber openSubPage (oder openDataTransfer) geoeffnet; nur die Reiter (BottomNav, das Zahnrad des Dashboards) navigieren selbst",
-            listOf("components/BottomNav.kt", "dashboard/DashboardScreen.kt", "navigation/DataTransferNavigation.kt", "navigation/PageNavigation.kt"),
+            "eine Unterseite wird ueber openSubPage (oder openDataTransfer) geoeffnet; nur die Reiter (TabNavigation.kt: BottomNav und Willkommensbildschirm rufen sie, das Zahnrad des Dashboards) navigieren selbst",
+            listOf("dashboard/DashboardScreen.kt", "navigation/DataTransferNavigation.kt", "navigation/PageNavigation.kt"),
             callers,
         )
     }

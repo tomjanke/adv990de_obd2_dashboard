@@ -32,8 +32,8 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
     // Connection
     SettingsIndexEntry(SettingsCategory.Connection, "connection.demo", R.string.demo_device_name, R.string.demo_row_summary),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.paired_devices_title", R.string.settings_paired_devices),
-    SettingsIndexEntry(SettingsCategory.Connection, "connection.pairing_help", R.string.pairing_title, R.string.pairing_row_summary),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.show_all_devices", R.string.settings_show_all_bt_devices, R.string.settings_show_all_bt_devices_desc),
+    SettingsIndexEntry(SettingsCategory.Connection, "connection.pairing_help", R.string.pairing_title, R.string.pairing_row_summary),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.watchdog_timeout", R.string.settings_obd_watchdog_timeout, R.string.settings_obd_watchdog_timeout_desc),
     SettingsIndexEntry(SettingsCategory.Connection, "connection.reconnect_base_delay", R.string.settings_reconnect_base_delay, R.string.settings_reconnect_base_delay_desc),
     // Dashboard & display
@@ -71,6 +71,7 @@ internal val SETTINGS_INDEX: List<SettingsIndexEntry> = listOf(
     SettingsIndexEntry(SettingsCategory.Info, "info.app_logs", R.string.settings_app_logs, R.string.settings_app_logs_summary),
     SettingsIndexEntry(SettingsCategory.Info, "info.crash_logs", R.string.settings_crash_logs, R.string.settings_crash_logs_summary),
     SettingsIndexEntry(SettingsCategory.Info, "info.app_info", R.string.settings_app_info, R.string.settings_app_info_summary),
+    SettingsIndexEntry(SettingsCategory.Info, "info.onboarding", R.string.settings_onboarding_title, R.string.settings_onboarding_summary),
 )
 
 /** Longest query the search looks at; the rest is cut off (a pasted wall of text must not cost anything). */

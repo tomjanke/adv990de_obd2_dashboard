@@ -22,7 +22,7 @@ class NoGlobalPermissionGateSourceTest {
     fun `MainActivity wraps AppNavHost in no permission gate and asks for nothing at start`() {
         val code = mainActivityCode()
 
-        assertTrue("AppNavHost wird direkt aufgerufen", Regex("""AppNavHost\(rememberNavController\(\)\)""").containsMatchIn(code))
+        assertTrue("AppNavHost wird direkt aufgerufen", Regex("""AppNavHost\(rememberNavController\(\)(, showWelcomeAtStart = showWelcome)?\)""").containsMatchIn(code))
         assertFalse("kein PermissionGate", code.contains("PermissionGate"))
         assertFalse("keine Anfrage beim Start", code.contains("RequestMultiplePermissions") || code.contains("requestedPermissions") || code.contains("requestPermissions"))
     }

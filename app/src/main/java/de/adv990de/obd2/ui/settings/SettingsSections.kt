@@ -117,7 +117,7 @@ internal fun connectionRows(
             summary = stringResource(R.string.pairing_row_summary),
             onClick = onOpenPairingHelp,
         )
-        AppHorizontalDivider()
+        // Keine eigene Trennlinie: die Zeile "connection.devices_divider" folgt direkt (sonst doppelte Haarlinie).
     })
     add(SettingsRow("connection.devices_divider") { AppHorizontalDivider() })
     add(SettingsRow("connection.watchdog_timeout") {
@@ -439,6 +439,15 @@ internal fun infoRows(navController: NavController, crashVm: CrashReportingSetti
             title = stringResource(R.string.settings_app_info),
             summary = stringResource(R.string.settings_app_info_summary),
             onClick = { navController.openSubPage(Screen.AppInfo.route) },
+        )
+        AppHorizontalDivider()
+    })
+    // Oeffnet den Willkommensbildschirm noch einmal; das Ansehen aendert den Erledigt-Merker nicht (erst ein Weg dort setzt ihn, und der steht dann ohnehin).
+    add(SettingsRow("info.onboarding") {
+        SettingsLinkRow(
+            title = stringResource(R.string.settings_onboarding_title),
+            summary = stringResource(R.string.settings_onboarding_summary),
+            onClick = { navController.openSubPage(Screen.Welcome.route) },
         )
         AppHorizontalDivider()
     })

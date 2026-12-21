@@ -18,6 +18,12 @@ sealed class Screen(val route: String) {
     object GearSettings : Screen("gear_settings")
     object Licenses : Screen("licenses")
 
+    /**
+     * Der Willkommensbildschirm (drei Wege und "Ueberspringen"). Beim ersten Start nach einer Neuinstallation steht er **vor** dem Navigationsgraphen (`AppNavHost`, kein Dashboard-Bild
+     * zuvor); als Route ist er ueber Einstellungen → Info & Wartung → "Einfuehrung" erreichbar. Die Leiste ist dort ausgeblendet.
+     */
+    object Welcome : Screen("welcome")
+
     /** Die Koppelhilfe: fuenf Schritte, einen OBD2-Adapter zu koppeln und in der App zu waehlen (Einstellungen → Verbindung, Geraeteliste ohne gekoppelte Geraete). */
     object PairingHelp : Screen("pairing_help")
 

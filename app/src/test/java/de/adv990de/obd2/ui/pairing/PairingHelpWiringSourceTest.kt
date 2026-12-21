@@ -33,7 +33,7 @@ class PairingHelpWiringSourceTest {
     @Test
     fun `the link row of the category opens the pairing help`() {
         val sections = source("ui/settings/SettingsSections.kt")
-        val region = sections.substring(sections.indexOf("SettingsRow(\"connection.pairing_help\")")).substringBefore("SettingsRow(\"connection.show_all_devices\")")
+        val region = sections.substring(sections.indexOf("SettingsRow(\"connection.pairing_help\")")).substringBefore("SettingsRow(\"connection.devices_divider\")")
         assertTrue(region.contains("onClick = onOpenPairingHelp"))
     }
 

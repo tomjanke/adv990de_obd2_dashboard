@@ -55,7 +55,7 @@ class PairingHelpContentDeviceTest {
         openFailed: Boolean = false,
     ) = composeRule.setContent {
         AppTheme(blueColorScheme, AppTypography) {
-            PairingHelpContent(permission, onOpenBluetoothSettings, onGrant, onBack, onOpenAppSettings, openFailed)
+            PairingHelpContent(permission, onOpenBluetoothSettings, onGrant, onBack, onOpenAppSettings = onOpenAppSettings, openFailed = openFailed)
         }
     }
 

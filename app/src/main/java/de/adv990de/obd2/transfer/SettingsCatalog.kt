@@ -114,6 +114,7 @@ object SettingsCatalog {
         "weather_location_prompted" to "Das Merkzeichen \"schon gefragt\": die Berechtigung muss am neuen Geraet neu erteilt werden.",
         "fuel_range_learned_km" to "Nur ein Zwischenspeicher fuer das erste Bild; er entsteht aus dem Logbuch neu.",
         "crash_log_last_seen_ms" to "Welche Absturzberichte dieses Telefon schon angezeigt hat; die Berichte selbst bleiben auf dem Telefon und gehen nie ins Paket.",
+        "onboarding_done" to "Ob der Willkommensbildschirm gezeigt wurde, gehoert zu dieser Installation; auf einem neuen Geraet soll er neu entscheiden, nicht aus dem Paket kommen.",
         "maintenance_reminder_marks" to "Der Zustand der Wartungserinnerung (zuletzt gemeldete Stufe je Art); er gehoert zu diesem Telefon und entsteht beim naechsten Lauf neu.",
     )
 

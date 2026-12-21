@@ -1122,4 +1122,19 @@
     <string name="pairing_limit_standard">Nicht jedes Motorrad hat Standard-OBD2. Manche liefern nur einen Teil der Werte, manche keine.</string>
     <string name="pairing_limit_tested">Die App ist an einer KTM 990 Adventure mit einem Adapter (MWT_OBD2) erprobt. Andere Motorräder und Adapter funktionieren vielleicht, sind aber ungetestet.</string>
     <string name="pairing_limit_report">Klappt es nicht, hilft der Verbindungsbericht: du findest ihn unter Fahrzeug → Info, sobald du verbunden bist. Er zeigt, was dein Adapter und dein Motorrad antworten.</string>
+
+    <!-- Welcome screen (first start after a fresh install) and the settings row that repeats it -->
+    <string name="welcome_title">Willkommen</string>
+    <string name="welcome_intro_1">OBD Dashboard zeigt Fahrt- und OBD-Daten deines Motorrads live an. Es ist für die KTM 990 Adventure entstanden.</string>
+    <string name="welcome_intro_2">Bisher ist es nur an diesem einen Motorrad erprobt. An anderen Fahrzeugen kann es laufen, muss aber nicht.</string>
+    <string name="welcome_question">Was möchtest du tun?</string>
+    <string name="welcome_adapter_title">Ich habe einen Adapter</string>
+    <string name="welcome_adapter_summary">Schritt für Schritt koppeln und verbinden</string>
+    <string name="welcome_demo_title">Demo ansehen</string>
+    <string name="welcome_demo_summary">Simulierte Werte ohne Adapter. Nichts wird aufgezeichnet.</string>
+    <string name="welcome_logbook_title">Nur Logbuch und Tracks</string>
+    <string name="welcome_logbook_summary">Ohne Adapter: Tankstopps und Wartung festhalten, Strecken aufzeichnen</string>
+    <string name="welcome_skip">Überspringen</string>
+    <string name="settings_onboarding_title">Einführung</string>
+    <string name="settings_onboarding_summary">Den Willkommensbildschirm noch einmal ansehen</string>
 </resources>

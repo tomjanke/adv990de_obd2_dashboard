@@ -1174,4 +1174,19 @@
     <string name="pairing_limit_standard">No todas las motos tienen OBD2 estándar. Algunas entregan solo parte de los valores, otras ninguno.</string>
     <string name="pairing_limit_tested">La app se ha probado en una KTM 990 Adventure con un adaptador (MWT_OBD2). Otras motos y adaptadores quizá funcionen, pero no están probados.</string>
     <string name="pairing_limit_report">Si no funciona, ayuda el informe de conexión: lo encuentras en Vehículo → Info una vez conectado. Muestra lo que responden tu adaptador y tu moto.</string>
+
+    <!-- Welcome screen (first start after a fresh install) and the settings row that repeats it -->
+    <string name="welcome_title">Bienvenido</string>
+    <string name="welcome_intro_1">OBD Dashboard muestra en directo los datos de marcha y OBD de tu moto. Nació para la KTM 990 Adventure.</string>
+    <string name="welcome_intro_2">Por ahora solo se ha probado en esa moto. En otros vehículos puede funcionar, pero no tiene por qué.</string>
+    <string name="welcome_question">¿Qué quieres hacer?</string>
+    <string name="welcome_adapter_title">Tengo un adaptador</string>
+    <string name="welcome_adapter_summary">Emparejarlo y conectar, paso a paso</string>
+    <string name="welcome_demo_title">Ver la demo</string>
+    <string name="welcome_demo_summary">Valores simulados sin adaptador. No se registra nada.</string>
+    <string name="welcome_logbook_title">Solo bitácora y tracks</string>
+    <string name="welcome_logbook_summary">Sin adaptador: anota repostajes y mantenimiento, graba rutas</string>
+    <string name="welcome_skip">Omitir</string>
+    <string name="settings_onboarding_title">Introducción</string>
+    <string name="settings_onboarding_summary">Ver otra vez la pantalla de bienvenida</string>
 </resources>

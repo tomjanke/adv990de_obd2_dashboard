@@ -47,7 +47,9 @@ import de.adv990de.obd2.ui.ExitAppViewModel
 import de.adv990de.obd2.ui.navigation.BottomNavAction
 import de.adv990de.obd2.ui.navigation.Screen
 import de.adv990de.obd2.ui.navigation.bottomNavAction
+import de.adv990de.obd2.ui.navigation.bottomNavVisible
 import de.adv990de.obd2.ui.navigation.parentTab
+import de.adv990de.obd2.ui.navigation.switchTab
 import de.adv990de.obd2.ui.settings.DisplaySettingsViewModel
 import de.adv990de.obd2.ui.theme.AppTypography
 import de.adv990de.obd2.ui.theme.ProvideMinTouchTarget
@@ -117,6 +119,9 @@ fun BottomNav(
         )
     }
 
+    // Auf dem Willkommensbildschirm gibt es weder Leiste noch Statuszeile: sie umginge die drei Wege (und "Ueberspringen") und liesse die Einfuehrung ohne Erledigt-Merker zurueck.
+    if (!bottomNavVisible(currentRoute)) return
+
     AnimatedContent(
         targetState = isNavHidden,
         transitionSpec = { slideInVertically { it } togetherWith slideOutVertically { it } },
@@ -165,13 +170,7 @@ fun BottomNav(
                             modifier = Modifier.selectedLine(isSelected),
                             colors = navItemColors,
                             onClick = {
-                                val switchTab = {
-                                    navController.navigate(screen.route) {
-                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
+                                val switchTab = { navController.switchTab(screen) }
                                 when (bottomNavAction(currentRoute, screen)) {
                                     BottomNavAction.Ignore -> Unit
                                     // Re-tap on the highlighted tab from one of its sub-pages: back to the tab's start page.

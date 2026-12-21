@@ -34,6 +34,8 @@ import de.adv990de.obd2.ui.theme.AppTypography
 import de.adv990de.obd2.ui.theme.blueColorScheme
 import de.adv990de.obd2.ui.theme.greenColorScheme
 import de.adv990de.obd2.ui.theme.rememberSplashThemeFor
+import de.adv990de.obd2.ui.welcome.InstallInfo
+import de.adv990de.obd2.ui.welcome.welcomeAtStart
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -50,6 +52,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var appLog: AppLogRepository
 
+    @Inject lateinit var installInfo: InstallInfo
+
     /** Die zuletzt gewaehlte Helligkeitsstufe; `onResume` setzt sie sofort, damit die App nicht erst voll hell aufblitzt, bis der Sensor meldet. */
     private var brightnessLevel = BrightnessLevel.DAY
 
@@ -59,6 +63,8 @@ class MainActivity : ComponentActivity() {
         // erst waehrend der ersten Komposition abonniert, das erste Bild zeigte kurz das Standard-Theme, dann sprang es auf
         // Blau/Amber/Gruen (UID-12). Der gelesene Wert ist nur der Startwert; `collectAsStateWithLifecycle` folgt danach jeder Aenderung.
         val initialTheme = seedBlocking(AppPreferences.THEME_SYSTEM, source = appPreferences.theme)
+        // Beginnt die App mit dem Willkommensbildschirm? Wie das Farbschema vor der ersten Komposition gelesen, damit das Dashboard nicht kurz aufblitzt (nur nach einer Neuinstallation).
+        val showWelcome = welcomeAtStart(appPreferences.onboardingDone, installInfo)
         setContent {
             val theme by appPreferences.theme.collectAsStateWithLifecycle(initialValue = initialTheme)
             // Der System-Splash entsteht vor jedem App-Code und kennt nur Ressourcen: das Splash-Theme zum gewaehlten
@@ -72,7 +78,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 // Kein globales Berechtigungstor (seit dem Demo-Modus): die App ist ohne Bluetooth benutzbar (Logbuch, Tracks, Nachfahren, Einstellungen, Demo).
                 // Die Bluetooth-Berechtigung wird dort gefragt, wo ein Adapter gebraucht wird (Einstellungen → Verbindung, ui/permission/BluetoothPermissionState.kt).
-                AppNavHost(rememberNavController())
+                AppNavHost(rememberNavController(), showWelcomeAtStart = showWelcome)
             }
         }
         // Der Sensor ist nur angemeldet, solange die App im Vordergrund steht und die Einstellung an ist (ambientBrightness).

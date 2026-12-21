@@ -69,6 +69,8 @@ class AppPreferences @Inject constructor(
         // Nicht mehr gelesen (seit 2026-11-10: kein Hintergrund-Standort mehr), aber bei Nutzern noch im DataStore: `background_location_prompted`.
         // Diesen Namen nicht mit anderer Bedeutung wiederverwenden.
         private val KEY_WEATHER_LOCATION_PROMPTED = booleanPreferencesKey("weather_location_prompted")
+        // Der Willkommensbildschirm ist erledigt (jeder Weg und "Ueberspringen" setzen ihn). Persistierter Zustand: dieser Name wird nie umbenannt.
+        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val KEY_USE_IMPERIAL      = booleanPreferencesKey("use_imperial")
         private val KEY_THEME             = stringPreferencesKey("theme")
         private val KEY_RPM_BLINK_THRESHOLD = intPreferencesKey("rpm_blink_threshold")
@@ -256,6 +258,18 @@ class AppPreferences @Inject constructor(
 
     suspend fun setWeatherLocationPrompted(value: Boolean) {
         dataStore.edit { it[KEY_WEATHER_LOCATION_PROMPTED] = value }
+    }
+
+    /**
+     * Ob der Willkommensbildschirm erledigt ist (Standard falsch). Jeder seiner Wege und "Ueberspringen" setzen ihn; die Zeile "Einfuehrung" in den Einstellungen oeffnet den
+     * Bildschirm erneut, ohne ihn zu aendern. Ob er beim Start erscheint, entscheidet zusaetzlich `shouldShowWelcome` (nur nach einer Neuinstallation).
+     */
+    val onboardingDone: Flow<Boolean> = data.map { prefs ->
+        prefs[KEY_ONBOARDING_DONE] ?: false
+    }
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        dataStore.edit { it[KEY_ONBOARDING_DONE] = done }
     }
 
     // ── Display preferences ───────────────────────────────────────────────────

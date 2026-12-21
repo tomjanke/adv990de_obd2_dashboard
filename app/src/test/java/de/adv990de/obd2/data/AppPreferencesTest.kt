@@ -302,6 +302,29 @@ class AppPreferencesTest {
         assertEquals(false, prefs.dimInDark.first())
     }
 
+    // ── Willkommensbildschirm (2026-12-20) ────────────────────────────────────
+
+    @Test
+    fun `onboardingDone defaults to false and persists both values`() = runTest {
+        val prefs = makePreferences()
+        assertEquals(false, prefs.onboardingDone.first())
+        prefs.setOnboardingDone(true)
+        assertEquals(true, prefs.onboardingDone.first())
+        prefs.setOnboardingDone(false)
+        assertEquals(false, prefs.onboardingDone.first())
+    }
+
+    @Test
+    fun `the key onboarding_done is persisted state - written and read under exactly that name`() = runTest {
+        val (prefs, store) = makePreferencesWithDataStore()
+        prefs.setOnboardingDone(true)
+        assertEquals(true, store.data.first()[booleanPreferencesKey("onboarding_done")])
+        store.edit { it[booleanPreferencesKey("onboarding_done")] = false }
+        assertEquals(false, prefs.onboardingDone.first())
+        store.edit { it[booleanPreferencesKey("onboarding_done")] = true }
+        assertEquals(true, prefs.onboardingDone.first())
+    }
+
     // ── Roadbook (2026-11-22) ─────────────────────────────────────────────────
 
     @Test

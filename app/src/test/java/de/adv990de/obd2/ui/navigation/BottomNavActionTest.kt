@@ -1,6 +1,8 @@
 package de.adv990de.obd2.ui.navigation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -55,5 +57,14 @@ class BottomNavActionTest {
     fun `an unknown or missing route has no tab - every tap switches`() {
         assertEquals(BottomNavAction.SwitchTab, bottomNavAction(null, Screen.Dashboard))
         assertEquals(BottomNavAction.SwitchTab, bottomNavAction("somewhere_else", Screen.Settings))
+    }
+
+    @Test
+    fun `the bar is hidden on the welcome screen and nowhere else`() {
+        assertFalse(bottomNavVisible(Screen.Welcome.route))
+        for (screen in listOf(Screen.Dashboard, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.PairingHelp, Screen.AppInfo)) {
+            assertTrue("bar on ${screen.route}", bottomNavVisible(screen.route))
+        }
+        assertTrue("no route yet (graph not set): the bar decides nothing", bottomNavVisible(null))
     }
 }

@@ -80,9 +80,9 @@ fun PairingHelpContent(
     onOpenBluetoothSettings: () -> Unit,
     onGrant: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenAppSettings: () -> Unit = {},
     openFailed: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier,

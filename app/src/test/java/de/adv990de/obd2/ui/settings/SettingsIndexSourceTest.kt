@@ -157,4 +157,22 @@ class SettingsIndexSourceTest {
         val fields = de.adv990de.obd2.R.string::class.java.fields
         return fields.first { it.getInt(null) == e.titleRes }.name
     }
+
+    @Test
+    fun theIntroductionRowIsIndexed_andTheIndexIsInPageOrderForTheConnectionRows() {
+        assertEquals("the index has 36 entries since the introduction row", 36, SETTINGS_INDEX.size)
+        val onboarding = SETTINGS_INDEX.single { it.rowId == "info.onboarding" }
+        assertEquals(SettingsCategory.Info, onboarding.category)
+        val ids = SETTINGS_INDEX.map { it.rowId }
+        assertTrue("pairing help comes after the show-all-devices row, like on the page", ids.indexOf("connection.show_all_devices") < ids.indexOf("connection.pairing_help"))
+        assertTrue(ids.indexOf("connection.pairing_help") < ids.indexOf("connection.watchdog_timeout"))
+    }
+
+    @Test
+    fun pairingHelpIsNotFollowedByTwoHairlines() {
+        // Die Zeile der Koppelhilfe traegt keine eigene Trennlinie: "connection.devices_divider" folgt direkt (sonst doppelte Haarlinie).
+        val sections = sources.getValue("SettingsSections.kt")
+        val region = sections.substring(sections.indexOf("SettingsRow(\"connection.pairing_help\")")).substringBefore("SettingsRow(\"connection.devices_divider\")")
+        assertTrue(!region.contains("AppHorizontalDivider()"))
+    }
 }

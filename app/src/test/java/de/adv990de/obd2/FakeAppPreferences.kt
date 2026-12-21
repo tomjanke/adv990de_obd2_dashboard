@@ -31,6 +31,7 @@ internal fun fakeAppPreferences(
     crashLogLastSeenMs: Long = 0L,
     useGpsSpeed: Boolean = false,
     weatherLocationPrompted: Boolean = false,
+    onboardingDone: Boolean = false,
     useImperial: Boolean = false,
     theme: String = AppPreferences.THEME_SYSTEM,
     rpmBlinkThreshold: Int = 0,
@@ -66,6 +67,7 @@ internal fun fakeAppPreferences(
     every { this@mockk.crashLogLastSeenMs } returns flowOf(crashLogLastSeenMs)
     every { this@mockk.useGpsSpeed } returns flowOf(useGpsSpeed)
     every { this@mockk.weatherLocationPrompted } returns flowOf(weatherLocationPrompted)
+    every { this@mockk.onboardingDone } returns flowOf(onboardingDone)
     every { this@mockk.useImperial } returns flowOf(useImperial)
     every { this@mockk.theme } returns flowOf(theme)
     every { this@mockk.rpmBlinkThreshold } returns flowOf(rpmBlinkThreshold)

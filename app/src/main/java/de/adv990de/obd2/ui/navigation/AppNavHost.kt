@@ -10,6 +10,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,9 +49,19 @@ import de.adv990de.obd2.ui.tracks.TrackDetailScreen
 import de.adv990de.obd2.ui.tracks.TrackFollowScreen
 import de.adv990de.obd2.ui.logbook.LogbookStatsScreen
 import de.adv990de.obd2.ui.vehicle.VehicleScreen
+import de.adv990de.obd2.ui.welcome.WelcomeRoute
+import de.adv990de.obd2.ui.welcome.WelcomeScreen
+import de.adv990de.obd2.ui.welcome.WelcomeTarget
+import kotlinx.coroutines.flow.first
 
+/**
+ * @param showWelcomeAtStart ob die App mit dem Willkommensbildschirm beginnt (Neuinstallation, noch nicht erledigt; `MainActivity` entscheidet vor der ersten Komposition, `shouldShowWelcome`).
+ * Er steht dann **vor** dem Navigationsgraphen: der `NavHost` wird erst nach der Wahl komponiert, das Dashboard blitzt nie auf, und der Stapel ist danach derselbe wie bei jedem Start
+ * (Dashboard als Startziel, darueber das Ziel des Weges). Als Startziel des Graphen taugte `Welcome` nicht: nach dem Verlassen fehlte der Anker, an dem die Leiste ihre Reiter sichert
+ * (`popUpTo(startDestinationId)`), und ein Reiterwechsel legte ein zweites Dashboard (mit zweiter Pipeline) uebereinander.
+ */
 @Composable
-fun AppNavHost(navController: NavHostController) {
+fun AppNavHost(navController: NavHostController, showWelcomeAtStart: Boolean = false) {
     // Single Scaffold + BottomNav shared across all screens.
     // contentWindowInsets = WindowInsets(0) prevents the outer Scaffold from adding
     // system insets to innerPadding; each screen's own Scaffold handles those via
@@ -58,10 +71,15 @@ fun AppNavHost(navController: NavHostController) {
     val crashVm: CrashLogsViewModel = hiltViewModel()
     val unseenCrashReports by crashVm.unseenCount.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    // Gespeichert: eine Drehung oder ein Prozess-Ende auf dem Willkommensbildschirm bringt ihn zurueck, solange nichts gewaehlt ist (MainActivity entscheidet beim Neustart gleich).
+    var welcomeGate by rememberSaveable { mutableStateOf(showWelcomeAtStart) }
+    // Das Ziel des gewaehlten Weges (Name von WelcomeTarget), das nach dem Aufbau des Graphen angesteuert wird.
+    var afterWelcome by rememberSaveable { mutableStateOf<String?>(null) }
     val noticeMessage = stringResource(R.string.crash_logs_notice)
     val noticeAction = stringResource(R.string.crash_logs_notice_action)
-    LaunchedEffect(unseenCrashReports) {
-        if (unseenCrashReports > 0 && crashVm.consumeNotice()) {
+    LaunchedEffect(unseenCrashReports, welcomeGate) {
+        // Solange der Willkommensbildschirm steht, gibt es keinen Graphen, in den die Aktion fuehren koennte; der Hinweis kommt danach.
+        if (!welcomeGate && unseenCrashReports > 0 && crashVm.consumeNotice()) {
             val result = snackbarHostState.showSnackbar(noticeMessage, noticeAction, duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) navController.openSubPage(Screen.CrashReports.route)
         }
@@ -70,8 +88,15 @@ fun AppNavHost(navController: NavHostController) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = { BottomNav(navController) }
+        bottomBar = { if (!welcomeGate) BottomNav(navController) }
     ) { innerPadding ->
+        if (welcomeGate) {
+            WelcomeScreen(onTarget = { target ->
+                afterWelcome = target.name
+                welcomeGate = false
+            })
+            return@Scaffold
+        }
         NavHost(
             navController = navController,
             startDestination = Screen.Dashboard.route,
@@ -94,6 +119,7 @@ fun AppNavHost(navController: NavHostController) {
             composable(Screen.Licenses.route) { LicensesScreen(navController) }
             composable(Screen.MaintenanceIntervals.route) { MaintenanceIntervalsScreen(navController) }
             composable(Screen.PairingHelp.route) { PairingHelpScreen(navController) }
+            composable(Screen.Welcome.route) { WelcomeRoute(navController) }
             // Die Eintragsseite des Logbuchs; die Id ist optional (0 = neuer Eintrag).
             composable(
                 Screen.LogEntry.route,
@@ -122,6 +148,18 @@ fun AppNavHost(navController: NavHostController) {
                 Screen.LogbookStats.route,
                 arguments = listOf(navArgument(LOG_STATS_TYPE_ARG) { type = NavType.StringType }),
             ) { LogbookStatsScreen(navController) }
+        }
+        // Das Ziel des Willkommensweges: erst wenn der Graph steht (das Dashboard ist das Startziel), dann die Koppelhilfe oder der Reiter Fahrzeug (Logbuch ist sein Startbereich).
+        val pending = afterWelcome
+        LaunchedEffect(pending) {
+            if (pending == null) return@LaunchedEffect
+            navController.currentBackStackEntryFlow.first()
+            afterWelcome = null
+            when (WelcomeTarget.valueOf(pending)) {
+                WelcomeTarget.PairingHelp -> navController.openSubPage(Screen.PairingHelp.route)
+                WelcomeTarget.Logbook -> navController.switchTab(Screen.Vehicle)
+                WelcomeTarget.Dashboard, WelcomeTarget.Stay -> Unit
+            }
         }
     }
 }

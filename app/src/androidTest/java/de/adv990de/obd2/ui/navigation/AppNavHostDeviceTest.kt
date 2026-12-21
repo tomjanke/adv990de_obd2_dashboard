@@ -32,6 +32,12 @@ import de.adv990de.obd2.logbook.LogType
 import de.adv990de.obd2.ui.dashboard.OIL_BAR_STRIP_TEST_TAG
 import de.adv990de.obd2.ui.logbook.LOGBOOK_SAVE_TEST_TAG
 import de.adv990de.obd2.ui.pairing.PAIRING_HELP_TEST_TAG
+import de.adv990de.obd2.ui.welcome.WELCOME_SKIP_TEST_TAG
+import de.adv990de.obd2.ui.welcome.WELCOME_TEST_TAG
+import de.adv990de.obd2.ui.welcome.WelcomeChoice
+import de.adv990de.obd2.ui.welcome.welcomeChoiceTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import kotlinx.coroutines.flow.first
 import de.adv990de.obd2.ui.logbook.LOG_ENTRY_ID_ARG
 import de.adv990de.obd2.ui.logbook.LOG_STATS_TYPE_ARG
 import de.adv990de.obd2.ui.logbook.LOGBOOK_STATS_LIST_TEST_TAG
@@ -107,11 +113,11 @@ class AppNavHostDeviceTest {
         crashStore.write(formatCrashLog(header, IllegalStateException("boom")), atMillis)
     }
 
-    private fun showHost() {
+    private fun showHost(showWelcomeAtStart: Boolean = false) {
         composeRule.setContent {
             val controller = rememberNavController()
             navController = controller
-            AppNavHost(controller)
+            AppNavHost(controller, showWelcomeAtStart = showWelcomeAtStart)
         }
         composeRule.waitForIdle()
     }
@@ -132,6 +138,7 @@ class AppNavHostDeviceTest {
         Screen.Licenses -> Screen.Licenses.route
         Screen.MaintenanceIntervals -> Screen.MaintenanceIntervals.route
         Screen.PairingHelp -> Screen.PairingHelp.route
+        Screen.Welcome -> Screen.Welcome.route
         Screen.LogEntry -> Screen.LogEntry.routeFor(0)
         Screen.LogbookStats -> Screen.LogbookStats.routeFor(LogType.FUEL)
         Screen.DataTransfer -> Screen.DataTransfer.routeFor()
@@ -159,6 +166,7 @@ class AppNavHostDeviceTest {
             Screen.Licenses -> composeRule.onNodeWithTag(LICENSES_LIST_TEST_TAG).assertIsDisplayed()
             Screen.MaintenanceIntervals -> composeRule.onNodeWithTag(MAINTENANCE_LIST_TEST_TAG).assertIsDisplayed()
             Screen.PairingHelp -> composeRule.onNodeWithTag(PAIRING_HELP_TEST_TAG).assertIsDisplayed()
+            Screen.Welcome -> composeRule.onNodeWithTag(WELCOME_TEST_TAG).assertIsDisplayed()
             // Der Knopf steht am Ende des scrollbaren Formulars: im Querformat (448 dp hoch) liegt er unter dem Rand — erst hinscrollen, dann pruefen.
             Screen.LogEntry -> composeRule.onNodeWithTag(LOGBOOK_SAVE_TEST_TAG).performScrollTo().assertIsDisplayed()
             Screen.LogbookStats -> composeRule.onNodeWithTag(LOGBOOK_STATS_LIST_TEST_TAG).assertIsDisplayed()
@@ -170,7 +178,7 @@ class AppNavHostDeviceTest {
     private val allScreens = listOf(
         Screen.Dashboard, Screen.FreezeFrame, Screen.Vehicle, Screen.TripsAndFaults, Screen.Settings, Screen.AppInfo,
         Screen.AppLogs, Screen.CrashReports, Screen.GearSettings, Screen.Licenses, Screen.MaintenanceIntervals, Screen.LogEntry, Screen.LogbookStats,
-        Screen.PairingHelp, Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
+        Screen.PairingHelp, Screen.Welcome, Screen.DataTransfer, Screen.TrackDetail, Screen.TrackFollow,
     )
 
     private fun navigateTo(route: String) {
@@ -184,6 +192,100 @@ class AppNavHostDeviceTest {
 
         assertEquals(Screen.Dashboard.route, navController.currentDestination?.route)
         assertShows(Screen.Dashboard)
+    }
+
+    private fun onboardingDone(): Boolean = runBlocking { appPreferences.onboardingDone.first() }
+
+    private fun assertNoBottomBar() = composeRule.onNodeWithText(string(R.string.nav_exit)).assertDoesNotExist()
+
+    @Test
+    fun aFreshInstallStartsWithTheWelcomeScreen_noBar_noDashboard() {
+        showHost(showWelcomeAtStart = true)
+
+        composeRule.onNodeWithTag(WELCOME_TEST_TAG).assertIsDisplayed()
+        assertNoBottomBar()
+        composeRule.onNodeWithTag(OIL_BAR_STRIP_TEST_TAG).assertDoesNotExist()
+        assertEquals("nothing chosen yet: nothing stored", false, onboardingDone())
+    }
+
+    @Test
+    fun skippingEndsOnTheDashboardWithTheBar_andStoresThatItIsDone() {
+        showHost(showWelcomeAtStart = true)
+
+        composeRule.onNodeWithTag(WELCOME_SKIP_TEST_TAG).performClick()
+        composeRule.waitUntilExactlyOneExists(hasTestTag(OIL_BAR_STRIP_TEST_TAG), 5_000)
+
+        assertEquals(Screen.Dashboard.route, navController.currentDestination?.route)
+        composeRule.onNodeWithText(string(R.string.nav_exit)).assertIsDisplayed()
+        composeRule.waitUntil(5_000) { onboardingDone() }
+    }
+
+    @Test
+    fun theAdapterWayOpensThePairingHelpOnTopOfTheDashboard() {
+        showHost(showWelcomeAtStart = true)
+
+        composeRule.onNodeWithTag(welcomeChoiceTestTag(WelcomeChoice.Adapter)).performClick()
+        composeRule.waitUntilExactlyOneExists(hasTestTag(PAIRING_HELP_TEST_TAG), 5_000)
+
+        assertEquals(Screen.PairingHelp.route, navController.currentDestination?.route)
+        composeRule.waitUntil(5_000) { onboardingDone() }
+        // Zurueck fuehrt zum Dashboard (der Stapel ist der eines normalen Starts), nicht zum Willkommensbildschirm.
+        composeRule.runOnUiThread { navController.popBackStack() }
+        composeRule.waitForIdle()
+        assertEquals(Screen.Dashboard.route, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun theLogbookWayOpensTheLogbookOfTheVehicleTab() {
+        showHost(showWelcomeAtStart = true)
+
+        composeRule.onNodeWithTag(welcomeChoiceTestTag(WelcomeChoice.LogbookOnly)).performClick()
+        composeRule.waitUntilExactlyOneExists(hasTestTag(vehicleSectionTestTag(VehicleSection.Logbook)), 5_000)
+
+        assertEquals(Screen.Vehicle.route, navController.currentDestination?.route)
+        composeRule.onNodeWithTag(vehicleSectionTestTag(VehicleSection.Logbook)).assertIsSelected()
+        composeRule.waitUntil(5_000) { onboardingDone() }
+    }
+
+    @Test
+    fun theDemoWayAsksForTheDemoAndEndsOnTheDashboardEvenIfItDoesNotStart() {
+        // Der Test-Adapter ist eine Attrappe: die Demo laeuft dort nie (isDemo bleibt falsch), der Weg wartet die Frist ab und fuehrt trotzdem zum Dashboard.
+        showHost(showWelcomeAtStart = true)
+
+        composeRule.onNodeWithTag(welcomeChoiceTestTag(WelcomeChoice.Demo)).performClick()
+        composeRule.waitUntilExactlyOneExists(hasTestTag(OIL_BAR_STRIP_TEST_TAG), 10_000)
+
+        io.mockk.coVerify { obdRepository.connectIfDisconnected(match { it.type == de.adv990de.obd2.bluetooth.BtType.DEMO }) }
+        assertEquals(Screen.Dashboard.route, navController.currentDestination?.route)
+        composeRule.waitUntil(5_000) { onboardingDone() }
+    }
+
+    @Test
+    fun theIntroductionPageOpenedFromTheSettingsHasNoBar_hasABackArrow_andLeavesTheFlagAlone() {
+        showHost()
+        navigateTo(Screen.Settings.route)
+        navigateTo(Screen.Welcome.route)
+
+        assertShows(Screen.Welcome)
+        assertNoBottomBar()
+        composeRule.onNodeWithContentDescription(string(R.string.nav_back_desc)).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(Screen.Settings.route, navController.currentDestination?.route)
+        assertEquals("looking at it again changes nothing", false, onboardingDone())
+    }
+
+    @Test
+    fun skippingTheIntroductionPageGoesBackWhereItCameFrom_andMarksItDone() {
+        showHost()
+        navigateTo(Screen.Settings.route)
+        navigateTo(Screen.Welcome.route)
+
+        composeRule.onNodeWithTag(WELCOME_SKIP_TEST_TAG).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(Screen.Settings.route, navController.currentDestination?.route)
+        composeRule.waitUntil(5_000) { onboardingDone() }
     }
 
     @Test

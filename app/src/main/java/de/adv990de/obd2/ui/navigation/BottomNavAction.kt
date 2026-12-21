@@ -26,3 +26,9 @@ internal fun bottomNavAction(currentRoute: String?, tapped: Screen): BottomNavAc
     currentRoute == tapped.route -> BottomNavAction.Ignore
     else -> BottomNavAction.PopToTabRoot
 }
+
+/**
+ * Ob die Hauptmenue-Leiste (oder, waehrend der Fahrt, die Statuszeile) auf [route] steht: nicht auf dem Willkommensbildschirm. Reine Funktion (JVM-testbar). Die Leiste dort
+ * umginge die drei Wege des Bildschirms — jeder setzt den Erledigt-Merker.
+ */
+internal fun bottomNavVisible(route: String?): Boolean = route != Screen.Welcome.route
