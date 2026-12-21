@@ -282,7 +282,11 @@ class AppNavHostDeviceTest {
 
         composeRule.onNodeWithTag(welcomeChoiceTestTag(choice)).performClick()
         // Der Weg "Demo" wartet auf die Demo (hier eine Attrappe: bis zur Frist), die anderen sind sofort da.
-        composeRule.waitUntil(10_000) { navController.currentDestination?.route == expectedRoute }
+        try {
+            composeRule.waitUntil(10_000) { navController.currentDestination?.route == expectedRoute }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("route=${navController.currentDestination?.route} stack=${navController.currentBackStack.value.map { it.destination.route }}", e)
+        }
         composeRule.waitForIdle()
 
         // "Mehr": die Einstellungen, nie wieder die Willkommensseite (ein Reiterwechsel darf sie nicht als Zustand des Reiters Einstellungen sichern).

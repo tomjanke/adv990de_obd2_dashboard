@@ -91,7 +91,12 @@ internal fun NavController.leaveWelcomePage(target: WelcomeTarget, close: () -> 
         }
         // Erst die Seite samt sich selbst abraeumen: der Reiterwechsel sichert alles oberhalb des Startziels als Zustand des verlassenen Reiters, und "Mehr" brachte die Willkommensseite
         // (samt ViewModels) mit zurueck.
-        WelcomeTarget.Dashboard -> { popBackStack(Screen.Welcome.route, inclusive = true); switchTab(Screen.Dashboard) }
+        // Das Dashboard liegt schon unter der Seite: zurueckgehen statt "navigieren". Ein `switchTab(Dashboard)` unmittelbar nach dem Abraeumen der Seite blieb am Geraet wirkungslos (der
+        // Stapel blieb [Dashboard, Einstellungen]; gemessen mit dem Test der Demo-Variante). Ist es nicht erreichbar, gilt der Reiterwechsel.
+        WelcomeTarget.Dashboard -> {
+            popBackStack(Screen.Welcome.route, inclusive = true)
+            if (!popBackStack(Screen.Dashboard.route, inclusive = false)) switchTab(Screen.Dashboard)
+        }
         WelcomeTarget.Logbook -> { popBackStack(Screen.Welcome.route, inclusive = true); switchTab(Screen.Vehicle) }
         WelcomeTarget.Stay -> close()
     }

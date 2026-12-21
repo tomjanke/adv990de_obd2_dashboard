@@ -58,12 +58,14 @@ class PageNavigationSourceTest {
         // Einstellungen, und "Mehr" brachte sie zurueck. Deshalb wird sie vorher samt sich selbst abgeraeumt.
         val text = code(File(uiRoot, "welcome/WelcomeScreen.kt")).replace(Regex("\\s+"), " ")
         val region = text.substring(text.indexOf("fun NavController.leaveWelcomePage"))
-        for (tab in listOf("Dashboard", "Vehicle")) {
-            assertTrue(
-                "der Weg zu $tab raeumt die Seite zuerst ab",
-                Regex("""\{ popBackStack\(Screen\.Welcome\.route, inclusive = true\); switchTab\(Screen\.$tab\) \}""").containsMatchIn(region),
-            )
-        }
+        assertTrue(
+            "der Weg zum Dashboard raeumt die Seite ab und geht dann zurueck zum Dashboard (kein Reiterwechsel, der Zustand sichert)",
+            Regex("""WelcomeTarget\.Dashboard -> \{ popBackStack\(Screen\.Welcome\.route, inclusive = true\) if \(!popBackStack\(Screen\.Dashboard\.route, inclusive = false\)\) switchTab\(Screen\.Dashboard\) \}""").containsMatchIn(region),
+        )
+        assertTrue(
+            "der Weg zum Logbuch raeumt die Seite vor dem Reiterwechsel ab",
+            Regex("""WelcomeTarget\.Logbook -> \{ popBackStack\(Screen\.Welcome\.route, inclusive = true\); switchTab\(Screen\.Vehicle\) \}""").containsMatchIn(region),
+        )
     }
 
     @Test
