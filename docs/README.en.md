@@ -12,7 +12,7 @@ Detailed version in English · [Deutsche Fassung](README.de.md) · [Short versio
 
 - **What:** live dashboard for ride and OBD data, developed for my **KTM 990 Adventure**: RPM, speed, temperatures and voltage as tiles, reading fault codes, storing drives and a maintenance logbook locally, virtual gear and fuel gauges.
 - **Read-only:** the app only reads (OBD2 modes 01, 02, 03, 07, 09) and never writes to the vehicle — no clearing of fault codes, no coding.
-- **Hardware:** Android 8.0 or newer and an ELM327-compatible adapter with **classic Bluetooth (SPP)**. Adapters that only speak BLE do not work.
+- **Hardware:** Android 8.0 or newer and an ELM327-compatible adapter with **classic Bluetooth (SPP)**. Adapters that only speak BLE do not work. No adapter at hand? The **demo** (simulated values), the logbook, the tracks and the GPS tiles work without one.
 - **Status:** a one-person project. Developed and used in practice on **one KTM 990 Adventure** with **one** adapter (MWT_OBD2); other vehicles and adapters are untested. The device tests run on a Pixel 8 Pro (Android 17); older Android versions have not been tried on a device.
 - **Written with AI assistance:** most of the code, the tests and the documentation were written with Claude (Anthropic) in Claude Code (the commit trailers "Co-Authored-By" show it too). The requirements, the decisions and the testing on the motorcycle are mine. Automated tests and the AI's own checks are no substitute for an independent review of the code.
 - **Do not operate it while riding or driving.** Settings, logbook and history are meant for standstill; the dashboard is built to be read, not to be operated.
@@ -78,7 +78,8 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 **Vehicle** (read-only: the app never clears or writes anything)
 - **Fault codes** (DTCs) with descriptions in three languages, a local history of codes seen earlier, **freeze frame** data and **vehicle info** (VIN and more), all in the "Vehicle" tab. The page says "No fault codes" only after the control unit has answered positively; no answer or a bus error is reported as such, with "Try again". Deleting the history only deletes the app's own copy; the vehicle's fault memory is never touched.
 - **Connection report** *(since 1.59.0)*: one tap in Vehicle → Info lists what your adapter and your vehicle answer, as text you read and then copy or share. It sends only read-only commands, leaves out the VIN value and fault codes, and passes no verdict; see [`docs/compatibility.md`](compatibility.md).
-- **Preview mode:** without an adapter or a connection the dashboard shows a clearly marked preview (with the reason and the reconnect attempt) instead of invented values.
+- **Preview mode:** without an adapter or a connection the dashboard shows a clearly marked preview (with the reason and the reconnect attempt) instead of invented values. With "Speed from GPS" switched on, the speed tile and the terrain tile show real values from the phone even then; the other tiles say "Connect an adapter".
+- **Demo:** "Look at the demo" (on the welcome screen, or the row "Demo (simulated values)" in Settings → Connection, in every build) shows the dashboard with **simulated values** and a yellow band "Demo · simulated values" with a button to end it. The values come from the built-in ECU simulator, **not from a vehicle**. The demo saves nothing: no drive, no fault history, no counters, no notification, no foreground service. Pages that would read from the vehicle (fault codes, vehicle info, freeze frame, connection report) say "Not available in the demo". It starts only while nothing is connected, never reconnects by itself and is never remembered.
 - **Logbook** and **maintenance** — see below.
 
 **Logbook**
@@ -98,10 +99,11 @@ Taken with the debug build on a Pixel 8 Pro in landscape (orange cockpit scheme)
 - Tracks are the second section of the "Drives" tab; the recording button sits in the dashboard header. Everything stays on the phone until you share it.
 
 **Data and settings**
+- **Welcome screen and pairing help:** a fresh installation starts with a welcome screen with three ways ("I have an adapter", "Look at the demo", "Only logbook and tracks") and "Skip"; it appears once and never by itself after an update from an older version. You can repeat it under Settings → Info & maintenance → Introduction. The **Pairing help** (also in Settings → Connection and from the empty device list) explains in five steps how to pair an adapter and what the app cannot do (classic Bluetooth only, not every motorcycle has standard OBD2). The tip about the usual default PINs is general knowledge, not checked with the MWT_OBD2.
 - **Back up and restore:** one page saves drives, logbook, settings, counters, fault history and tracks in one file (or a single CSV) and restores them on another phone, with a preview first. The preview shows what the file contains and what would be added; each part is read separately (an unreadable part does not stop the others), existing drives and logbook entries are never overwritten, the fault history is merged, settings are applied only if they are valid, and the counters (fuel gauge, mileage estimate) are restored only if they fit the logbook. The app backs nothing up by itself (Android's own backup is off): if the app's data is deleted, only a package you saved brings it back.
 - **Settings** in six categories (two columns on a wide screen, list and detail on a narrow one) with a search; the main menu has five items: Live, Drives, Vehicle, More, Exit.
 - **Languages:** English, German and Spanish, following the system language.
-- **Foreground service** keeps the connection while the app is in the background; the **ECU simulator** "OBD Sim" in the debug build lets you try everything without a vehicle.
+- **Foreground service** keeps the connection while the app is in the background; the **ECU simulator** "OBD Sim" in the debug build lets you try everything without a vehicle (it records drives like a real adapter; the demo in every build records nothing).
 - **App logs** (kept 30 days, at most 1000 entries) can be viewed and exported. **Crash reports** are stored on the device as text after a crash (the last 5, 30 days) and can be viewed, copied, shared or deleted; nothing is sent unless you share it. Sentry exists only in a build with a key and can then be switched off.
 
 ---
@@ -301,8 +303,8 @@ RELEASE_PUBLISH_CONFIRM=X.Y.Z scripts/release.sh --publish
 ---
 ## Permissions
 
-The manifest declares the following permissions. **At runtime** the app only asks for Bluetooth and notifications at start
-(`PermissionGate`; Bluetooth is mandatory, notifications are optional) and for location only when the respective setting is switched on.
+The manifest declares the following permissions. **At runtime** the app asks for nothing at start and works without the Bluetooth permission (demo, logbook, tracks, settings; only connecting to an adapter needs it).
+Bluetooth, together with notifications, is asked for when you connect to an adapter (a prompt in Settings → Connection and in the pairing help; tapping a device asks too); notifications are also asked for when you switch on the maintenance reminder; location only when the respective setting is switched on.
 The others are "normal" permissions without a dialog.
 
 | Permission | API range | Purpose |

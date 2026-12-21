@@ -23,6 +23,7 @@ Debug build on a Pixel 8 Pro, landscape. **The values come from the built-in ECU
 - Records tracks (GPX import and export, waypoints as points on the map, export of a single track from the list), follows a track with a roadbook hint for the next turn, and draws them on a map that the app loads from Protomaps (OpenStreetMap data) on Wi-Fi once you switch on "Load track maps" in the settings (off by default)
 - Maintenance logbook with consumption analysis and "due in N km" reminders
 - Alarms for voltage, coolant temperature and new fault codes
+- **Without an adapter:** the welcome screen (once on a fresh install; later under Settings → Info & maintenance → Introduction) offers "Look at the demo": the dashboard with **simulated values**, nothing recorded or saved, not from a vehicle. Logbook, tracks, following a track and the GPS tiles (speed, terrain) work without an adapter too. Bluetooth is only asked for when you connect, and the **Pairing help** walks you through pairing an adapter
 - Available in English, German and Spanish; Android 8.0 or newer
 
 **Good to know**
@@ -74,6 +75,7 @@ Debug-App auf einem Pixel 8 Pro, Querformat. **Die Werte kommen vom eingebauten 
 - Zeichnet Tracks auf (GPX-Import und -Export, Wegpunkte als Punkte auf der Karte, Export eines einzelnen Tracks aus der Liste), fährt einen Track mit Roadbook-Hinweis zur nächsten Richtungsänderung nach und zeigt sie auf einer Karte, die die App im WLAN von Protomaps lädt (OpenStreetMap-Daten), sobald du „Karten der Tracks laden“ in den Einstellungen einschaltest (Standard: aus)
 - Wartungslogbuch mit Verbrauchsauswertung und Erinnerungen „fällig in N km“
 - Alarme für Spannung, Kühlmitteltemperatur und neue Fehlercodes
+- **Ohne Adapter:** der Willkommensbildschirm (einmal bei einer Neuinstallation; später unter Einstellungen → Info & Wartung → Einführung) bietet „Demo ansehen“: das Dashboard mit **simulierten Werten**, nichts wird aufgezeichnet oder gespeichert, nicht von einem Fahrzeug. Logbuch, Tracks, Nachfahren und die GPS-Kacheln (Geschwindigkeit, Gelände) funktionieren auch ohne Adapter. Bluetooth wird erst beim Verbinden gefragt, und die **Koppelhilfe** führt dich durch das Koppeln eines Adapters
 - Auf Englisch, Deutsch und Spanisch; ab Android 8.0
 
 **Gut zu wissen**
@@ -127,6 +129,7 @@ App de depuración en un Pixel 8 Pro, en horizontal. **Los valores vienen del si
 - Graba rutas (importación y exportación GPX, puntos de referencia en el mapa, exportación de una sola ruta desde la lista), sigue una ruta con un aviso de roadbook para el próximo giro y la dibuja en un mapa que la app descarga de Protomaps (datos de OpenStreetMap) solo con Wi-Fi, cuando activas «Cargar mapas de los tracks» en los ajustes (por defecto: desactivado)
 - Bitácora de mantenimiento con análisis del consumo y avisos «vence en N km»
 - Alarmas de voltaje, temperatura del refrigerante y códigos de avería nuevos
+- **Sin adaptador:** la pantalla de bienvenida (una vez en una instalación nueva; después en Ajustes → Información y mantenimiento → Introducción) ofrece «Ver la demo»: el panel con **valores simulados**, sin grabar ni guardar nada, no de un vehículo. La bitácora, las rutas, seguir una ruta y los mosaicos de GPS (velocidad, terreno) funcionan también sin adaptador. Bluetooth solo se pide al conectar, y la **Ayuda de emparejamiento** te guía para emparejar un adaptador
 - En inglés, alemán y español; a partir de Android 8.0
 
 **Conviene saber**

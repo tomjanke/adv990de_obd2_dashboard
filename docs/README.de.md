@@ -12,7 +12,7 @@ Ausführliche Fassung auf Deutsch · [English version](README.en.md) · [Kurzfas
 
 - **Was:** Live-Dashboard für Fahrt- und OBD-Daten, entwickelt für meine **KTM 990 Adventure**: Drehzahl, Geschwindigkeit, Temperaturen und Spannung als Kacheln, Fehlercodes lesen, Fahrten und ein Wartungslogbuch lokal speichern, virtuelle Gang- und Tankanzeige.
 - **Rein lesend:** Die App liest nur (OBD2-Modi 01, 02, 03, 07, 09) und schreibt nie ins Fahrzeug — kein Löschen von Fehlern, keine Codierung.
-- **Hardware:** Android 8.0 oder neuer und ein ELM327-kompatibler Adapter mit **klassischem Bluetooth (SPP)**. Adapter, die nur BLE sprechen, funktionieren nicht.
+- **Hardware:** Android 8.0 oder neuer und ein ELM327-kompatibler Adapter mit **klassischem Bluetooth (SPP)**. Adapter, die nur BLE sprechen, funktionieren nicht. Kein Adapter zur Hand? Die **Demo** (simulierte Werte), das Logbuch, die Tracks und die GPS-Kacheln funktionieren auch ohne.
 - **Stand:** Ein-Personen-Projekt. Entwickelt und im Betrieb erprobt an **einer KTM 990 Adventure** mit **einem** Adapter (MWT_OBD2); andere Fahrzeuge und Adapter sind nicht getestet. Die Geräte-Tests laufen auf einem Pixel 8 Pro (Android 17); ältere Android-Versionen sind nicht am Gerät geprüft.
 - **Mit KI-Hilfe entstanden:** Der Großteil des Codes, der Tests und der Dokumentation wurde mit Claude (Anthropic) in Claude Code geschrieben (die Commit-Zeilen „Co-Authored-By“ zeigen es ebenfalls). Die Anforderungen, die Entscheidungen und die Erprobung am Motorrad stammen von mir. Automatische Tests und die Prüfungen der KI ersetzen keine unabhängige Durchsicht des Codes.
 - **Nicht während der Fahrt bedienen.** Einstellungen, Logbuch und Verlauf sind für den Stillstand gedacht; das Dashboard ist zum Ablesen gebaut, nicht zum Bedienen.
@@ -78,7 +78,8 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 **Fahrzeug** (nur lesend: die App löscht oder schreibt nie etwas ins Fahrzeug)
 - **Fehlercodes** (DTCs) mit Beschreibung in drei Sprachen, eine lokale Historie früher gesehener Codes, **Freeze-Frame**-Daten und **Fahrzeuginfo** (FIN u. a.), alles im Reiter „Fahrzeug“. Die Seite sagt „Keine Fehlercodes“ nur, wenn das Steuergerät positiv geantwortet hat; fehlt die Antwort oder meldet der Adapter einen Busfehler, steht das so da, mit „Erneut versuchen“. Das Löschen der Historie löscht nur die eigene Kopie der App; der Fehlerspeicher des Fahrzeugs wird nie angefasst.
 - **Verbindungsbericht** *(seit 1.59.0)*: ein Tipp in Fahrzeug → Info listet als Text auf, was dein Adapter und dein Fahrzeug antworten; du liest ihn und kopierst oder teilst ihn dann. Er sendet nur lesende Befehle, lässt den Wert der FIN und die Fehlercodes weg und fällt kein Urteil; siehe [`docs/compatibility.md`](compatibility.md).
-- **Vorschau-Modus:** ohne Adapter oder Verbindung zeigt das Dashboard eine deutlich gekennzeichnete Vorschau (mit Grund und Verbindungsversuch) statt erfundener Werte.
+- **Vorschau-Modus:** ohne Adapter oder Verbindung zeigt das Dashboard eine deutlich gekennzeichnete Vorschau (mit Grund und Verbindungsversuch) statt erfundener Werte. Ist „Geschwindigkeit per GPS“ eingeschaltet, zeigen die Geschwindigkeits- und die Gelände-Kachel auch dann echte Werte vom Handy; die übrigen Kacheln sagen „Mit Adapter verbinden“.
+- **Demo:** „Demo ansehen“ (auf dem Willkommensbildschirm, oder die Zeile „Demo (simulierte Werte)“ unter Einstellungen → Verbindung, in jedem Build) zeigt das Dashboard mit **simulierten Werten** und einem gelben Band „Demo · simulierte Werte“ mit einem Knopf zum Beenden. Die Werte stammen vom eingebauten ECU-Simulator, **nicht von einem Fahrzeug**. Die Demo speichert nichts: keine Fahrt, keine Fehlerhistorie, keine Zähler, keine Benachrichtigung, keinen Vordergrunddienst. Seiten, die vom Fahrzeug lesen würden (Fehlercodes, Fahrzeug-Info, Freeze Frame, Verbindungsbericht), sagen „In der Demo nicht verfügbar“. Sie startet nur, solange nichts verbunden ist, verbindet nie von selbst neu und wird nie gemerkt.
 - **Logbuch** und **Wartung** — siehe unten.
 
 **Logbuch**
@@ -98,10 +99,11 @@ Aufgenommen mit der Debug-App auf einem Pixel 8 Pro im Querformat (Cockpit-Schem
 - Tracks sind der zweite Bereich des Reiters „Fahrten“; der Aufnahmeknopf sitzt im Kopf des Dashboards. Alles bleibt auf dem Telefon, bis du es teilst.
 
 **Daten und Einstellungen**
+- **Willkommensbildschirm und Koppelhilfe:** eine Neuinstallation beginnt mit einem Willkommensbildschirm mit drei Wegen („Ich habe einen Adapter“, „Demo ansehen“, „Nur Logbuch und Tracks“) und „Überspringen“; er erscheint einmal und nach einem Update von einer älteren Version nie von selbst. Wiederholen lässt er sich unter Einstellungen → Info & Wartung → Einführung. Die **Koppelhilfe** (auch unter Einstellungen → Verbindung und aus der leeren Geräteliste) erklärt in fünf Schritten, wie man einen Adapter koppelt, und was die App nicht kann (nur klassisches Bluetooth, nicht jedes Motorrad hat Standard-OBD2). Der Hinweis auf die üblichen Standard-PINs ist allgemeines Wissen, nicht am MWT_OBD2 geprüft.
 - **Daten sichern und wiederherstellen:** eine Seite speichert Fahrten, Logbuch, Einstellungen, Zähler, Fehlerhistorie und Tracks in einer Datei (oder einer einzelnen CSV) und stellt sie auf einem anderen Telefon wieder her, vorher mit Vorschau. Die Vorschau zeigt, was die Datei enthält und was hinzukäme; jeder Teil wird einzeln gelesen (ein unlesbarer Teil hält die anderen nicht auf), vorhandene Fahrten und Logbuch-Einträge werden nie überschrieben, die Fehlerhistorie wird zusammengeführt, Einstellungen werden nur übernommen, wenn sie gültig sind, und die Zähler (Tankanzeige, Kilometerschätzung) werden nur wiederhergestellt, wenn sie zum Logbuch passen. Die App sichert nichts von selbst (Androids eigene Sicherung ist aus): werden die Daten der App gelöscht, bringt sie nur ein gespeichertes Paket zurück.
 - **Einstellungen** in sechs Kategorien (zwei Spalten auf breitem Bildschirm, Liste und Detail auf schmalem) mit Suche; das Hauptmenü hat fünf Punkte: Live, Fahrten, Fahrzeug, Mehr, Beenden.
 - **Sprachen:** Englisch, Deutsch und Spanisch, nach der Systemsprache.
-- Der **Vordergrunddienst** hält die Verbindung im Hintergrund; der **ECU-Simulator** „OBD Sim“ im Debug-Build erlaubt, alles ohne Fahrzeug auszuprobieren.
+- Der **Vordergrunddienst** hält die Verbindung im Hintergrund; der **ECU-Simulator** „OBD Sim“ im Debug-Build erlaubt, alles ohne Fahrzeug auszuprobieren (er zeichnet Fahrten wie ein echter Adapter auf; die Demo in jedem Build zeichnet nichts auf).
 - Die **App-Logs** (30 Tage, höchstens 1000 Einträge) lassen sich ansehen und exportieren. **Absturzberichte** werden nach einem Absturz als Text auf dem Gerät gespeichert (die letzten 5, 30 Tage) und lassen sich ansehen, kopieren, teilen oder löschen; es wird nichts gesendet, solange du sie nicht teilst. Sentry gibt es nur in einem Build mit Schlüssel und lässt sich dann abschalten.
 
 ---
@@ -301,8 +303,8 @@ RELEASE_PUBLISH_CONFIRM=X.Y.Z scripts/release.sh --publish
 ---
 ## Berechtigungen
 
-Das Manifest deklariert die folgenden Berechtigungen. **Zur Laufzeit** fragt die App nur Bluetooth und Benachrichtigungen beim Start an
-(`PermissionGate`; Bluetooth ist Pflicht, Benachrichtigungen sind optional) sowie Standort erst beim Einschalten der jeweiligen Einstellung.
+Das Manifest deklariert die folgenden Berechtigungen. **Zur Laufzeit** fragt die App beim Start nichts und arbeitet auch ohne die Bluetooth-Berechtigung (Demo, Logbuch, Tracks, Einstellungen; nur das Verbinden mit einem Adapter braucht sie).
+Bluetooth wird zusammen mit den Benachrichtigungen beim Verbinden mit einem Adapter gefragt (eine Aufforderung unter Einstellungen → Verbindung und in der Koppelhilfe; auch das Antippen eines Geräts fragt); Benachrichtigungen werden außerdem beim Einschalten der Wartungserinnerung gefragt; Standort erst beim Einschalten der jeweiligen Einstellung.
 Die übrigen sind „normale“ Berechtigungen ohne Dialog.
 
 | Permission | API-Range | Zweck |
