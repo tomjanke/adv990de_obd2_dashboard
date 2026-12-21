@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -238,7 +240,13 @@ class DashboardValuesLostDeviceTest {
 
         setState { it.copy(isConnected = false, gpsSpeedKmh = 50f) }
 
-        composeRule.onNodeWithContentDescription("${string(R.string.pid_speed)}: -- km/h").assertIsDisplayed()
+        // Seit der Hinweiszeile traegt die "--"-Kachel ohne Verbindung den Grund in ihrer Beschreibung ("Geschwindigkeit: -- km/h, <Hinweis>"): Anfang pruefen, nicht den ganzen Text.
+        val tile = composeRule.onNodeWithContentDescription("${string(R.string.pid_speed)}: -- km/h", substring = true)
+        tile.assertIsDisplayed()
+        val description = tile.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString(" ")
+        assertFalse("keine GPS-Zahl ohne Verbindung: $description", description.contains("50"))
+        composeRule.onAllNodesWithContentDescription("${string(R.string.pid_speed_gps)}:", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("${string(R.string.pid_speed)}: 50", substring = true).assertCountEquals(0)
     }
 
     // --- Platz: das Band kostet im Querformat Kachelhoehe, aber nie unter die 120 dp ---
