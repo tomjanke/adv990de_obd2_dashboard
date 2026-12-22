@@ -404,7 +404,7 @@ Test-Rahmen: `ObdRepositoryTest.readOnReplacedConnection` baut die Lage nach (Le
 <!-- ursprünglich Zeile 562 -->
 beendete Quelle meldet kein Stale); für „Quelle schweigt“ muss der Fluss offen bleiben (`awaitCancellation()`).
 
-### Demo-Modus und Einführung (gebaut 2026-12-20/21, Branch `demo-mode-onboarding`, **nicht released, nicht gemergt**; Auftrag des Nutzers „Entwurf für Wert ohne Adapter und Einführung machen“, danach Umsetzung nach Plan; Spezifikation `<intern>/superpowers/specs/2026-12-20-demo-mode-and-onboarding-design.md`, Plan `…/plans/2026-12-20-demo-mode-and-onboarding.md`)
+### Demo-Modus und Einführung (gebaut 2026-12-20/21, released als 1.61.0; Auftrag des Nutzers „Entwurf für Wert ohne Adapter und Einführung machen“; Spezifikation `<intern>/superpowers/specs/2026-12-20-demo-mode-and-onboarding-design.md`, Plan `…/plans/2026-12-20-demo-mode-and-onboarding.md`)
 
 <!-- ursprünglich Zeile 585 -->
 ; je Zeile ein Test mit Mutationsprobe und ein Gegentest für den echten Adapter

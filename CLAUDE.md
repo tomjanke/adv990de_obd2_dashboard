@@ -347,7 +347,7 @@ ausschließlich lokal — die App schreibt nie ins Fahrzeug** (kein Fehlerspeich
   nicht; der Fehlerzustand hat immer einen „Erneut versuchen“-Knopf.
 - **Kein Hintergrund-Standort (entschieden und umgesetzt 2026-11-10, Auftrag des Nutzers: „Ich benötige die GPS Daten nur, wenn die Option in den Einstellungen aktiviert ist und die App aktiv genutzt wird“, danach Wahl „A“ unter zwei Wegen):** die App deklariert **`ACCESS_BACKGROUND_LOCATION` nicht mehr** und fragt „Immer zulassen“ nie. … *(Rest wörtlich in `docs/claude-history/lange-absaetze.md`, Nr. 2)*
 
-### Demo-Modus und Einführung (gebaut 2026-12-20/21, Branch `demo-mode-onboarding`, **nicht released, nicht gemergt**; Auftrag des Nutzers „Entwurf für Wert ohne Adapter und Einführung machen“, danach Umsetzung nach Plan; Spezifikation `<intern>/superpowers/specs/2026-12-20-demo-mode-and-onboarding-design.md`, Plan `…/plans/2026-12-20-demo-mode-and-onboarding.md`)
+### Demo-Modus und Einführung (gebaut 2026-12-20/21, released als 1.61.0; Auftrag des Nutzers „Entwurf für Wert ohne Adapter und Einführung machen“; Spezifikation `<intern>/superpowers/specs/2026-12-20-demo-mode-and-onboarding-design.md`, Plan `…/plans/2026-12-20-demo-mode-and-onboarding.md`)
 
 → `.claude/rules/demo-einfuehrung.md` · **Immer gültig:** Eine Demo schreibt nichts (keine Fahrt, kein Dienst, kein Zähler, kein Alarm). Nie umbenennen: `onboarding_done`, die Routen `welcome`/`pairing_help`, die Zeilen-Ids `connection.demo`, `connection.pairing_help`, `info.onboarding`, `BtType.DEMO`.
 
@@ -711,8 +711,8 @@ Ausgelagert (wörtlich) nach `docs/claude-history/qs-durchsichten.md`; die darin
 ## Build & Test (lokal)
 
 ```bash
-./gradlew :app:testDebugUnitTest          # 4993 JVM-Unit-Tests
-./gradlew :app:connectedDebugAndroidTest  # 1530 Instrumentation-Tests (Gerät nötig; gemessen am 2026-12-20 im Hoch- und im Querformat, 1 übersprungen)
+./gradlew :app:testDebugUnitTest          # 5245 JVM-Unit-Tests
+./gradlew :app:connectedDebugAndroidTest  # 1599 Instrumentation-Tests (Gerät nötig; gemessen am 2026-12-22 im Hoch- und im Querformat, je 2 übersprungen)
 ./gradlew assembleDebug                    # APK
 ./gradlew assembleRelease                  # signiert via env-vars (s. README)
 ```

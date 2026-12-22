@@ -1,5 +1,21 @@
 # Release Notes — OBD Dashboard
 
+## Version 1.61.0 (versionCode 201)
+
+**Changed: the app can now be tried and used without an OBD adapter. There is a demo with simulated values, a welcome screen on a fresh install, a pairing help, and Bluetooth is only asked for where it is needed. Nothing new is sent anywhere, no new permission, no data or setting changes.**
+
+### What changes
+
+- **Demo.** "Look at the demo" on the welcome screen, or **Settings → Connection**, starts a simulated adapter. The dashboard says "Demo · simulated values" and has an "End demo" button. A demo records **nothing**: no drives, no fault history, no alarms, no fuel or distance counting, no background service or notification. It only starts when nothing else is connected, and choosing a real adapter ends it. In **Vehicle**, current fault codes, vehicle info and freeze frame say "Not available in the demo" instead of showing simulated results.
+- **Welcome screen** on a fresh install only (not after an update): "I have an adapter", "Look at the demo", "Only logbook and tracks", or "Skip". You can open it again under **Settings → Info & maintenance → Introduction**.
+- **Pairing help** (Settings → Connection): five steps from plugging in the adapter to the first values, with a button to the Android Bluetooth settings, and the limits (classic Bluetooth only, tried on one bike with one adapter).
+- **No permission gate at start.** The app opens without asking for Bluetooth. It is asked in Settings → Connection or in the pairing help, together with notifications; the maintenance reminder switch asks for notifications when you turn it on. If you refused it, the way to the app settings is shown.
+- **Without an adapter** the dashboard shows the GPS speed and the terrain tile if "GPS speed" is on and location is allowed; the other tiles say what is missing.
+- **Unchanged:** recording with a real adapter, existing data, database (no migration), the backup package (format 1), package ID and signing key (an update from 1.60.0 is possible), no new permission, no new network use, the vehicle stays strictly read-only.
+- **Not verified:** covered by automated tests (JVM 5245 tests; the device suite of 1599 tests ran on a Pixel 8 Pro, 2 skipped, the last run in landscape, portrait only before the final fixes). The demo and the welcome screen were looked at on the phone with the debug build in portrait. **Never seen on the motorcycle.** Not tried by hand: the pairing help pages, granting the Bluetooth permission in the system dialog, a real adapter after this change, and an update on a phone where Bluetooth had been refused. The new English, German and Spanish wording is not proofread.
+
+---
+
 ## Version 1.60.0 (versionCode 200)
 
 **Changed: after a crash the app now keeps a short text report on the phone, shows a notice at the next start and lets you read, copy, share or delete it. Nothing is sent anywhere by the app; no new permission, no new network use, no data or setting changes.**
