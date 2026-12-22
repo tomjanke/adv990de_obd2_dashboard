@@ -1,0 +1,26 @@
+---
+paths:
+  - "app/src/**/ui/navigation/**"
+  - "app/src/**/ui/trips/**"
+  - "app/src/**/ui/vehicle/**"
+  - "app/src/**/BottomNav*"
+---
+
+# Regeln: Menüpunkte Fahrten und Fahrzeug
+
+### Menüpunkt „Fahrten“ (seit 1.33.0, Auftrag des Nutzers 2026-10-16; seit 1.54.0 nur noch Fahrten · Tracks)
+
+„DTCs“ und „Verlauf“ wurden 1.33.0 **ein** Menüpunkt, beschriftet nur **„Fahrten“** (EN „Drives“ — die englischen Texte der App sagen „drive“, nicht „trip“). **Seit 1.54.0 (Umbau der Navigation, Phase 1)** hat der Reiter nur noch **zwei** Bereiche, **Fahrten · Tracks**; Fehlercodes, Logbuch und Fahrzeug-Info stehen im Reiter „Fahrzeug“ (nächster Abschnitt). Die Leiste hat fünf Punkte: Live, Fahrten, Fahrzeug, Mehr, Beenden. Entwurf und Gründe der 1.33.0-Fassung: `<intern>/superpowers/archive/specs/2026-10-16-trips-and-faults-design.md`.
+- **Route:** `Screen.TripsAndFaults` (`trips_faults`; `Screen.History` und `Screen.Dtc` gibt es nicht mehr). **Auch `Screen.Tracks` gibt es nicht mehr** und das Ortssymbol in der Kopfleiste der Fahrtenliste, das dorthin führte, ebenso: Tracks sind der zweite Bereich des Reiters (Track-Detail und Nachfahren bleiben Unterseiten, `parentTab` = Fahrten). Icon `Icons.AutoMirrored.Filled.List`, Label `R.string.nav_trips`.
+- **Host `TripsAndFaultsScreen`** (`ui/trips/`, `internal`; Name aus Altlast beibehalten): Umschalter „Fahrten | Tracks“ mit dem allgemeinen **`SectionSwitch`** (`ui/components/SectionSwitch.kt`, Segmente ≥ 56 dp; ersetzt den früheren Umschalter nur für diesen Reiter; `TripsSection` hat `Trips` und `Tracks`), **nicht** verschachtelt in einen zweiten Umschalter: im Querformat, das der Nutzer überwiegend nutzt, ist die Höhe knapp. `HistoryScreen` und `TracksScreen` behalten ihr eigenes Scaffold, ihre Top-Bar und ihre Snackbar; der Umschalter kommt als Slot `header` in ihren Inhalt. **Die Tracks-Liste hat keinen Zurückpfeil** (Wurzelbereich des Reiters, wie die Fahrtenliste). Der Bereich ist `rememberSaveable`: eine Drehung und die Rückkehr aus einem Track zeigen denselben Bereich; Start ist „Fahrten“ (`initialSection` nur für Tests).
+- **Löschen und Rückgängig:** wie beim Reiterwechsel — die ViewModels bleiben (der `NavBackStackEntry` des Reiters), eine offene Löschung (10-s-Fenster) läuft bis zu ihrem Ende weiter, auch wenn die Snackbar mit ihrem Scaffold verschwindet (bestätigt wird erst in `onCleared`). Ein zusätzliches Bestätigen beim Bereichswechsel wäre strenger als der Reiterwechsel und wurde nicht gebaut.
+- **Der Umbau ändert keine Daten, Einstellungen oder Aufzeichnung** (nur wo etwas steht); Datenbank, DataStore-Schlüssel und Paketformat sind unberührt.
+
+### Menüpunkt „Fahrzeug“ (seit 1.54.0, Umbau der Navigation Phase 1)
+
+Neuer Reiter **„Fahrzeug“** (EN „Vehicle“, ES „Vehículo“; Route `vehicle`, `Screen.Vehicle`, Icon `AppIcons.TwoWheeler`, Label `R.string.nav_vehicle`) mit **vier Bereichen** unter einem `SectionSwitch`: **Aktuell · Historie · Logbuch · Info** (`VehicleSection`, `ui/vehicle/VehicleScreen.kt`). „Aktuell“ und „Historie“ sind die unveränderten Ansichten der DTC-Seite (Fehlercodes jetzt / frühere Fehlercodes, s. „Lokale Fehlerhistorie“), „Logbuch“ das Logbuch, „Info“ die Fahrzeug-Info (FIN u. a.), vorher Einstellungen → Fahrzeug → „Fahrzeuginfo“ (`Screen.VehicleInfo` und die Zeile gibt es nicht mehr).
+- **Startbereich:** der zuletzt benutzte (`rememberSaveable`, **kein neuer DataStore-Schlüssel** — er gilt für die Lebensdauer der gesicherten Zustände, nicht über einen Prozess-Neustart hinaus); **beim ersten Besuch das Logbuch**: es liest nichts vom Fahrzeug, der Reiter ist also ohne Verbindung und ohne Berechtigung harmlos (das Fahrzeug bleibt strikt lesend, ein Antippen des Reiters löst keine Abfrage aus).
+- **Lesen:** nur „Aktuell“ und „Info“ lesen **beim Öffnen** des Bereichs vom Fahrzeug (und nur mit Verbindung, sonst „Nicht verbunden“, s. „Fehlerzustände ehrlich anzeigen“); „Historie“ (lokale Daten) und „Logbuch“ lesen nichts. `DtcScreen` liest per `LaunchedEffect(isConnected, showHistory) { if (!showHistory) vm.refresh() }` nur in der Ansicht „Aktuell“ (**Entscheidung des Nutzers 2026-12-11, umgesetzt nach 1.54.0, released als 1.54.1:** Folge: das Badge „Aktiv“ erscheint erst, nachdem „Aktuell“ in dieser Verbindung gelesen hat). Das Fahrzeug bleibt strikt lesend (nur Lesen, nie Schreiben, kein Modus 04). Ein Wechsel zwischen „Aktuell“ und „Historie“ baut die DTC-Seite nicht neu auf (ein Aufrufpunkt für `DtcScreen`); ein Wechsel **zurück** auf „Aktuell“ liest erneut.
+- **Wurzelbereiche ohne Zurückpfeil:** „Info“ (hier) und „Tracks“ (Reiter „Fahrten“) sind Bereiche, keine Unterseiten — ihre Kopfleiste hat keinen Pfeil; Freeze-Frame, Logbuch-Eintrag und Logbuch-Auswertung bleiben Unterseiten mit Pfeil und gehören über `parentTab` zu „Fahrzeug“ (ein erneuter Tipp auf den Reiter dort führt zur Startseite des Reiters, `PopToTabRoot`).
+- **Seiten und Löschen:** `DtcScreen`, `LogbookScreen` und `VehicleInfoScreen` behalten ihr Scaffold, ihre Top-Bar und ihre Snackbar; der Umschalter kommt als Slot `header` in ihren Inhalt. Löschen und Rückgängig wie bei „Fahrten“ (ViewModels bleiben, eine offene Löschung läuft zu Ende).
+- **Preis:** die fünfte Spalte verengt die Leiste (rund 72 dp je Spalte im Hochformat); die Labels haben deshalb 12 sp (s. „Nav-Label-Schriftgröße“), „Mehr“ statt „Einstellungen“.

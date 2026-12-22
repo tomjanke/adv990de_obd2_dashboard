@@ -1,0 +1,28 @@
+---
+paths:
+  - "app/src/**/crash/**"
+  - "app/src/**/Crash*"
+  - "app/src/**/Obd2Application*"
+  - "app/src/**/DebugCrashReceiver*"
+---
+
+# Regeln: Absturzberichte
+
+### Lokale Absturzberichte (gebaut 2026-12-19, **released als 1.60.0 (versionCode 200)**, Branch `local-crash-reports` am 2026-12-20 lokal nach `main` gemergt; Auftrag des Nutzers „Nur lokal plus Teilen“; Spezifikation `<intern>/superpowers/specs/2026-12-19-local-crash-reports-design.md`, Plan `…/plans/2026-12-19-local-crash-reports.md`)
+
+Ein eigener `Thread.UncaughtExceptionHandler` (`crash/CrashLogHandler.kt`) schreibt bei jedem Absturz **synchron** einen Textbericht nach `filesDir/crash_reports/` und reicht danach **immer** an den vorigen Handler weiter (System, bei DSN-Build Sentry); er fängt `Throwable` und läuft nur einmal gleichzeitig. Installiert in `Obd2Application.onCreate` **vor** `super.onCreate()` (so landet auch ein Absturz beim Aufbau des Hilt-Graphen darin). **Nichts verlässt das Gerät**, außer der Nutzer teilt (`shareText`, kein Anhang) oder kopiert den Text; Sentry bleibt unverändert (nur mit DSN, eigener Schalter, Zeile `info.crash_reports`).
+- **Bericht (`crash/CrashLogFormat.kt`, englisch):** Kopf (App, Android-Stufe, Telefon, UTC-Zeit auf die Sekunde, Prozessalter, Faden), `--- exception ---` und die Kette; Grenzen: Meldung 300 Zeichen, 40 Zeilen je Glied, 6 Glieder, 32 KB gesamt (UTF-8-sicher gekappt). **Der Auszug des App-Logs** (letzte 30 Zeilen aus den zehn Minuten vor der Absturzzeit, `HH:mm:ss LEVEL Meldung`; **diese technischen Zeilen können Adaptername, Alarmwerte, Fehlercodes und Dateinamen importierter Dateien enthalten — Hinweis in der App und Datenschutzseite sagen das**) wird **beim Ansehen** angehängt (`crash/CrashLogReport.kt`, `AppLogRepository.tailBefore`), nicht beim Absturz (kein Datenbankzugriff im Absturzpfad).
+- **Speicher (`crash/CrashLogStore.kt`):** Dateien `crash_<yyyyMMdd'T'HHmmssSSS>Z[-N].txt` (erst `.tmp`, dann umbenannt), höchstens 5 Dateien, je 32 KB, 30 Tage (`purge()` aus `DataRetention`, einmal je App-Start); Namen werden gegen ein Muster geprüft (kein Pfadsprung, fremde Dateien bleiben unberührt). Hilt-Bindung in `di/CrashLogModule`.
+- **Oberfläche:** `Screen.CrashReports` (`crash_reports`, Eltern-Reiter Mehr), Seite `ui/settings/CrashLogsScreen.kt` mit Liste und Bericht in **einer** Route (der geöffnete Bericht ist `rememberSaveable`-Zustand, „Zurück“ schließt erst ihn); Bausteine zustandslos in `CrashLogsContent.kt`. Knöpfe: Teilen, Kopieren, „Im Issue-Formular melden“ (kopiert zuerst, öffnet dann `CRASH_ISSUE_FORM_URL`; **der Bericht steht nicht in der Adresse**), Löschen je Bericht und „Alle löschen“ nach dem Lösch-Vertrag (Rückgängig 10 s, `UndoableDeletion<String>`, Papierkorb ≥ 56 dp). **Hinweis nach einem Absturz:** `CrashNotice` (`@Singleton`, einmal je Prozess) → Snackbar im äußeren `Scaffold` von `AppNavHost` mit Aktion „Bericht ansehen“; „gesehen“ steht im DataStore-Schlüssel `crash_log_last_seen_ms` (Long, **persistierter Zustand, nie umbenennen**, in `SettingsCatalog.excluded`, geht nicht ins Paket). Die Seite setzt beim Verlassen `markAllSeen()` (im `@ApplicationScope`). Einstellungszeile `info.crash_logs` („Absturzberichte“) unter den App-Logs, mit Eintrag in `SETTINGS_INDEX` (jetzt 33).
+- **Debug-Auslöser:** `app/src/debug/…/DebugCrashReceiver.kt` (exportierter Receiver nur im Debug-Manifest): `adb shell am broadcast -n de.adv990de.obd2.debug/de.adv990de.obd2.debug.DebugCrashReceiver` wirft auf dem Hauptfaden eine `RuntimeException("Debug crash test")`. Formular `.github/ISSUE_TEMPLATE/crash_report.yml` (Du-Form, zweisprachig, keine Mail-Adresse). `CrashReportsDocsTest` hält Formular, Adresse, Debug-Auslöser und die README-Aussagen fest.
+- ein Absturz in den ersten Millisekunden vor dem Installieren des Handlers wird nicht erfasst; ein Absturz, der den Speicher selbst betrifft (Platte voll), liefert keinen Bericht.
+
+### Absturzberichte (Sentry) zur Laufzeit abschaltbar (seit v1.24.8, B33)
+
+- **Ohne DSN im Build ist Sentry nicht aktiv — und es gibt keinen Schalter** (so sind die ausgelieferten Releases gebaut): `SENTRY_DSN` (Gradle-Property/Umgebung) fließt als Manifest-Placeholder `sentryDsn` ein. Mit DSN: `io.sentry.auto-init` ist **false**; `Obd2Application` startet
+  `CrashReportingController.run()` im `@ApplicationScope`, das die Preference `crashReportsEnabled` (Standard **an**, Verhalten für DSN-Builds unverändert) liest und danach `SentryAndroid.init(context)` bzw. `Sentry.close()` aufruft. Der Controller hängt an einer Naht (`SentrySdk`), damit er ohne Android testbar ist.
+  **Begründete Grenze:** Ein Absturz in den ersten Millisekunden nach dem Prozessstart, bevor die Einstellung gelesen ist, wird nicht gemeldet — der Preis dafür, dass Sentry **nie** gegen die Einstellung des Nutzers startet (mit Auto-Init könnte genau das passieren).
+- **UI:** „Absturzberichte senden“ (Info & Wartung, `SettingsSwitchRow`, nur wenn `CrashReportingSettingsViewModel.available` = DSN eingebaut) und eine Statuszeile in der App-Info (`CrashReportingStatus`: NotIncluded / Off / On).
+- **Abhängigkeit:** `sentry-android-core` statt `sentry-android` — das Sammelpaket zog den Native-Handler (`libsentry.so`, `libsentry-android.so`, ~0,5–0,7 MB je ABI) und Replay nach, die die App nicht braucht.
+  `CrashReportingConfigTest` hält `auto-init=false`, die Abhängigkeit und die README-Aussage fest. Wer später eine Sentry-Integration (NDK, Replay) braucht, ergänzt sie bewusst — nicht über das Sammelpaket.
+- Schriftlizenzen: `docs/licenses/` hält je Schrift den OFL-Text (`LicenseFilesTest`); die App zeigt sie auf der Lizenzseite (s. „Open-Source-Lizenzen in der App“, seit v1.24.9).

@@ -22,6 +22,9 @@ class DemoDocsTest {
 
     private fun claude() = text("CLAUDE.md")
 
+    /** CLAUDE.md samt den Bereichsregeln, die daraus ausgelagert sind (`.claude/rules/`). */
+    private fun instructions() = claude() + File(projectRoot, ".claude/rules").listFiles().orEmpty().filter { it.extension == "md" }.sorted().joinToString("") { "\n" + it.readText() }
+
     @Test
     fun `the short README names the demo and the pairing help in all three languages`() {
         val short = text("README.md")
@@ -65,7 +68,7 @@ class DemoDocsTest {
 
     @Test
     fun `CLAUDE_md has the section on the demo and the introduction and pins the names that must not change`() {
-        val claude = claude()
+        val claude = text(".claude/rules/demo-einfuehrung.md")
         assertTrue("CLAUDE.md: Abschnitt 'Demo-Modus und Einführung' fehlt", Regex("(?m)^### Demo-Modus und Einführung").containsMatchIn(claude))
         val section = claude.substringAfter("### Demo-Modus und Einführung").substringBefore("\n### ")
         for (needle in listOf("onboarding_done", "BtType.DEMO", "connection.demo", "connection.pairing_help", "info.onboarding", "welcome", "pairing_help", "OfflineGpsFlow", "BluetoothPermissionChecker")) {
@@ -77,7 +80,7 @@ class DemoDocsTest {
 
     @Test
     fun `CLAUDE_md names PermissionGate only as something that was removed`() {
-        val offending = claude().lines().withIndex().filter { (_, line) -> line.contains("PermissionGate") }
+        val offending = instructions().lines().withIndex().filter { (_, line) -> line.contains("PermissionGate") }
             .filterNot { (_, line) -> Regex("entfernt|entfällt|früher|vorher|bis 1\\.60|ersetzt|gab es|war |hieß|nicht mehr").containsMatchIn(line) }
             .map { it.index + 1 }
         assertTrue("CLAUDE.md nennt PermissionGate als aktiv in den Zeilen $offending", offending.isEmpty())
@@ -85,7 +88,7 @@ class DemoDocsTest {
 
     @Test
     fun `the counts in CLAUDE_md equal the real ones - texts, plurals and settings index entries`() {
-        val claude = claude()
+        val claude = instructions()
         val strings = text("app/src/main/res/values/strings.xml")
         val texts = Regex("<string ").findAll(strings).count()
         val plurals = Regex("<plurals ").findAll(strings).count()
